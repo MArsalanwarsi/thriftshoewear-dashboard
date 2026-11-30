@@ -7,33 +7,25 @@ import {
   Activity,
   AlertTriangle,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Eye,
-  LockKeyhole,
   RefreshCw,
-  Search,
   ShieldAlert,
   Terminal,
   Trash2,
-  X,
 } from "lucide-react"
 
 import { apiRequest } from "@/lib/api"
 import { formatDate } from "@/lib/format"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import {
   Select,
   SelectContent,
@@ -41,7 +33,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -50,6 +41,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { SearchInput } from "@/components/common/AdminFilterBar"
+import { AdminPageHeader } from "@/components/common/AdminPageHeader"
+import { DataTablePagination } from "@/components/common/DataTablePagination"
+import { AccessDeniedCard } from "@/components/common/FeedbackBanners"
+import { KeyValueDetailCard } from "@/components/common/KeyValueDetailCard"
+import { KpiStatCard } from "@/components/common/KpiStatCard"
+import { SuperAdminAuthDialog } from "@/components/common/OrderActionDialogs"
+import { AdminEmptyState, TableSkeleton } from "@/components/common/TableStates"
 
 const LEVEL_BADGE_MAP = {
   error: "border-destructive/40 bg-destructive/10 text-destructive",
@@ -125,7 +124,6 @@ export default function LogsPage() {
 
   // Password confirmation modal state for deleting single log or clearing all logs
   const [passwordModal, setPasswordModal] = React.useState({ open: false, mode: null, targetLog: null })
-  const [confirmPassword, setConfirmPassword] = React.useState("")
   const [submittingAction, setSubmittingAction] = React.useState(false)
 
   const fetchLogs = React.useCallback(async () => {
@@ -191,13 +189,11 @@ export default function LogsPage() {
   }
 
   const openPasswordPrompt = (mode, targetLog = null) => {
-    setConfirmPassword("")
     setPasswordModal({ open: true, mode, targetLog })
   }
 
-  const handleConfirmProtectedAction = async (event) => {
-    event.preventDefault()
-    if (!confirmPassword) {
+  const handleConfirmProtectedAction = async (password) => {
+    if (!password) {
       toast.error("Please enter your Super Admin password")
       return
     }
@@ -207,7 +203,7 @@ export default function LogsPage() {
         await apiRequest(`/logs/${passwordModal.targetLog._id}`, {
           method: "DELETE",
           token,
-          body: { password: confirmPassword },
+          body: { password },
         })
         toast.success("Audit log entry deleted")
         if (selectedLog?._id === passwordModal.targetLog._id) setSelectedLog(null)
@@ -216,13 +212,12 @@ export default function LogsPage() {
         await apiRequest("/logs", {
           method: "DELETE",
           token,
-          body: { password: confirmPassword, ...scope },
+          body: { password, ...scope },
         })
         toast.success(source !== "all" ? `Cleared ${source} logs` : "Cleared all audit logs")
         setSelectedLog(null)
       }
       setPasswordModal({ open: false, mode: null, targetLog: null })
-      setConfirmPassword("")
       await fetchLogs()
     } catch (err) {
       toast.error(err.message || "Password verification failed")
@@ -233,112 +228,54 @@ export default function LogsPage() {
 
   if (!isSuperAdmin) {
     return (
-      <Card className="border-destructive/40 bg-destructive/5">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-destructive">
-            <ShieldAlert className="size-5" />
-            Super Admin Access Required
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="text-sm text-muted-foreground">
-          System action logs, errors, and security audit trails are strictly restricted to Super Admin accounts.
-        </CardContent>
-      </Card>
+      <AccessDeniedCard
+        message="System action logs, errors, and security audit trails are strictly restricted to Super Admin accounts."
+      />
     )
   }
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">System &amp; Error Logs</h1>
-          <p className="text-sm text-muted-foreground">
-            Unified telemetry across Backend API, Admin Dashboard, and Storefront Frontend.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={fetchLogs} disabled={loading}>
-            <RefreshCw className={`mr-2 size-4 ${loading ? "animate-spin" : ""}`} />
-            Refresh
-          </Button>
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={() => openPasswordPrompt("clear")}
-            disabled={loading || summary.total === 0}
-          >
-            <Trash2 className="mr-2 size-4" />
-            {source !== "all" ? `Clear ${source} Logs` : "Clear All Logs"}
-          </Button>
-        </div>
-      </div>
+      <AdminPageHeader
+        title="System & Error Logs"
+        description="Unified telemetry across Backend API, Admin Dashboard, and Storefront Frontend."
+        actions={
+          <>
+            <Button variant="outline" size="sm" onClick={fetchLogs} disabled={loading}>
+              <RefreshCw className={`mr-2 size-4 ${loading ? "animate-spin" : ""}`} />
+              Refresh
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={() => openPasswordPrompt("clear")}
+              disabled={loading || summary.total === 0}
+            >
+              <Trash2 className="mr-2 size-4" />
+              {source !== "all" ? `Clear ${source} Logs` : "Clear All Logs"}
+            </Button>
+          </>
+        }
+      />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">Total Events</CardTitle>
-          </CardHeader>
-          <CardContent className="flex items-center justify-between">
-            <span className="text-2xl font-bold">{summary.total}</span>
-            <Terminal className="size-4 text-muted-foreground" />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">Actions Recorded</CardTitle>
-          </CardHeader>
-          <CardContent className="flex items-center justify-between">
-            <span className="text-2xl font-bold">{summary.actions}</span>
-            <Activity className="size-4 text-blue-600" />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">Errors Caught</CardTitle>
-          </CardHeader>
-          <CardContent className="flex items-center justify-between">
-            <span className="text-2xl font-bold text-destructive">{summary.errors}</span>
-            <AlertTriangle className="size-4 text-destructive" />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">Security Alerts</CardTitle>
-          </CardHeader>
-          <CardContent className="flex items-center justify-between">
-            <span className="text-2xl font-bold text-amber-600">{summary.security}</span>
-            <ShieldAlert className="size-4 text-amber-600" />
-          </CardContent>
-        </Card>
+        <KpiStatCard variant="header-metric" label="Total Events" value={summary.total} icon={Terminal} />
+        <KpiStatCard variant="header-metric" label="Actions Recorded" value={summary.actions} icon={Activity} tone="info" />
+        <KpiStatCard variant="header-metric" label="Errors Caught" value={summary.errors} icon={AlertTriangle} tone="destructive" />
+        <KpiStatCard variant="header-metric" label="Security Alerts" value={summary.security} icon={ShieldAlert} tone="warning" />
       </div>
 
       <Card>
         <CardHeader className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="relative flex-1 max-w-sm">
-            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder="Search action, path, source, IP, or message..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value)
-                setPage(1)
-              }}
-              className="pl-9 pr-8"
-            />
-            {search && (
-              <button
-                type="button"
-                aria-label="Clear search"
-                onClick={() => {
-                  setSearch("")
-                  setPage(1)
-                }}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-              >
-                <X className="size-3.5" />
-              </button>
-            )}
-          </div>
+          <SearchInput
+            placeholder="Search action, path, source, IP, or message..."
+            value={search}
+            onChange={(val) => {
+              setSearch(val)
+              setPage(1)
+            }}
+            className="flex-1 max-w-sm"
+          />
           <div className="flex flex-wrap items-center gap-2">
             <Select
               value={source}
@@ -424,19 +361,14 @@ export default function LogsPage() {
             </TableHeader>
             <TableBody>
               {loading ? (
-                Array.from({ length: 6 }).map((_, idx) => (
-                  <TableRow key={idx}>
-                    <TableCell colSpan={7}>
-                      <Skeleton className="h-8 w-full" />
-                    </TableCell>
-                  </TableRow>
-                ))
+                <TableSkeleton rows={6} columns={7} fullRow />
               ) : logs.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={7} className="h-28 text-center text-sm text-muted-foreground">
-                    No matching log entries found.
-                  </TableCell>
-                </TableRow>
+                <AdminEmptyState
+                  variant="table-row"
+                  colSpan={7}
+                  icon={Terminal}
+                  title="No matching log entries found."
+                />
               ) : (
                 logs.map((entry) => {
                   const timeMeta = formatLogTime(entry)
@@ -532,33 +464,16 @@ export default function LogsPage() {
         </CardContent>
       </Card>
 
-      {meta.pages > 1 && (
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span>
-            Page {meta.page} of {meta.pages} ({meta.total} entries)
-          </span>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              <ChevronLeft className="size-4" />
-              Prev
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= meta.pages}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Next
-              <ChevronRight className="size-4" />
-            </Button>
-          </div>
-        </div>
-      )}
+      <DataTablePagination
+        page={meta.page}
+        pages={meta.pages}
+        total={meta.total}
+        entityLabel="entries"
+        variant="external"
+        hideOnSinglePage
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
 
       <Dialog open={Boolean(selectedLog)} onOpenChange={(open) => !open && setSelectedLog(null)}>
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
@@ -598,57 +513,38 @@ export default function LogsPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 rounded-lg border p-3 sm:grid-cols-2">
-                <div>
-                  <span className="text-muted-foreground">Exact Timestamp (UTC):</span>{" "}
-                  <strong className="font-mono">{selectedLog.occurredAt || selectedLog.createdAt || "N/A"}</strong>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Location:</span>{" "}
-                  <strong>{formatLogLocation(selectedLog)}</strong>
-                  {selectedLog.location?.timezone ? ` (${selectedLog.location.timezone})` : ""}
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Actor:</span>{" "}
-                  <strong>{selectedLog.actor?.email || selectedLog.actor?.role || "guest"}</strong>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">IP Address:</span>{" "}
-                  <strong className="font-mono">{selectedLog.ip || "N/A"}</strong>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Client System:</span>{" "}
-                  <strong>
-                    {[selectedLog.systemConfig?.os, selectedLog.systemConfig?.browser, selectedLog.systemConfig?.deviceType]
-                      .filter(Boolean)
-                      .join(" / ") || "Unknown"}
-                  </strong>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Server Config:</span>{" "}
-                  <strong className="font-mono">
-                    {[selectedLog.systemConfig?.nodeVersion, selectedLog.systemConfig?.platform, selectedLog.systemConfig?.serverRegion, selectedLog.systemConfig?.environment]
-                      .filter(Boolean)
-                      .join(" · ") || "N/A"}
-                  </strong>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Request ID:</span>{" "}
-                  <strong className="font-mono">{selectedLog.systemConfig?.requestId || "N/A"}</strong>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Duration:</span>{" "}
-                  <strong>{selectedLog.durationMs != null ? `${selectedLog.durationMs}ms` : "N/A"}</strong>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Error Name:</span>{" "}
-                  <strong>{selectedLog.errorName || "None"}</strong>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Location Source:</span>{" "}
-                  <strong className="font-mono">{selectedLog.location?.source || "unavailable"}</strong>
-                </div>
-              </div>
+              <KeyValueDetailCard
+                variant="bordered-box"
+                columns={2}
+                rows={[
+                  { label: "Exact Timestamp (UTC)", value: selectedLog.occurredAt || selectedLog.createdAt || "N/A", mono: true },
+                  {
+                    label: "Location",
+                    value: `${formatLogLocation(selectedLog)}${selectedLog.location?.timezone ? ` (${selectedLog.location.timezone})` : ""}`,
+                  },
+                  { label: "Actor", value: selectedLog.actor?.email || selectedLog.actor?.role || "guest" },
+                  { label: "IP Address", value: selectedLog.ip || "N/A", mono: true },
+                  {
+                    label: "Client System",
+                    value:
+                      [selectedLog.systemConfig?.os, selectedLog.systemConfig?.browser, selectedLog.systemConfig?.deviceType]
+                        .filter(Boolean)
+                        .join(" / ") || "Unknown",
+                  },
+                  {
+                    label: "Server Config",
+                    value:
+                      [selectedLog.systemConfig?.nodeVersion, selectedLog.systemConfig?.platform, selectedLog.systemConfig?.serverRegion, selectedLog.systemConfig?.environment]
+                        .filter(Boolean)
+                        .join(" · ") || "N/A",
+                    mono: true,
+                  },
+                  { label: "Request ID", value: selectedLog.systemConfig?.requestId || "N/A", mono: true },
+                  { label: "Duration", value: selectedLog.durationMs != null ? `${selectedLog.durationMs}ms` : "N/A" },
+                  { label: "Error Name", value: selectedLog.errorName || "None" },
+                  { label: "Location Source", value: selectedLog.location?.source || "unavailable", mono: true },
+                ]}
+              />
               {selectedLog.message && (
                 <div>
                   <p className="mb-1 font-semibold">Message</p>
@@ -676,55 +572,25 @@ export default function LogsPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog
+      <SuperAdminAuthDialog
         open={passwordModal.open}
         onOpenChange={(open) => {
-          if (!open) {
-            setPasswordModal({ open: false, mode: null, targetLog: null })
-            setConfirmPassword("")
-          }
+          if (!open) setPasswordModal({ open: false, mode: null, targetLog: null })
         }}
-      >
-        <DialogContent className="sm:max-w-md">
-          <form onSubmit={handleConfirmProtectedAction}>
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <LockKeyhole className="size-4 text-destructive" />
-                {passwordModal.mode === "clear" ? "Confirm Clear Logs" : "Confirm Delete Log Entry"}
-              </DialogTitle>
-              <DialogDescription>
-                {passwordModal.mode === "clear"
-                  ? "Enter your Super Admin password to permanently clear matching audit log entries."
-                  : "Enter your Super Admin password to delete this audit log entry."}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="py-4 space-y-2">
-              <Label htmlFor="logs-password-confirm">Super Admin Password</Label>
-              <Input
-                id="logs-password-confirm"
-                type="password"
-                autoComplete="current-password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-              />
-            </div>
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={submittingAction}
-                onClick={() => setPasswordModal({ open: false, mode: null, targetLog: null })}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" variant="destructive" disabled={submittingAction}>
-                {submittingAction ? "Verifying..." : passwordModal.mode === "clear" ? "Clear Logs" : "Delete Log"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+        icon="lock"
+        inputId="logs-password-confirm"
+        type="password"
+        title={passwordModal.mode === "clear" ? "Confirm Clear Logs" : "Confirm Delete Log Entry"}
+        description={
+          passwordModal.mode === "clear"
+            ? "Enter your Super Admin password to permanently clear matching audit log entries."
+            : "Enter your Super Admin password to delete this audit log entry."
+        }
+        confirmLabel={passwordModal.mode === "clear" ? "Clear Logs" : "Delete Log"}
+        confirmVariant="destructive"
+        loading={submittingAction}
+        onConfirm={handleConfirmProtectedAction}
+      />
     </div>
   )
 }

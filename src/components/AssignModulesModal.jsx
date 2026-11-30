@@ -1,20 +1,14 @@
 "use client"
 
 import * as React from "react"
-import { Layers, Loader2, ShieldAlert } from "lucide-react"
+import { Layers } from "lucide-react"
 
 import { ADMIN_MODULES, ALL_MODULE_KEYS } from "@/config/modules"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
+import { StaffActionDialog } from "@/components/StaffActionDialog"
+import { userDisplayName } from "@/lib/format"
 
 export function ModuleSelectorGrid({
   value,
@@ -36,11 +30,8 @@ export function ModuleSelectorGrid({
   const handleToggleModule = (moduleKey, checked) => {
     if (disabled) return
     const next = new Set(Array.isArray(value) ? value : ALL_MODULE_KEYS)
-    if (checked) {
-      next.add(moduleKey)
-    } else {
-      next.delete(moduleKey)
-    }
+    if (checked) next.add(moduleKey)
+    else next.delete(moduleKey)
     onChange?.(Array.from(next))
   }
 
@@ -123,23 +114,12 @@ export function ModuleSelectorGrid({
   )
 }
 
-export function AssignModulesModal({
-  user,
-  open,
-  onOpenChange,
-  onConfirm,
-  loading = false,
-  isSuperAdmin = false,
-}) {
+function AssignModulesForm({ user, open, onOpenChange, onConfirm, loading, isSuperAdmin }) {
   const [assignedModules, setAssignedModules] = React.useState(
     Array.isArray(user?.assignedModules) ? user.assignedModules : null
   )
 
-  if (!user) return null
-
-  const userName =
-    user.displayName || `${user.firstName || ""} ${user.lastName || ""}`.trim() || user.email
-
+  const userName = userDisplayName(user)
   const selectedCount = Array.isArray(assignedModules)
     ? assignedModules.length
     : ADMIN_MODULES.length
@@ -150,67 +130,48 @@ export function AssignModulesModal({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl max-h-[90vh] flex flex-col">
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4 overflow-hidden">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Layers className="size-5 text-primary" />
-              Assign Dashboard Modules
-            </DialogTitle>
-            <DialogDescription>
-              Control which dashboard modules <strong>{userName}</strong> can access. Super Admin tools (Audit Logs, Feature Controls, Access Approvals) always remain restricted to Super Admins.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-3 overflow-y-auto pr-1">
-            <div className="flex items-center justify-between rounded-lg border bg-muted/40 px-3 py-2 text-xs">
-              <div>
-                <span className="font-semibold text-foreground">{userName}</span>{" "}
-                <span className="text-muted-foreground">({user.email})</span>
-              </div>
-              <Badge variant="secondary" className="font-mono">
-                {Array.isArray(assignedModules)
-                  ? `${selectedCount} / ${ADMIN_MODULES.length} Selected`
-                  : `All (${ADMIN_MODULES.length}) Default`}
-              </Badge>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Allowed Dashboard Modules</Label>
-              <ModuleSelectorGrid
-                value={assignedModules}
-                onChange={setAssignedModules}
-                disabled={loading || !isSuperAdmin}
-              />
-            </div>
-
-            {!isSuperAdmin && (
-              <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-3 text-xs text-destructive">
-                <ShieldAlert className="size-4 shrink-0" />
-                <span>Only Super Admins can assign or modify admin modules.</span>
-              </div>
-            )}
-          </div>
-
-          <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={loading}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={loading || !isSuperAdmin}>
-              {loading && <Loader2 className="mr-2 size-4 animate-spin" />}
-              Save Module Permissions
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <StaffActionDialog
+      user={user}
+      open={open}
+      onOpenChange={onOpenChange}
+      onSubmit={handleSubmit}
+      title="Assign Dashboard Modules"
+      icon={Layers}
+      iconClassName="text-primary"
+      description={
+        <>
+          Control which dashboard modules <strong>{userName}</strong> can access. Super Admin tools
+          (Audit Logs, Feature Controls, Access Approvals) always remain restricted to Super Admins.
+        </>
+      }
+      summaryRight={
+        <Badge variant="secondary" className="font-mono shrink-0">
+          {Array.isArray(assignedModules)
+            ? `${selectedCount} / ${ADMIN_MODULES.length} Selected`
+            : `All (${ADMIN_MODULES.length}) Default`}
+        </Badge>
+      }
+      maxWidthClass="sm:max-w-2xl"
+      isSuperAdmin={isSuperAdmin}
+      superAdminNotice="Only Super Admins can assign or modify admin modules."
+      loading={loading}
+      confirmLabel="Save Module Permissions"
+    >
+      <div className="space-y-1.5">
+        <Label className="text-xs font-semibold">Allowed Dashboard Modules</Label>
+        <ModuleSelectorGrid
+          value={assignedModules}
+          onChange={setAssignedModules}
+          disabled={loading || !isSuperAdmin}
+        />
+      </div>
+    </StaffActionDialog>
   )
+}
+
+export function AssignModulesModal(props) {
+  if (!props.open || !props.user) return null
+  return <AssignModulesForm key={props.user._id || props.user.email} {...props} />
 }
 
 export default AssignModulesModal

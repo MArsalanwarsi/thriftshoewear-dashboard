@@ -30,6 +30,8 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { RoleBadge } from "@/components/UserBadges"
+import { userDisplayName, userInitials } from "@/lib/format"
 import { logout, logoutRemote } from "@/store/authSlice"
 
 export function NavUser({ user: propUser }) {
@@ -40,12 +42,7 @@ export function NavUser({ user: propUser }) {
   const reduxUser = useSelector((state) => state.auth?.user)
   const user = propUser || reduxUser
 
-  const displayName =
-    user?.displayName ||
-    `${user?.firstName || ""} ${user?.lastName || ""}`.trim() ||
-    user?.name ||
-    "Staff Member"
-
+  const displayName = userDisplayName(user, "Staff Member")
   const email = user?.email || "Authenticated Staff"
   const role = user?.role || "admin"
   const avatarUrl =
@@ -53,14 +50,7 @@ export function NavUser({ user: propUser }) {
       ? user.avatar
       : user?.avatar?.url || user?.profile_pic || ""
 
-  const initials =
-    displayName
-      .split(" ")
-      .filter(Boolean)
-      .map((part) => part[0])
-      .join("")
-      .slice(0, 2)
-      .toUpperCase() || "AD"
+  const initials = userInitials(user, "AD")
 
   const handleLogout = async () => {
     try {
@@ -111,9 +101,7 @@ export function NavUser({ user: propUser }) {
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <div className="flex items-center gap-1.5">
                     <span className="truncate font-medium">{displayName}</span>
-                    <span className="rounded bg-muted px-1 py-0.5 text-[10px] font-medium uppercase text-muted-foreground">
-                      {role}
-                    </span>
+                    <RoleBadge role={role} />
                   </div>
                   <span className="truncate text-xs text-muted-foreground">{email}</span>
                 </div>

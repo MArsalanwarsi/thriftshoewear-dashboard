@@ -1,34 +1,25 @@
 "use client"
 
 import * as React from "react"
-import { Calendar, CheckCircle2, Mail, MapPin, Phone, Shield, User, XCircle } from "lucide-react"
-import { formatDate } from "@/lib/format"
+import { Calendar, Mail, MapPin, Phone, Shield, User } from "lucide-react"
+import { formatDate, userDisplayName, userInitials } from "@/lib/format"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Separator } from "@/components/ui/separator"
 import StatusBadge from "@/components/StatusBadge"
-import { AccessStatusBadge, RoleBadge } from "@/components/UserBadges"
+import { AccessStatusBadge, RoleBadge, VerificationBadge } from "@/components/UserBadges"
 
 export function UserDetailModal({ user, open, onOpenChange }) {
   if (!user) return null
 
-  const displayName =
-    user.displayName || `${user.firstName || ""} ${user.lastName || ""}`.trim() || user.email
-
-  const initials =
-    displayName
-      .split(" ")
-      .filter(Boolean)
-      .map((part) => part[0])
-      .join("")
-      .slice(0, 2)
-      .toUpperCase() || "US"
+  const displayName = userDisplayName(user)
+  const initials = userInitials(user, "US")
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -46,22 +37,13 @@ export function UserDetailModal({ user, open, onOpenChange }) {
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <RoleBadge role={user.role} />
                 <StatusBadge value={user.status} />
-                {user.emailVerified ? (
-                  <span className="inline-flex items-center gap-1 text-xs text-emerald-600 font-medium">
-                    <CheckCircle2 className="size-3.5" /> Verified
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                    <XCircle className="size-3.5" /> Unverified
-                  </span>
-                )}
+                <VerificationBadge verified={Boolean(user.emailVerified)} />
               </div>
             </div>
           </div>
         </DialogHeader>
 
         <div className="space-y-6 pt-2 text-sm">
-          {/* Contact Details */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-lg border p-4 bg-muted/20">
             <div className="flex items-center gap-3">
               <Mail className="size-4 text-muted-foreground" />
@@ -97,7 +79,6 @@ export function UserDetailModal({ user, open, onOpenChange }) {
             </div>
           </div>
 
-          {/* Dashboard Access Section */}
           <div className="space-y-3">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
               <Shield className="size-3.5" /> Dashboard Access State
@@ -139,14 +120,13 @@ export function UserDetailModal({ user, open, onOpenChange }) {
                 <div className="pt-2 border-t text-xs">
                   <span className="text-muted-foreground block mb-1">Review Notes:</span>
                   <p className="bg-muted p-2 rounded text-foreground italic">
-                    "{user.dashboardAccess.reviewNotes}"
+                    &quot;{user.dashboardAccess.reviewNotes}&quot;
                   </p>
                 </div>
               )}
             </div>
           </div>
 
-          {/* Addresses */}
           {user.addresses && user.addresses.length > 0 && (
             <div className="space-y-3">
               <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
@@ -171,12 +151,11 @@ export function UserDetailModal({ user, open, onOpenChange }) {
           )}
         </div>
 
-        <Separator />
-        <div className="flex justify-end pt-2">
+        <DialogFooter className="border-t pt-3">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Close
           </Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

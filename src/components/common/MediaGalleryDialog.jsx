@@ -8,13 +8,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Image as ImageIcon,
-  Loader2,
   RefreshCw,
-  Search,
   Square,
   Trash2,
   UploadCloud,
-  X,
 } from "lucide-react"
 
 import {
@@ -24,28 +21,22 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
+import { Spinner } from "@/components/ui/spinner"
 import {
+  ALLOWED_RASTER_MIME,
   fetchMedia,
   fetchMediaUsage,
-  deleteMedia,
   uploadMultiple,
   uploadSingle,
+  validateRasterImages,
 } from "@/lib/uploadApi"
 import { compressImageBeforeUpload } from "@/lib/imageCompression"
-import { MediaUsageNotice } from "./MediaUsageNotice"
+import { SearchInput } from "./AdminFilterBar"
+import { MediaDeleteAlertDialog } from "./MediaDeleteAlertDialog"
+import { AdminEmptyState } from "./TableStates"
+import { UploadDropzone } from "./UploadDropzone"
 
 const FOLDERS = [
   { id: "all", label: "All Folders" },
@@ -98,17 +89,12 @@ export function MediaGalleryDialog({
   const [pagination, setPagination] = React.useState({ page: 1, limit: 20, total: 0, pages: 1 })
 
   // Uploading state inside the gallery modal
-  const [isDragging, setIsDragging] = React.useState(false)
   const [uploading, setUploading] = React.useState(false)
   const [uploadProgress, setUploadProgress] = React.useState(0)
   const fileInputRef = React.useRef(null)
 
-  // Deletion prompt + usage verification state
+  // Deletion prompt state
   const [deletingItem, setDeletingItem] = React.useState(null)
-  const [isDeleting, setIsDeleting] = React.useState(false)
-  const [usageChecking, setUsageChecking] = React.useState(false)
-  const [deletingUsages, setDeletingUsages] = React.useState([])
-  const [usageError, setUsageError] = React.useState("")
 
   // Load media when dialog opens or filters change
   const loadMedia = React.useCallback(
@@ -179,29 +165,16 @@ export function MediaGalleryDialog({
     onOpenChange?.(false)
   }
 
-const ALLOWED_RASTER_MIME = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/avif",
-  "image/gif",
-])
-
   // Handle File Upload directly inside gallery
   const handleUploadFiles = async (files) => {
-    if (!files || files.length === 0) return
-    const fileList = Array.from(files)
-    if (fileList.length > 10) {
-      return toast.error("Maximum 10 files can be uploaded per batch")
+    const check = validateRasterImages(files, {
+      maxFiles: 10,
+      allowedMimeTypes: ALLOWED_RASTER_MIME,
+    })
+    if (!check.ok) {
+      return toast.error(check.error)
     }
-    for (const f of fileList) {
-      if (!ALLOWED_RASTER_MIME.has(f.type)) {
-        return toast.error(`File "${f.name}" must be JPEG, PNG, WebP, AVIF, or GIF`)
-      }
-      if (f.size > 10 * 1024 * 1024) {
-        return toast.error(`File "${f.name}" exceeds 10MB limit`)
-      }
-    }
+    const fileList = check.files
     setUploading(true)
     setUploadProgress(10)
 
@@ -244,74 +217,6 @@ const ALLOWED_RASTER_MIME = new Set([
     }
   }
 
-  const onDragOver = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setIsDragging(true)
-  }
-
-  const onDragLeave = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setIsDragging(false)
-  }
-
-  const onDrop = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setIsDragging(false)
-    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      handleUploadFiles(e.dataTransfer.files)
-    }
-  }
-
-  // Open delete confirmation & verify usage across entities
-  const handleOpenDeletePrompt = async (item) => {
-    setDeletingItem(item)
-    setDeletingUsages([])
-    setUsageError("")
-    setUsageChecking(true)
-    try {
-      const targetKey = item?.key || item?.url
-      const res = await fetchMediaUsage(targetKey)
-      setDeletingUsages(res.usages || [])
-    } catch (err) {
-      setUsageError(err.message || "Unable to verify references")
-    } finally {
-      setUsageChecking(false)
-    }
-  }
-
-  const closeDeletePrompt = () => {
-    setDeletingItem(null)
-    setDeletingUsages([])
-    setUsageError("")
-    setUsageChecking(false)
-  }
-
-  // Handle permanent deletion from Cloudflare R2
-  const handleExecuteDelete = async () => {
-    if (!deletingItem || deletingUsages.length > 0) return
-    setIsDeleting(true)
-    try {
-      const targetKey = deletingItem.key || deletingItem.url
-      await deleteMedia(targetKey)
-      toast.success("Image permanently deleted from Cloudflare R2")
-      setMedia((prev) => prev.filter((x) => (x.key ? x.key !== deletingItem.key : x.url !== deletingItem.url)))
-      setSelectedItems((prev) =>
-        prev.filter((x) => (x.key ? x.key !== deletingItem.key : x.url !== deletingItem.url))
-      )
-      closeDeletePrompt()
-    } catch (err) {
-      if (Array.isArray(err.usages) && err.usages.length > 0) {
-        setDeletingUsages(err.usages)
-      }
-      toast.error(err.message || "Failed to delete image")
-    } finally {
-      setIsDeleting(false)
-    }
-  }
-
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -331,88 +236,48 @@ const ALLOWED_RASTER_MIME = new Set([
           </DialogHeader>
 
           {/* Upload Drop Zone & Progress Indicator */}
-          <div
-            onDragOver={onDragOver}
-            onDragLeave={onDragLeave}
-            onDrop={onDrop}
-            className={`border-2 border-dashed rounded-lg p-3 transition-colors text-center flex flex-col items-center justify-center gap-1.5 ${
-              isDragging
-                ? "border-primary bg-primary/10"
-                : "border-border/80 hover:border-primary/60 bg-muted/20"
-            }`}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+            multiple
+            className="hidden"
+            onChange={(e) => handleUploadFiles(e.target.files)}
+          />
+          <UploadDropzone
+            onFilesSelected={handleUploadFiles}
+            uploading={uploading}
+            progress={uploadProgress}
+            uploadLabel="Compressing & Uploading to R2..."
+            variant="strip"
           >
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
-              multiple
-              className="hidden"
-              onChange={(e) => handleUploadFiles(e.target.files)}
-            />
-
-            {uploading ? (
-              <div className="w-full max-w-xs space-y-2 py-1">
-                <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1.5">
-                    <Loader2 className="size-3.5 animate-spin text-primary" />
-                    Compressing & Uploading to R2...
-                  </span>
-                  <span className="font-mono font-medium">{uploadProgress}%</span>
-                </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                  <div
-                    className="h-full bg-primary transition-all duration-300"
-                    style={{ width: `${uploadProgress}%` }}
-                  />
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
-                <UploadCloud className="size-4 text-muted-foreground shrink-0" />
-                <span className="text-muted-foreground">
-                  Drag and drop images here, or
-                </span>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  className="h-7 text-xs px-2.5 font-medium"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  Browse Files
-                </Button>
-                <span className="text-[11px] text-muted-foreground/80">
-                  (Auto-compresses to WebP)
-                </span>
-              </div>
-            )}
-          </div>
+            <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+              <UploadCloud className="size-4 text-muted-foreground shrink-0" />
+              <span className="text-muted-foreground">Drag and drop images here, or</span>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="h-7 text-xs px-2.5 font-medium"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                Browse Files
+              </Button>
+              <span className="text-[11px] text-muted-foreground/80">
+                (Auto-compresses to WebP)
+              </span>
+            </div>
+          </UploadDropzone>
 
           {/* Filter Bar & Search */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute left-2.5 top-2.5 size-3.5 text-muted-foreground" />
-              <Input
-                placeholder="Search images by name or key..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") loadMedia(1)
-                }}
-                className="pl-8 h-8 text-xs"
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearch("")
-                  }}
-                  className="absolute right-2.5 top-2 text-muted-foreground hover:text-foreground"
-                >
-                  <X className="size-3.5" />
-                </button>
-              )}
-            </div>
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Search images by name or key..."
+              className="h-8 flex-1"
+              inputClassName="text-xs"
+            />
 
             <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
               <div className="flex items-center rounded-md border bg-muted/40 p-0.5 text-xs">
@@ -449,32 +314,34 @@ const ALLOWED_RASTER_MIME = new Set([
           <div className="flex-1 min-h-[300px] max-h-[420px] overflow-y-auto rounded-lg border border-border bg-background/50 p-3">
             {loading ? (
               <div className="h-full flex flex-col items-center justify-center gap-2 text-muted-foreground py-16">
-                <Loader2 className="size-6 animate-spin text-primary" />
+                <Spinner className="size-6 text-primary" />
                 <span className="text-xs">Fetching media from Cloudflare R2...</span>
               </div>
             ) : media.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center gap-2 text-muted-foreground py-16 text-center">
-                <ImageIcon className="size-10 stroke-1 opacity-60" />
-                <p className="text-sm font-medium text-foreground">No media files found</p>
-                <p className="text-xs max-w-sm">
-                  {search
+              <AdminEmptyState
+                icon={ImageIcon}
+                title="No media files found"
+                description={
+                  search
                     ? `No matches for "${search}". Try clearing search keywords.`
-                    : "Upload images using the drag-and-drop zone above to store them in R2."}
-                </p>
-                {search && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="h-7 text-xs mt-1"
-                    onClick={() => {
-                      setSearch("")
-                    }}
-                  >
-                    Clear Search
-                  </Button>
-                )}
-              </div>
+                    : "Upload images using the drag-and-drop zone above to store them in R2."
+                }
+                action={
+                  search ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 text-xs"
+                      onClick={() => setSearch("")}
+                    >
+                      Clear Search
+                    </Button>
+                  ) : null
+                }
+                variant="card"
+                className="border-0 py-12"
+              />
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
                 {media.map((item, idx) => {
@@ -540,7 +407,7 @@ const ALLOWED_RASTER_MIME = new Set([
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation()
-                            handleOpenDeletePrompt(item)
+                            setDeletingItem(item)
                           }}
                           className="absolute top-1.5 right-1.5 rounded-md p-1 bg-background/85 text-destructive hover:bg-destructive hover:text-destructive-foreground opacity-0 group-hover:opacity-100 transition-all cursor-pointer shadow-xs"
                           title="Verify usage & delete from Cloudflare R2"
@@ -642,61 +509,32 @@ const ALLOWED_RASTER_MIME = new Set([
       </Dialog>
 
       {/* Confirmation Alert Dialog for Permanent R2 Deletion */}
-      <AlertDialog
+      <MediaDeleteAlertDialog
         open={Boolean(deletingItem)}
-        onOpenChange={(isOpen) => {
-          if (!isOpen && !isDeleting) closeDeletePrompt()
+        target={deletingItem}
+        checkUsage={fetchMediaUsage}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setDeletingItem(null)
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-destructive flex items-center gap-2">
-              <Trash2 className="size-5" />
-              Permanently Delete Image from Cloudflare R2?
-            </AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              <div className="space-y-3 text-xs text-muted-foreground">
-                <p>
-                  Are you sure you want to delete{" "}
-                  <strong className="text-foreground">
-                    {deletingItem?.originalName || deletingItem?.key}
-                  </strong>
-                  ?
-                </p>
-                <MediaUsageNotice
-                  checking={usageChecking}
-                  usages={deletingUsages}
-                  error={usageError}
-                />
-                <p>
-                  Deletion permanently expunges unused objects from the Cloudflare R2 bucket. Images actively referenced in products, categories, or site assets cannot be deleted.
-                </p>
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={(e) => {
-                e.preventDefault()
-                handleExecuteDelete()
-              }}
-              disabled={isDeleting || usageChecking || deletingUsages.length > 0}
-              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
-            >
-              {isDeleting ? (
-                <>
-                  <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-                  Deleting from R2...
-                </>
-              ) : (
-                "Delete Permanently"
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        onDeleted={(removed) => {
+          setMedia((prev) =>
+            prev.filter((x) => (x.key ? x.key !== removed?.key : x.url !== removed?.url))
+          )
+          setSelectedItems((prev) =>
+            prev.filter((x) => (x.key ? x.key !== removed?.key : x.url !== removed?.url))
+          )
+        }}
+        confirmLabel="Delete Permanently"
+        extraDescription={
+          <p>
+            Are you sure you want to delete{" "}
+            <strong className="text-foreground">
+              {deletingItem?.originalName || deletingItem?.key}
+            </strong>
+            ? Images actively referenced in products, categories, or site assets cannot be deleted.
+          </p>
+        }
+      />
     </>
   )
 }

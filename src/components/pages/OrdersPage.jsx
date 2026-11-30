@@ -7,15 +7,11 @@ import { useSelector } from "react-redux"
 import {
   Boxes,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   Eye,
-  Loader2,
   MoreHorizontal,
   Receipt,
   RefreshCw,
-  Search,
   Truck,
   X,
   XCircle,
@@ -24,16 +20,16 @@ import { toast } from "sonner"
 
 import { apiRequest } from "@/lib/api"
 import { formatCurrency, formatDate, humanize } from "@/lib/format"
-import {
-  PAYMENT_METHODS,
-  PAYMENT_STATUSES,
-  COURIER_OPTIONS,
-  CANCELLATION_REASONS,
-} from "@/config/orderConstants"
+import { PAYMENT_METHODS, PAYMENT_STATUSES } from "@/config/orderConstants"
 import StatusBadge from "@/components/StatusBadge"
+import { SearchInput } from "@/components/common/AdminFilterBar"
+import { AdminPageHeader } from "@/components/common/AdminPageHeader"
+import { DataTablePagination } from "@/components/common/DataTablePagination"
+import { KpiStatCard } from "@/components/common/KpiStatCard"
+import { CancelOrderDialog, CourierDispatchDialog } from "@/components/common/OrderActionDialogs"
+import { AdminEmptyState, TableSkeleton } from "@/components/common/TableStates"
 
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import {
   Card,
   CardContent,
@@ -62,28 +58,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 
 export default function OrdersPage() {
   const router = useRouter()
@@ -105,15 +80,9 @@ export default function OrdersPage() {
 
   // Dialog states for Quick Actions
   const [dispatchOrder, setDispatchOrder] = React.useState(null)
-  const [dispatchCourier, setDispatchCourier] = React.useState("trax")
-  const [dispatchTrackingNumber, setDispatchTrackingNumber] = React.useState("")
-  const [dispatchTrackingUrl, setDispatchTrackingUrl] = React.useState("")
   const [dispatchSubmitting, setDispatchSubmitting] = React.useState(false)
 
   const [cancelOrderTarget, setCancelOrderTarget] = React.useState(null)
-  const [cancelReason, setCancelReason] = React.useState(CANCELLATION_REASONS[0])
-  const [cancelCustomReason, setCancelCustomReason] = React.useState("")
-  const [cancelNotes, setCancelNotes] = React.useState("")
   const [cancelSubmitting, setCancelSubmitting] = React.useState(false)
 
   // Metric summaries
@@ -217,10 +186,9 @@ export default function OrdersPage() {
   }
 
   // Handle Dispatch / Shipped Submission
-  const handleDispatchSubmit = async (e) => {
-    e.preventDefault()
+  const handleDispatchSubmit = async ({ courier, trackingNumber, trackingUrl }) => {
     if (!dispatchOrder) return
-    if (!dispatchTrackingNumber.trim()) {
+    if (!trackingNumber.trim()) {
       toast.error("Tracking number is required to mark order as shipped")
       return
     }
@@ -232,15 +200,13 @@ export default function OrdersPage() {
         token,
         body: {
           status: "shipped",
-          courierName: dispatchCourier,
-          trackingNumber: dispatchTrackingNumber.trim(),
-          trackingUrl: dispatchTrackingUrl.trim() || undefined,
+          courierName: courier,
+          trackingNumber: trackingNumber.trim(),
+          trackingUrl: trackingUrl.trim() || undefined,
         },
       })
-      toast.success(`Order #${dispatchOrder.orderNumber} marked as shipped via ${humanize(dispatchCourier)}`)
+      toast.success(`Order #${dispatchOrder.orderNumber} marked as shipped via ${humanize(courier)}`)
       setDispatchOrder(null)
-      setDispatchTrackingNumber("")
-      setDispatchTrackingUrl("")
       fetchOrders(true)
     } catch (err) {
       toast.error(err.message || "Failed to dispatch order")
@@ -250,12 +216,8 @@ export default function OrdersPage() {
   }
 
   // Handle Cancel Submission
-  const handleCancelSubmit = async () => {
+  const handleCancelSubmit = async ({ reason, notes }) => {
     if (!cancelOrderTarget) return
-    const finalReason = cancelReason === "Other administrative reason" && cancelCustomReason.trim()
-      ? cancelCustomReason.trim()
-      : cancelReason
-
     try {
       setCancelSubmitting(true)
       await apiRequest(`/orders/${cancelOrderTarget._id}/status`, {
@@ -263,14 +225,12 @@ export default function OrdersPage() {
         token,
         body: {
           status: "cancelled",
-          reason: finalReason,
-          notes: cancelNotes.trim() || undefined,
+          reason,
+          notes: notes?.trim() || undefined,
         },
       })
       toast.success(`Order #${cancelOrderTarget.orderNumber} has been cancelled and stock released`)
       setCancelOrderTarget(null)
-      setCancelCustomReason("")
-      setCancelNotes("")
       fetchOrders(true)
     } catch (err) {
       toast.error(err.message || "Failed to cancel order")
@@ -295,15 +255,10 @@ export default function OrdersPage() {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Orders & Fulfillment</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage customer orders, track payments, assign couriers, and advance fulfillment stages.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+      <AdminPageHeader
+        title="Orders & Fulfillment"
+        description="Manage customer orders, track payments, assign couriers, and advance fulfillment stages."
+        actions={
           <Button
             variant="outline"
             size="sm"
@@ -313,54 +268,23 @@ export default function OrdersPage() {
             <RefreshCw className={`mr-2 size-3.5 ${refreshing ? "animate-spin" : ""}`} />
             Refresh
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Metric Summary Cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
-        <Card className="p-4 bg-card/60 backdrop-blur-xs">
-          <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium uppercase tracking-wider">Total Orders</span>
-            <Receipt className="size-4 text-primary" />
-          </div>
-          <div className="mt-2 text-2xl font-bold">{metrics.total}</div>
-        </Card>
-        <Card className="p-4 bg-card/60 backdrop-blur-xs">
-          <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium uppercase tracking-wider">Placed / Pending</span>
-            <Clock className="size-4 text-amber-500" />
-          </div>
-          <div className="mt-2 text-2xl font-bold text-amber-600 dark:text-amber-400">
-            {metrics.placed}
-          </div>
-        </Card>
-        <Card className="p-4 bg-card/60 backdrop-blur-xs">
-          <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium uppercase tracking-wider">In Fulfillment</span>
-            <Boxes className="size-4 text-sky-500" />
-          </div>
-          <div className="mt-2 text-2xl font-bold text-sky-600 dark:text-sky-400">
-            {metrics.inFulfillment}
-          </div>
-        </Card>
-        <Card className="p-4 bg-card/60 backdrop-blur-xs">
-          <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium uppercase tracking-wider">In Transit</span>
-            <Truck className="size-4 text-indigo-500" />
-          </div>
-          <div className="mt-2 text-2xl font-bold text-indigo-600 dark:text-indigo-400">
-            {metrics.inTransit}
-          </div>
-        </Card>
-        <Card className="col-span-2 sm:col-span-1 p-4 bg-card/60 backdrop-blur-xs">
-          <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium uppercase tracking-wider">Delivered</span>
-            <CheckCircle2 className="size-4 text-emerald-500" />
-          </div>
-          <div className="mt-2 text-2xl font-bold text-emerald-600 dark:text-emerald-400">
-            {metrics.delivered}
-          </div>
-        </Card>
+        <KpiStatCard variant="right-icon" label="Total Orders" value={metrics.total} icon={Receipt} iconClassName="text-primary" />
+        <KpiStatCard variant="right-icon" label="Placed / Pending" value={metrics.placed} icon={Clock} tone="warning" />
+        <KpiStatCard variant="right-icon" label="In Fulfillment" value={metrics.inFulfillment} icon={Boxes} tone="info" />
+        <KpiStatCard variant="right-icon" label="In Transit" value={metrics.inTransit} icon={Truck} tone="accent" />
+        <KpiStatCard
+          variant="right-icon"
+          label="Delivered"
+          value={metrics.delivered}
+          icon={CheckCircle2}
+          tone="success"
+          className="col-span-2 sm:col-span-1"
+        />
       </div>
 
       {/* Filter and Search Controls */}
@@ -380,25 +304,13 @@ export default function OrdersPage() {
               </TabsList>
             </Tabs>
 
-            {/* Search Input */}
-            <div className="relative w-full lg:w-72">
-              <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-              <Input
-                placeholder="Search order #, customer, phone..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-9 h-9 text-xs"
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => setSearch("")}
-                  className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground"
-                >
-                  <X className="size-3.5" />
-                </button>
-              )}
-            </div>
+            <SearchInput
+              placeholder="Search order #, customer, phone..."
+              value={search}
+              onChange={setSearch}
+              className="w-full lg:w-72"
+              inputClassName="text-xs"
+            />
           </div>
         </CardHeader>
 
@@ -474,37 +386,26 @@ export default function OrdersPage() {
             </TableHeader>
             <TableBody>
               {loading ? (
-                Array.from({ length: 6 }).map((_, idx) => (
-                  <TableRow key={idx}>
-                    <TableCell><Skeleton className="h-4 w-24" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-32" /><Skeleton className="h-3 w-20 mt-1" /></TableCell>
-                    <TableCell className="hidden md:table-cell"><Skeleton className="h-4 w-40" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-16" /></TableCell>
-                    <TableCell><Skeleton className="h-5 w-20 rounded-full" /></TableCell>
-                    <TableCell><Skeleton className="h-5 w-24 rounded-full" /></TableCell>
-                    <TableCell className="hidden sm:table-cell"><Skeleton className="h-4 w-20" /></TableCell>
-                    <TableCell className="text-right"><Skeleton className="h-8 w-8 ml-auto rounded-md" /></TableCell>
-                  </TableRow>
-                ))
+                <TableSkeleton rows={6} columns={8} />
               ) : orders.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={8} className="h-44 text-center">
-                    <div className="flex flex-col items-center justify-center space-y-2">
-                      <Receipt className="size-10 text-muted-foreground/40" />
-                      <p className="text-sm font-medium text-foreground">No orders found</p>
-                      <p className="text-xs text-muted-foreground max-w-sm">
-                        {hasActiveFilters
-                          ? "No orders match the current filter criteria. Try adjusting or clearing your filters."
-                          : "No customer orders have been recorded yet."}
-                      </p>
-                      {hasActiveFilters && (
-                        <Button variant="outline" size="sm" onClick={resetFilters} className="mt-2 text-xs">
-                          Clear Filters
-                        </Button>
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
+                <AdminEmptyState
+                  variant="table-row"
+                  colSpan={8}
+                  icon={Receipt}
+                  title="No orders found"
+                  description={
+                    hasActiveFilters
+                      ? "No orders match the current filter criteria. Try adjusting or clearing your filters."
+                      : "No customer orders have been recorded yet."
+                  }
+                  action={
+                    hasActiveFilters ? (
+                      <Button variant="outline" size="sm" onClick={resetFilters} className="text-xs">
+                        Clear Filters
+                      </Button>
+                    ) : null
+                  }
+                />
               ) : (
                 orders.map((order) => {
                   const customer = order.customerSnapshot || order.user || {}
@@ -623,13 +524,7 @@ export default function OrdersPage() {
                             )}
 
                             {(status === "packed" || status === "confirmed" || status === "processing") && (
-                              <DropdownMenuItem
-                                onClick={() => {
-                                  setDispatchOrder(order)
-                                  setDispatchTrackingNumber("")
-                                  setDispatchTrackingUrl("")
-                                }}
-                              >
+                              <DropdownMenuItem onClick={() => setDispatchOrder(order)}>
                                 <Truck className="mr-2 size-3.5 text-sky-500" />
                                 Mark Shipped...
                               </DropdownMenuItem>
@@ -647,10 +542,7 @@ export default function OrdersPage() {
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem
                                   className="text-destructive focus:text-destructive"
-                                  onClick={() => {
-                                    setCancelOrderTarget(order)
-                                    setCancelReason(CANCELLATION_REASONS[0])
-                                  }}
+                                  onClick={() => setCancelOrderTarget(order)}
                                 >
                                   <XCircle className="mr-2 size-3.5" />
                                   Cancel Order
@@ -669,187 +561,35 @@ export default function OrdersPage() {
         </CardContent>
       </Card>
 
-      {/* Pagination Footer */}
-      {pagination.pages > 1 && (
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span>
-            Showing {(pagination.page - 1) * pagination.limit + 1}–
-            {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} orders
-          </span>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={pagination.page <= 1 || loading}
-              onClick={() => setPage((p) => Math.max(p - 1, 1))}
-              className="h-8 px-2"
-            >
-              <ChevronLeft className="size-3.5 mr-1" />
-              Previous
-            </Button>
-            <span className="px-2">
-              Page {pagination.page} of {pagination.pages}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={pagination.page >= pagination.pages || loading}
-              onClick={() => setPage((p) => p + 1)}
-              className="h-8 px-2"
-            >
-              Next
-              <ChevronRight className="size-3.5 ml-1" />
-            </Button>
-          </div>
-        </div>
-      )}
+      <DataTablePagination
+        page={pagination.page}
+        pages={pagination.pages}
+        total={pagination.total}
+        itemCount={orders.length}
+        entityLabel="orders"
+        variant="external"
+        hideOnSinglePage
+        canPrev={pagination.page > 1 && !loading}
+        canNext={pagination.page < pagination.pages && !loading}
+        onPrev={() => setPage((p) => Math.max(p - 1, 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
 
-      {/* Courier Dispatch Dialog */}
-      <Dialog open={Boolean(dispatchOrder)} onOpenChange={(open) => !open && setDispatchOrder(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Dispatch Order #{dispatchOrder?.orderNumber}</DialogTitle>
-            <DialogDescription>
-              Assign a courier service and tracking number to fulfill and dispatch this shipment.
-            </DialogDescription>
-          </DialogHeader>
+      <CourierDispatchDialog
+        open={Boolean(dispatchOrder)}
+        onOpenChange={(open) => !open && setDispatchOrder(null)}
+        orderNumber={dispatchOrder?.orderNumber}
+        loading={dispatchSubmitting}
+        onSubmit={handleDispatchSubmit}
+      />
 
-          <form onSubmit={handleDispatchSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="courierName" className="text-xs font-semibold">
-                Courier Service *
-              </Label>
-              <Select value={dispatchCourier} onValueChange={setDispatchCourier}>
-                <SelectTrigger id="courierName" className="h-9 text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {COURIER_OPTIONS.map((c) => (
-                    <SelectItem key={c.value} value={c.value} className="text-xs">
-                      {c.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="trackingNumber" className="text-xs font-semibold">
-                Tracking Number *
-              </Label>
-              <Input
-                id="trackingNumber"
-                placeholder="e.g. TRX-998877 or LEO-123456"
-                value={dispatchTrackingNumber}
-                onChange={(e) => setDispatchTrackingNumber(e.target.value)}
-                required
-                className="h-9 text-xs font-mono"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="trackingUrl" className="text-xs font-semibold">
-                Tracking URL (Optional)
-              </Label>
-              <Input
-                id="trackingUrl"
-                type="url"
-                placeholder="https://track.trax.pk/..."
-                value={dispatchTrackingUrl}
-                onChange={(e) => setDispatchTrackingUrl(e.target.value)}
-                className="h-9 text-xs"
-              />
-              <p className="text-[11px] text-muted-foreground">
-                If omitted, the backend will auto-generate the standard tracking link for {humanize(dispatchCourier)}.
-              </p>
-            </div>
-
-            <DialogFooter className="gap-2 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setDispatchOrder(null)}
-                disabled={dispatchSubmitting}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" size="sm" disabled={dispatchSubmitting || !dispatchTrackingNumber.trim()}>
-                {dispatchSubmitting && <Loader2 className="mr-1.5 size-3.5 animate-spin" />}
-                Confirm Dispatch
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Cancel Order Confirmation Dialog */}
-      <AlertDialog open={Boolean(cancelOrderTarget)} onOpenChange={(open) => !open && setCancelOrderTarget(null)}>
-        <AlertDialogContent className="max-w-md">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-destructive flex items-center gap-2">
-              <XCircle className="size-5" />
-              Cancel Order #{cancelOrderTarget?.orderNumber}?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              Cancelling this order will immediately restore all reserved thrift product inventory back to available stock. This operation cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-
-          <div className="space-y-3 py-2 text-xs">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Cancellation Reason *</Label>
-              <Select value={cancelReason} onValueChange={setCancelReason}>
-                <SelectTrigger className="h-9 text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {CANCELLATION_REASONS.map((r) => (
-                    <SelectItem key={r} value={r} className="text-xs">
-                      {r}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {cancelReason === "Other administrative reason" && (
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Specify Reason *</Label>
-                <Input
-                  value={cancelCustomReason}
-                  onChange={(e) => setCancelCustomReason(e.target.value)}
-                  placeholder="Enter specific cancellation reason..."
-                  className="h-9 text-xs"
-                />
-              </div>
-            )}
-
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Internal Audit Notes (Optional)</Label>
-              <Textarea
-                value={cancelNotes}
-                onChange={(e) => setCancelNotes(e.target.value)}
-                placeholder="Additional context or customer communication notes..."
-                className="text-xs resize-none"
-                rows={2}
-              />
-            </div>
-          </div>
-
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={cancelSubmitting}>Keep Order</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleCancelSubmit}
-              disabled={cancelSubmitting}
-              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
-            >
-              {cancelSubmitting && <Loader2 className="mr-1.5 size-3.5 animate-spin" />}
-              Confirm Cancellation
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <CancelOrderDialog
+        open={Boolean(cancelOrderTarget)}
+        onOpenChange={(open) => !open && setCancelOrderTarget(null)}
+        orderNumber={cancelOrderTarget?.orderNumber}
+        loading={cancelSubmitting}
+        onConfirm={handleCancelSubmit}
+      />
     </div>
   )
 }

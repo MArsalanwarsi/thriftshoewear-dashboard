@@ -1,11 +1,11 @@
-import { Loader2 } from "lucide-react"
+import { Spinner } from "@/components/ui/spinner"
 
-export default function PageLoader() {
+export default function PageLoader({ label = "Loading..." }) {
   return (
     <div className="flex min-h-[50vh] w-full flex-col items-center justify-center gap-3 p-8">
-      <Loader2 className="size-8 animate-spin text-primary" />
+      <Spinner className="size-8 text-primary" />
       <span className="text-sm font-medium text-muted-foreground animate-pulse">
-        Loading...
+        {label}
       </span>
     </div>
   )

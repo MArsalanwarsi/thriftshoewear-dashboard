@@ -8,7 +8,6 @@ import {
   ArrowRight,
   FolderOpen,
   Image as ImageIcon,
-  Loader2,
   Plus,
   Star,
   Trash2,
@@ -18,31 +17,15 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 const MediaGalleryDialog = dynamic(
   () => import("./MediaGalleryDialog").then((m) => m.MediaGalleryDialog),
   { ssr: false }
 )
-import { uploadMultiple, deleteMedia, fetchMediaUsage } from "@/lib/uploadApi"
+import { ALLOWED_RASTER_MIME, fetchMediaUsage, uploadMultiple, validateRasterImages } from "@/lib/uploadApi"
 import { compressImageBeforeUpload } from "@/lib/imageCompression"
-import { MediaUsageNotice } from "./MediaUsageNotice"
-
-const ALLOWED_RASTER_MIME = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/avif",
-  "image/gif",
-])
+import { MediaDeleteAlertDialog } from "./MediaDeleteAlertDialog"
+import { AdminEmptyState } from "./TableStates"
+import { UploadDropzone } from "./UploadDropzone"
 
 export function ImageGalleryUpload({
   images = [],
@@ -53,15 +36,8 @@ export function ImageGalleryUpload({
 }) {
   const [uploading, setUploading] = React.useState(false)
   const [progress, setProgress] = React.useState(0)
-  const [isDragging, setIsDragging] = React.useState(false)
   const [galleryOpen, setGalleryOpen] = React.useState(false)
-
-  // Cloud deletion prompt
   const [deletingImage, setDeletingImage] = React.useState(null)
-  const [deleting, setDeleting] = React.useState(false)
-  const [usageChecking, setUsageChecking] = React.useState(false)
-  const [deleteUsages, setDeleteUsages] = React.useState([])
-  const [usageError, setUsageError] = React.useState("")
 
   const fileInputRef = React.useRef(null)
 
@@ -93,14 +69,12 @@ export function ImageGalleryUpload({
       toast.warning(`Only ${remainingSlots} slots available. Uploading first ${remainingSlots} images.`)
     }
 
-    // Validate mime
-    for (const f of filesToUpload) {
-      if (!ALLOWED_RASTER_MIME.has(f.type)) {
-        return toast.error(`File "${f.name}" must be JPEG, PNG, WebP, AVIF, or GIF`)
-      }
-      if (f.size > 10 * 1024 * 1024) {
-        return toast.error(`File "${f.name}" exceeds 10MB limit`)
-      }
+    const check = validateRasterImages(filesToUpload, {
+      maxFiles: remainingSlots,
+      allowedMimeTypes: ALLOWED_RASTER_MIME,
+    })
+    if (!check.ok) {
+      return toast.error(check.error)
     }
 
     setUploading(true)
@@ -133,29 +107,6 @@ export function ImageGalleryUpload({
       setUploading(false)
       setProgress(0)
       if (fileInputRef.current) fileInputRef.current.value = ""
-    }
-  }
-
-  // Handle Drag & Drop
-  const onDragOver = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
-    if (!disabled) setIsDragging(true)
-  }
-
-  const onDragLeave = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setIsDragging(false)
-  }
-
-  const onDrop = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setIsDragging(false)
-    if (disabled) return
-    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      handleUploadFiles(e.dataTransfer.files)
     }
   }
 
@@ -196,48 +147,6 @@ export function ImageGalleryUpload({
   const detachImage = (index) => {
     const updated = imageList.filter((_, i) => i !== index)
     onChange?.(normalizeImages(updated))
-  }
-
-  const openDeleteDialog = async (img) => {
-    setDeletingImage(img)
-    setDeleteUsages([])
-    setUsageError("")
-    setUsageChecking(true)
-    try {
-      const res = await fetchMediaUsage(img?.key || img?.url)
-      setDeleteUsages(res.usages || [])
-    } catch (err) {
-      setUsageError(err.message || "Unable to verify references")
-    } finally {
-      setUsageChecking(false)
-    }
-  }
-
-  const closeDeleteDialog = () => {
-    setDeletingImage(null)
-    setDeleteUsages([])
-    setUsageError("")
-    setUsageChecking(false)
-  }
-
-  // Cloud deletion
-  const executeCloudDelete = async () => {
-    if (!deletingImage || deleteUsages.length > 0) return
-    setDeleting(true)
-    try {
-      await deleteMedia(deletingImage.key || deletingImage.url)
-      toast.success("Image permanently removed from Cloudflare R2")
-      const updated = imageList.filter((img) => img.url !== deletingImage.url)
-      onChange?.(normalizeImages(updated))
-      closeDeleteDialog()
-    } catch (err) {
-      if (Array.isArray(err.usages) && err.usages.length > 0) {
-        setDeleteUsages(err.usages)
-      }
-      toast.error(err.message || "Failed to delete from cloud")
-    } finally {
-      setDeleting(false)
-    }
   }
 
   // Handle selection from Media Library
@@ -285,73 +194,52 @@ export function ImageGalleryUpload({
       />
 
       {/* Upload Zone & Action Buttons */}
-      <div
-        onDragOver={onDragOver}
-        onDragLeave={onDragLeave}
-        onDrop={onDrop}
-        className={`relative rounded-xl border-2 border-dashed p-5 text-center transition-all flex flex-col items-center justify-center gap-2 ${
-          disabled ? "opacity-50 cursor-not-allowed" : ""
-        } ${
-          isDragging
-            ? "border-primary bg-primary/10"
-            : "border-border/80 hover:border-primary/60 bg-muted/20"
-        }`}
+      <UploadDropzone
+        onFilesSelected={handleUploadFiles}
+        disabled={disabled}
+        uploading={uploading}
+        progress={progress}
+        uploadLabel="Compressing with Sharp & Uploading to R2..."
+        variant="standard"
       >
-        {uploading ? (
-          <div className="w-full max-w-sm space-y-2 py-3 text-center">
-            <div className="flex items-center justify-center gap-2 text-xs font-semibold text-foreground">
-              <Loader2 className="size-4 animate-spin text-primary" />
-              Compressing with Sharp & Uploading to R2... {progress}%
-            </div>
-            <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
-              <div
-                className="h-full bg-primary transition-all duration-300"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-          </div>
-        ) : (
-          <>
-            <div className="rounded-full bg-primary/10 p-3 text-primary">
-              <UploadCloud className="size-6" />
-            </div>
-            <div className="space-y-0.5">
-              <p className="text-sm font-semibold text-foreground">
-                Drag and drop product photos here
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Automatic WebP conversion at 82% quality, max 1800x1800 resolution. EXIF stripped.
-              </p>
-            </div>
+        <div className="rounded-full bg-primary/10 p-3 text-primary">
+          <UploadCloud className="size-6" />
+        </div>
+        <div className="space-y-0.5">
+          <p className="text-sm font-semibold text-foreground">
+            Drag and drop product photos here
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Automatic WebP conversion at 82% quality, max 1800x1800 resolution. EXIF stripped.
+          </p>
+        </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-              <Button
-                type="button"
-                size="sm"
-                className="h-8 text-xs font-semibold"
-                disabled={disabled || imageList.length >= maxFiles}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <Plus className="mr-1 size-3.5" /> Upload from Computer
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-8 text-xs font-semibold"
-                disabled={disabled || imageList.length >= maxFiles}
-                onClick={() => setGalleryOpen(true)}
-              >
-                <FolderOpen className="mr-1 size-3.5" /> Choose from Media Gallery
-              </Button>
-            </div>
+        <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <Button
+            type="button"
+            size="sm"
+            className="h-8 text-xs font-semibold"
+            disabled={disabled || imageList.length >= maxFiles}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <Plus className="mr-1 size-3.5" /> Upload from Computer
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8 text-xs font-semibold"
+            disabled={disabled || imageList.length >= maxFiles}
+            onClick={() => setGalleryOpen(true)}
+          >
+            <FolderOpen className="mr-1 size-3.5" /> Choose from Media Gallery
+          </Button>
+        </div>
 
-            <p className="text-[11px] text-muted-foreground pt-1">
-              {imageList.length} of {maxFiles} images added
-            </p>
-          </>
-        )}
-      </div>
+        <p className="text-[11px] text-muted-foreground pt-1">
+          {imageList.length} of {maxFiles} images added
+        </p>
+      </UploadDropzone>
 
       {/* Photos Grid */}
       {imageList.length > 0 ? (
@@ -436,7 +324,7 @@ export function ImageGalleryUpload({
                     variant="destructive"
                     size="icon"
                     className="size-6"
-                    onClick={() => openDeleteDialog(img)}
+                    onClick={() => setDeletingImage(img)}
                     title="Delete or detach photo"
                   >
                     <Trash2 className="size-3" />
@@ -458,13 +346,12 @@ export function ImageGalleryUpload({
           ))}
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center p-8 border rounded-lg bg-muted/10 text-center text-muted-foreground gap-1.5">
-          <ImageIcon className="size-8 stroke-1 opacity-50" />
-          <p className="text-xs font-medium text-foreground">No photos in product gallery</p>
-          <p className="text-[11px] max-w-xs">
-            At least one product image is required. Upload files from local disk or select from Cloudflare R2 media gallery.
-          </p>
-        </div>
+        <AdminEmptyState
+          icon={ImageIcon}
+          title="No photos in product gallery"
+          description="At least one product image is required. Upload files from local disk or select from Cloudflare R2 media gallery."
+          variant="dashed-inline"
+        />
       )}
 
       {/* Media Gallery Dialog Modal */}
@@ -478,75 +365,47 @@ export function ImageGalleryUpload({
       />
 
       {/* Delete / Detach Confirmation Alert Dialog */}
-      <AlertDialog
+      <MediaDeleteAlertDialog
         open={Boolean(deletingImage)}
-        onOpenChange={(isOpen) => {
-          if (!isOpen && !deleting) closeDeleteDialog()
+        target={deletingImage}
+        checkUsage={fetchMediaUsage}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setDeletingImage(null)
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-destructive flex items-center gap-2">
-              <Trash2 className="size-5" />
-              Remove Photo from Product?
-            </AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              <div className="text-xs space-y-3 text-muted-foreground">
-                <p>
-                  Choose how you want to remove this photo:
-                </p>
-                <MediaUsageNotice
-                  checking={usageChecking}
-                  usages={deleteUsages}
-                  error={usageError}
-                />
-                <ul className="list-disc pl-4 space-y-1">
-                  <li>
-                    <strong className="text-foreground">Detach Only:</strong> Removes this photo from this product form while keeping the image file safe in Cloudflare R2.
-                  </li>
-                  <li>
-                    <strong className="text-foreground">Delete from R2 Permanently:</strong> Expunges unused files from Cloudflare R2 object storage (blocked if referenced).
-                  </li>
-                </ul>
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="flex-col sm:flex-row gap-2">
-            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={deleting}
-              onClick={() => {
-                const idx = imageList.findIndex((img) => img.url === deletingImage?.url)
-                if (idx !== -1) detachImage(idx)
-                closeDeleteDialog()
-                toast.info("Photo detached from product")
-              }}
-            >
-              Detach Only
-            </Button>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={(e) => {
-                e.preventDefault()
-                executeCloudDelete()
-              }}
-              disabled={deleting || usageChecking || deleteUsages.length > 0}
-              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground text-xs"
-            >
-              {deleting ? (
-                <>
-                  <Loader2 className="mr-1.5 size-3.5 animate-spin" /> Deleting from R2...
-                </>
-              ) : (
-                "Delete from R2 Permanently"
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        onDeleted={(removed) => {
+          const updated = imageList.filter((img) => img.url !== removed?.url)
+          onChange?.(normalizeImages(updated))
+        }}
+        title="Remove Photo from Product?"
+        confirmLabel="Delete from R2 Permanently"
+        extraDescription={
+          <ul className="list-disc pl-4 space-y-1">
+            <li>
+              <strong className="text-foreground">Detach Only:</strong> Removes this photo from
+              this product form while keeping the image file safe in Cloudflare R2.
+            </li>
+            <li>
+              <strong className="text-foreground">Delete from R2 Permanently:</strong> Expunges
+              unused files from Cloudflare R2 object storage (blocked if referenced).
+            </li>
+          </ul>
+        }
+        extraFooter={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              const idx = imageList.findIndex((img) => img.url === deletingImage?.url)
+              if (idx !== -1) detachImage(idx)
+              setDeletingImage(null)
+              toast.info("Photo detached from product")
+            }}
+          >
+            Detach Only
+          </Button>
+        }
+      />
     </div>
   )
 }

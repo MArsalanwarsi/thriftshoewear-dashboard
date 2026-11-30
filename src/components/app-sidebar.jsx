@@ -8,7 +8,6 @@ import {
   LayoutDashboard,
   List,
   MessageSquareText,
-  PackageCheck,
   PlusCircle,
   Receipt,
   Settings,
@@ -23,6 +22,7 @@ import {
 import { useSelector } from "react-redux"
 import Link from "next/link"
 import { hasModuleAccess } from "@/config/modules"
+import { BrandLogo } from "@/components/BrandLogo"
 import { NavMain } from "@/components/nav-main"
 import { NavUser } from "@/components/nav-user"
 import {
@@ -184,16 +184,8 @@ export function AppSidebar({ ...props }) {
               size="lg"
               className="data-[slot=sidebar-menu-button]:p-1.5!"
             >
-              <Link href="/" className="flex items-center gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
-                  <PackageCheck className="size-5" />
-                </div>
-                <div className="flex flex-col leading-none">
-                  <span className="text-sm font-black tracking-tight">Thrift Shoe Wear</span>
-                  <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-                    Admin Dashboard
-                  </span>
-                </div>
+              <Link href="/">
+                <BrandLogo variant="sidebar" />
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

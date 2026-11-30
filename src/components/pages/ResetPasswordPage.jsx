@@ -6,6 +6,7 @@ import { useParams } from "next/navigation"
 import { useDispatch, useSelector } from "react-redux"
 import { KeyRound } from "lucide-react"
 import AuthFrame from "@/components/AuthFrame"
+import { InlineAlertBanner } from "@/components/common/FeedbackBanners"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -38,16 +39,8 @@ export default function ResetPasswordPage() {
             minLength={8}
           />
         </div>
-        {message && (
-          <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
-            {message}
-          </div>
-        )}
-        {error && (
-          <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            {error}
-          </div>
-        )}
+        {message && <InlineAlertBanner variant="success">{message}</InlineAlertBanner>}
+        {error && <InlineAlertBanner variant="error">{error}</InlineAlertBanner>}
         <Button type="submit" className="w-full" disabled={status === "loading"}>
           <KeyRound className="size-4" />
           {status === "loading" ? "Saving..." : "Reset password"}

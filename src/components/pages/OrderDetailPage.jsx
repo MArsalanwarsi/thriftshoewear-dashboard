@@ -9,7 +9,6 @@ import {
   Boxes,
   CheckCircle2,
   Clock,
-  Copy,
   ExternalLink,
   Loader2,
   MapPin,
@@ -24,11 +23,9 @@ import { toast } from "sonner"
 import { apiRequest } from "@/lib/api"
 import { formatCurrency, formatDate, humanize } from "@/lib/format"
 import { sanitizeSafeUrl } from "@/lib/url"
-import {
-  COURIER_OPTIONS,
-  CANCELLATION_REASONS,
-} from "@/config/orderConstants"
 import StatusBadge from "@/components/StatusBadge"
+import { CopyButton } from "@/components/common/CopyButton"
+import { CancelOrderDialog, CourierDispatchDialog } from "@/components/common/OrderActionDialogs"
 
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -46,34 +43,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
 
@@ -88,17 +57,9 @@ export default function OrderDetailPage() {
   const [error, setError] = React.useState(null)
   const [mutating, setMutating] = React.useState(false)
 
-  // Dispatch Dialog state
+  // Dialog visibility state
   const [showDispatchDialog, setShowDispatchDialog] = React.useState(false)
-  const [courierName, setCourierName] = React.useState("trax")
-  const [trackingNumber, setTrackingNumber] = React.useState("")
-  const [trackingUrl, setTrackingUrl] = React.useState("")
-
-  // Cancel Dialog state
   const [showCancelDialog, setShowCancelDialog] = React.useState(false)
-  const [cancelReason, setCancelReason] = React.useState(CANCELLATION_REASONS[0])
-  const [customCancelReason, setCustomCancelReason] = React.useState("")
-  const [cancelNotes, setCancelNotes] = React.useState("")
 
   // Fetch Order Details
   const fetchOrder = React.useCallback(async () => {
@@ -149,8 +110,7 @@ export default function OrderDetailPage() {
   }
 
   // Dispatch Shipment Handler
-  const handleDispatchSubmit = async (e) => {
-    e.preventDefault()
+  const handleDispatchSubmit = async ({ courier, trackingNumber, trackingUrl }) => {
     if (!trackingNumber.trim()) {
       toast.error("Tracking number is required")
       return
@@ -163,7 +123,7 @@ export default function OrderDetailPage() {
         token,
         body: {
           status: "shipped",
-          courierName,
+          courierName: courier,
           trackingNumber: trackingNumber.trim(),
           trackingUrl: trackingUrl.trim() || undefined,
         },
@@ -172,7 +132,7 @@ export default function OrderDetailPage() {
       if (updated) setOrder(updated)
       else fetchOrder()
       setShowDispatchDialog(false)
-      toast.success(`Order dispatched with ${humanize(courierName)}`)
+      toast.success(`Order dispatched with ${humanize(courier)}`)
     } catch (err) {
       toast.error(err.message || "Dispatch update failed")
     } finally {
@@ -181,11 +141,7 @@ export default function OrderDetailPage() {
   }
 
   // Cancel Order Handler
-  const handleCancelSubmit = async () => {
-    const reasonText = cancelReason === "Other administrative reason" && customCancelReason.trim()
-      ? customCancelReason.trim()
-      : cancelReason
-
+  const handleCancelSubmit = async ({ reason, notes }) => {
     try {
       setMutating(true)
       const res = await apiRequest(`/orders/${id}/status`, {
@@ -193,8 +149,8 @@ export default function OrderDetailPage() {
         token,
         body: {
           status: "cancelled",
-          reason: reasonText,
-          notes: cancelNotes.trim() || undefined,
+          reason,
+          notes: notes?.trim() || undefined,
         },
       })
       const updated = res?.data?.order || res?.order
@@ -207,12 +163,6 @@ export default function OrderDetailPage() {
     } finally {
       setMutating(false)
     }
-  }
-
-  // Copy tracking or order number
-  const copyToClipboard = (text, label) => {
-    navigator.clipboard?.writeText(text)
-    toast.success(`${label} copied to clipboard`)
   }
 
   if (loading) {
@@ -293,15 +243,7 @@ export default function OrderDetailPage() {
               <h1 className="text-xl font-bold font-mono tracking-tight">
                 {order.orderNumber}
               </h1>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-6 w-6 text-muted-foreground"
-                onClick={() => copyToClipboard(order.orderNumber, "Order number")}
-                title="Copy order number"
-              >
-                <Copy className="size-3" />
-              </Button>
+              <CopyButton value={order.orderNumber} label="Copy order number" successMessage="Order number copied to clipboard" className="h-6 w-6" />
               <StatusBadge value={currentStatus} />
               <StatusBadge value={payment.status} />
             </div>
@@ -454,12 +396,7 @@ export default function OrderDetailPage() {
                     size="sm"
                     variant={currentStatus === "packed" ? "default" : "outline"}
                     disabled={mutating}
-                    onClick={() => {
-                      setTrackingNumber(order.shipping?.trackingNumber || "")
-                      setTrackingUrl(order.shipping?.trackingUrl || "")
-                      setCourierName(order.shipping?.courierName || "trax")
-                      setShowDispatchDialog(true)
-                    }}
+                    onClick={() => setShowDispatchDialog(true)}
                   >
                     <Truck className="mr-1.5 size-3.5" />
                     Dispatch Shipment...
@@ -588,14 +525,12 @@ export default function OrderDetailPage() {
                     <span className="text-muted-foreground block">Tracking Number:</span>
                     <div className="flex items-center gap-1">
                       <code className="font-mono font-bold">{order.shipping.trackingNumber}</code>
-                      <Button
-                        variant="ghost"
-                        size="icon"
+                      <CopyButton
+                        value={order.shipping.trackingNumber}
+                        label="Copy tracking number"
+                        successMessage="Tracking number copied to clipboard"
                         className="size-5"
-                        onClick={() => copyToClipboard(order.shipping.trackingNumber, "Tracking number")}
-                      >
-                        <Copy className="size-3" />
-                      </Button>
+                      />
                     </div>
                   </div>
                   {order.shipping.shippedAt && (
@@ -762,137 +697,24 @@ export default function OrderDetailPage() {
         </div>
       </div>
 
-      {/* Courier Dispatch Dialog */}
-      <Dialog open={showDispatchDialog} onOpenChange={setShowDispatchDialog}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Dispatch Order #{order.orderNumber}</DialogTitle>
-            <DialogDescription>
-              Provide tracking details from the logistics provider to mark this order as shipped.
-            </DialogDescription>
-          </DialogHeader>
+      <CourierDispatchDialog
+        open={showDispatchDialog}
+        onOpenChange={setShowDispatchDialog}
+        orderNumber={order.orderNumber}
+        initialCourier={order.shipping?.courierName || "trax"}
+        initialTrackingNumber={order.shipping?.trackingNumber || ""}
+        initialTrackingUrl={order.shipping?.trackingUrl || ""}
+        loading={mutating}
+        onSubmit={handleDispatchSubmit}
+      />
 
-          <form onSubmit={handleDispatchSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="courierName" className="text-xs font-semibold">Courier Service *</Label>
-              <Select value={courierName} onValueChange={setCourierName}>
-                <SelectTrigger id="courierName" className="h-9 text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {COURIER_OPTIONS.map((c) => (
-                    <SelectItem key={c.value} value={c.value} className="text-xs">
-                      {c.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="trackingNumber" className="text-xs font-semibold">Tracking Number *</Label>
-              <Input
-                id="trackingNumber"
-                placeholder="e.g. TRX-998877 or LEO-123456"
-                value={trackingNumber}
-                onChange={(e) => setTrackingNumber(e.target.value)}
-                required
-                className="h-9 text-xs font-mono"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="trackingUrl" className="text-xs font-semibold">Tracking URL (Optional)</Label>
-              <Input
-                id="trackingUrl"
-                type="url"
-                placeholder="https://track.trax.pk/..."
-                value={trackingUrl}
-                onChange={(e) => setTrackingUrl(e.target.value)}
-                className="h-9 text-xs"
-              />
-            </div>
-
-            <DialogFooter className="gap-2 pt-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setShowDispatchDialog(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" size="sm" disabled={mutating || !trackingNumber.trim()}>
-                {mutating && <Loader2 className="mr-1.5 size-3.5 animate-spin" />}
-                Confirm Dispatch
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Cancel Order Confirmation Dialog */}
-      <AlertDialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
-        <AlertDialogContent className="max-w-md">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-destructive flex items-center gap-2">
-              <XCircle className="size-5" />
-              Cancel Order #{order.orderNumber}?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              Cancelling will release reserved thrift items back to the product catalog and flag payment as cancelled.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-
-          <div className="space-y-3 py-2 text-xs">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Reason for Cancellation *</Label>
-              <Select value={cancelReason} onValueChange={setCancelReason}>
-                <SelectTrigger className="h-9 text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {CANCELLATION_REASONS.map((r) => (
-                    <SelectItem key={r} value={r} className="text-xs">
-                      {r}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {cancelReason === "Other administrative reason" && (
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Specify Reason *</Label>
-                <Input
-                  value={customCancelReason}
-                  onChange={(e) => setCustomCancelReason(e.target.value)}
-                  placeholder="Explain why this order is being cancelled..."
-                  className="h-9 text-xs"
-                />
-              </div>
-            )}
-
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Internal Audit Notes</Label>
-              <Textarea
-                value={cancelNotes}
-                onChange={(e) => setCancelNotes(e.target.value)}
-                placeholder="Additional details..."
-                className="text-xs resize-none"
-                rows={2}
-              />
-            </div>
-          </div>
-
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={mutating}>Keep Order</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleCancelSubmit}
-              disabled={mutating}
-              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
-            >
-              {mutating && <Loader2 className="mr-1.5 size-3.5 animate-spin" />}
-              Confirm Cancellation
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <CancelOrderDialog
+        open={showCancelDialog}
+        onOpenChange={setShowCancelDialog}
+        orderNumber={order.orderNumber}
+        loading={mutating}
+        onConfirm={handleCancelSubmit}
+      />
     </div>
   )
 }

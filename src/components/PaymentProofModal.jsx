@@ -2,19 +2,12 @@
 
 import * as React from "react"
 import {
-  Banknote,
   CheckCircle2,
   Copy,
-  CreditCard,
   ExternalLink,
   FileQuestion,
-  Flame,
-  Landmark,
-  Layers,
   Loader2,
   RotateCw,
-  Smartphone,
-  Wallet,
   XCircle,
   ZoomIn,
   ZoomOut,
@@ -26,7 +19,6 @@ import { apiRequest } from "../lib/api"
 import { ImageUpload } from "./common/ImageUpload"
 import { formatCurrency, formatDate } from "../lib/format"
 import { sanitizeSafeUrl } from "../lib/url"
-import { Badge } from "./ui/badge"
 import { Button } from "./ui/button"
 import {
   Dialog,
@@ -57,83 +49,8 @@ import {
   SelectValue,
 } from "./ui/select"
 import StatusBadge from "./StatusBadge"
-import { cn } from "../lib/utils"
-
-const METHOD_CONFIG = {
-  bank_transfer: {
-    label: "Bank Transfer",
-    icon: Landmark,
-    className:
-      "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900/40 dark:bg-blue-950/40 dark:text-blue-300",
-  },
-  easypaisa: {
-    label: "EasyPaisa",
-    icon: Smartphone,
-    className:
-      "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-300",
-  },
-  jazzcash: {
-    label: "JazzCash",
-    icon: Flame,
-    className:
-      "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/40 dark:text-rose-300",
-  },
-  sadapay: {
-    label: "SadaPay",
-    icon: CreditCard,
-    className:
-      "border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-900/40 dark:bg-cyan-950/40 dark:text-cyan-300",
-  },
-  cod: {
-    label: "Cash on Delivery",
-    icon: Banknote,
-    className:
-      "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/40 dark:bg-amber-950/40 dark:text-amber-300",
-  },
-  advance_cod: {
-    label: "Advance COD",
-    icon: Layers,
-    className:
-      "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/40 dark:bg-amber-950/40 dark:text-amber-300",
-  },
-  card: {
-    label: "Credit / Debit Card",
-    icon: CreditCard,
-    className:
-      "border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-900/40 dark:bg-purple-950/40 dark:text-purple-300",
-  },
-  wallet: {
-    label: "Thrift Wallet",
-    icon: Wallet,
-    className:
-      "border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300",
-  },
-  manual: {
-    label: "Manual Payment",
-    icon: Landmark,
-    className:
-      "border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300",
-  },
-}
-
-export function PaymentMethodBadge({ method, className }) {
-  const config = METHOD_CONFIG[method] || {
-    label: method || "Unknown",
-    icon: Landmark,
-    className: "border-border bg-muted text-muted-foreground",
-  }
-  const Icon = config.icon
-
-  return (
-    <Badge
-      variant="outline"
-      className={cn("inline-flex items-center gap-1.5 font-medium px-2 py-0.5", config.className, className)}
-    >
-      <Icon className="size-3 shrink-0" />
-      <span>{config.label}</span>
-    </Badge>
-  )
-}
+import { PaymentMethodBadge } from "./UserBadges"
+export { PaymentMethodBadge } from "./UserBadges"
 
 const REJECTION_REASONS = [
   "Transaction ID / Reference not found in account statement",

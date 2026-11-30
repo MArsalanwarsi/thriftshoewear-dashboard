@@ -1,5 +1,49 @@
 import { getActiveCsrfToken, getClientApiBaseUrl, purgeLegacyAuthStorage } from "./api"
 
+export const ALLOWED_RASTER_MIME = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+  "image/gif",
+])
+
+export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+
+/**
+ * Validate raster image File objects before client-side compression & R2 upload.
+ * Returns { ok: boolean, files: File[], error?: string }.
+ */
+export function validateRasterImages(
+  files,
+  { maxFiles = 10, allowedMimeTypes = ALLOWED_RASTER_MIME } = {}
+) {
+  const fileList = Array.from(files || [])
+  if (fileList.length === 0) {
+    return { ok: false, files: [], error: "No files selected for upload" }
+  }
+  if (fileList.length > maxFiles) {
+    return { ok: false, files: [], error: `Maximum ${maxFiles} files can be uploaded per batch` }
+  }
+  for (const file of fileList) {
+    if (!allowedMimeTypes.has(file.type)) {
+      return {
+        ok: false,
+        files: [],
+        error: `File "${file.name}" must be JPEG, PNG, WebP, AVIF, or GIF`,
+      }
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return {
+        ok: false,
+        files: [],
+        error: `File "${file.name}" exceeds 10MB limit`,
+      }
+    }
+  }
+  return { ok: true, files: fileList }
+}
+
 /**
  * Retrieve the active in-memory session CSRF token (never read credentials from browser storage).
  */

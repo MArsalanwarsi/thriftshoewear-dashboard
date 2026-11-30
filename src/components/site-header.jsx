@@ -1,6 +1,7 @@
 "use client"
 
 import { WifiOff } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
@@ -25,13 +26,14 @@ export function SiteHeader() {
         <DynamicBreadcrumbs />
         <div className="ml-auto flex items-center gap-2">
           {!isOnline && (
-            <span
+            <Badge
               role="status"
-              className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300"
+              variant="warning"
+              className="gap-1.5 px-2.5 py-0.5 text-[11px]"
             >
               <WifiOff className="size-3" />
               Offline (Read-Only)
-            </span>
+            </Badge>
           )}
           <ModeToggle />
           <Button variant="ghost" asChild size="sm" className="hidden sm:flex">

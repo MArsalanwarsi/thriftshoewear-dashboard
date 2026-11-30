@@ -38,3 +38,24 @@ export const toDateInput = (value) => {
   if (Number.isNaN(date.getTime())) return ""
   return date.toISOString().slice(0, 10)
 }
+
+export const userDisplayName = (user, fallback = "Staff Member") =>
+  user?.displayName ||
+  `${user?.firstName || ""} ${user?.lastName || ""}`.trim() ||
+  user?.name ||
+  user?.email ||
+  fallback
+
+export const userInitials = (user, fallback = "AD") => {
+  const name = userDisplayName(user, "")
+  if (!name) return fallback
+  return (
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((part) => part[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() || fallback
+  )
+}

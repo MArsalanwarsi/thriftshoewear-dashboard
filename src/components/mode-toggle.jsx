@@ -1,21 +1,19 @@
 "use client"
 
 import { Moon, Sun } from "lucide-react"
-import { useDispatch, useSelector } from "react-redux"
 import { Button } from "@/components/ui/button"
-import { selectThemeMode, toggleTheme } from "@/store/themeSlice"
+import { useTheme } from "@/components/theme-provider"
 
 export function ModeToggle() {
-  const dispatch = useDispatch()
-  const mode = useSelector(selectThemeMode)
-  const isDark = mode === "dark"
+  const { theme, toggleTheme } = useTheme()
+  const isDark = theme === "dark"
 
   return (
     <Button
       type="button"
       variant="ghost"
       size="icon"
-      onClick={() => dispatch(toggleTheme())}
+      onClick={toggleTheme}
       aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
       title={isDark ? "Switch to light mode" : "Switch to dark mode"}
       className="relative size-9 overflow-hidden"
