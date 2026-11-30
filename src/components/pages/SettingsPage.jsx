@@ -11,6 +11,7 @@ import {
   Eye,
   Globe,
   Image as ImageIcon,
+  LayoutTemplate,
   Loader2,
   Megaphone,
   Plus,
@@ -24,6 +25,7 @@ import {
 } from "lucide-react"
 
 import { fetchSettings, updateSettings } from "@/store/adminSlice"
+import { HeroHeaderSettingsCard } from "@/components/common/HeroHeaderSettingsCard"
 import { ImageUpload } from "@/components/common/ImageUpload"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -162,6 +164,17 @@ const initialFormState = {
   keywords: "",
   ogImageUrl: "",
   ogImageAltText: "",
+
+  // Storefront Hero Header
+  heroMediaType: "image",
+  heroMediaUrl: "/pixio/campaign-hero-drop04.jpg",
+  heroMediaPublicId: "",
+  heroCtaText: "Shop Now",
+  heroCtaUrl: "/shop-style-1",
+  heroCtaBgColor: "#111111",
+  heroCtaTextColor: "#ffffff",
+  heroCaptionText: "Step Into Effortless\nStyle With Curated Archive Pieces",
+  heroCaptionColor: "#faf9f6",
 }
 
 function mapSettingsToForm(settings) {
@@ -221,6 +234,16 @@ function mapSettingsToForm(settings) {
       : "",
     ogImageUrl: settings.seo?.ogImage?.url || "",
     ogImageAltText: settings.seo?.ogImage?.altText || "",
+    heroMediaType: settings.heroHeader?.mediaType === "video" ? "video" : "image",
+    heroMediaUrl: settings.heroHeader?.mediaUrl ?? "/pixio/campaign-hero-drop04.jpg",
+    heroMediaPublicId: settings.heroHeader?.mediaPublicId || "",
+    heroCtaText: settings.heroHeader?.ctaText || "Shop Now",
+    heroCtaUrl: settings.heroHeader?.ctaUrl || "/shop-style-1",
+    heroCtaBgColor: settings.heroHeader?.ctaBgColor || "#111111",
+    heroCtaTextColor: settings.heroHeader?.ctaTextColor || "#ffffff",
+    heroCaptionText:
+      settings.heroHeader?.captionText ?? "Step Into Effortless\nStyle With Curated Archive Pieces",
+    heroCaptionColor: settings.heroHeader?.captionColor || "#faf9f6",
   }
 }
 
@@ -294,6 +317,17 @@ function buildPayload(form) {
         url: form.ogImageUrl.trim() || null,
         altText: form.ogImageAltText.trim() || null,
       },
+    },
+    heroHeader: {
+      mediaType: form.heroMediaType === "video" ? "video" : "image",
+      mediaUrl: form.heroMediaUrl.trim() || null,
+      mediaPublicId: form.heroMediaPublicId.trim() || null,
+      ctaText: form.heroCtaText.trim() || "Shop Now",
+      ctaUrl: form.heroCtaUrl.trim() || "/shop-style-1",
+      ctaBgColor: form.heroCtaBgColor.trim() || "#111111",
+      ctaTextColor: form.heroCtaTextColor.trim() || "#ffffff",
+      captionText: form.heroCaptionText.trim(),
+      captionColor: form.heroCaptionColor.trim() || "#faf9f6",
     },
   }
 }
@@ -468,10 +502,14 @@ export default function SettingsPage() {
 
       {/* Main Tabs Container */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 p-1 md:grid-cols-6">
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 p-1 md:grid-cols-4">
           <TabsTrigger value="general" className="gap-2">
             <Building2 className="size-4" />
             <span>Branding</span>
+          </TabsTrigger>
+          <TabsTrigger value="hero" className="gap-2">
+            <LayoutTemplate className="size-4" />
+            <span>Hero Header</span>
           </TabsTrigger>
           <TabsTrigger value="store" className="gap-2">
             <Store className="size-4" />
@@ -493,9 +531,9 @@ export default function SettingsPage() {
             <Megaphone className="size-4" />
             <span>Alerts</span>
           </TabsTrigger>
-          <TabsTrigger value="seo" className="col-span-2 md:col-span-6 gap-2">
+          <TabsTrigger value="seo" className="gap-2">
             <Globe className="size-4" />
-            <span>SEO & Social Preview</span>
+            <span>SEO</span>
           </TabsTrigger>
         </TabsList>
 
@@ -1216,6 +1254,13 @@ export default function SettingsPage() {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* ============================================================== */}
+        {/* TAB: STOREFRONT HERO HEADER */}
+        {/* ============================================================== */}
+        <TabsContent value="hero" className="space-y-6">
+          <HeroHeaderSettingsCard form={form} onChange={handleInputChange} />
         </TabsContent>
       </Tabs>
     </div>

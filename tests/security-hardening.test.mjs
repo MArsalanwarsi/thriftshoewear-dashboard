@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import fs from "node:fs"
 import path from "node:path"
 import { sanitizeSafeUrl, encodeSegment } from "../src/lib/url.js"
+import { MAX_VIDEO_UPLOAD_BYTES, validateHeroVideo } from "../src/lib/uploadApi.js"
 
 const root = path.resolve(import.meta.dirname, "..")
 
@@ -64,5 +65,14 @@ describe("Dashboard Security Hardening Regression Suite", () => {
     assert.equal(keys.get("X-Frame-Options"), "DENY")
     assert.ok(keys.get("Strict-Transport-Security")?.includes("max-age=31536000"))
     assert.ok(keys.get("Content-Security-Policy")?.includes("frame-ancestors 'none'"))
+    assert.ok(keys.get("Content-Security-Policy")?.includes("media-src 'self' data: blob: https:"))
+    assert.ok(keys.get("Content-Security-Policy")?.includes("https://*.r2.cloudflarestorage.com"))
+  })
+
+  it("validateHeroVideo strictly allows MP4/WebM/MOV at <= 100 MB", () => {
+    assert.equal(validateHeroVideo({ name: "hero.mp4", type: "video/mp4", size: MAX_VIDEO_UPLOAD_BYTES }).ok, true)
+    assert.equal(validateHeroVideo({ name: "too-big.mp4", type: "video/mp4", size: MAX_VIDEO_UPLOAD_BYTES + 1 }).ok, false)
+    assert.equal(validateHeroVideo({ name: "bad.svg", type: "image/svg+xml", size: 1024 }).ok, false)
+    assert.equal(validateHeroVideo({ name: "empty.mp4", type: "video/mp4", size: 0 }).ok, false)
   })
 })

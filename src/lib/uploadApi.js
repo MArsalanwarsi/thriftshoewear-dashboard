@@ -1,4 +1,4 @@
-import { getActiveCsrfToken, getClientApiBaseUrl, purgeLegacyAuthStorage } from "./api"
+import { getActiveCsrfToken, getClientApiBaseUrl, purgeLegacyAuthStorage } from "./api.js"
 
 export const ALLOWED_RASTER_MIME = new Set([
   "image/jpeg",
@@ -9,6 +9,41 @@ export const ALLOWED_RASTER_MIME = new Set([
 ])
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+
+export const ALLOWED_VIDEO_MIME = new Set([
+  "video/mp4",
+  "video/webm",
+  "video/quicktime",
+])
+
+export const MAX_VIDEO_UPLOAD_BYTES = 100 * 1024 * 1024 // 100 MB
+
+/**
+ * Validate a single video File object strictly (MP4 / WebM / MOV, <= 100 MB).
+ * Returns { ok: boolean, file?: File, error?: string }.
+ */
+export function validateHeroVideo(file) {
+  if (!file) {
+    return { ok: false, error: "Please select a video file to upload" }
+  }
+  const normalizedType = String(file.type || "").split(";")[0].trim().toLowerCase()
+  if (!ALLOWED_VIDEO_MIME.has(normalizedType)) {
+    return {
+      ok: false,
+      error: `Unsupported video format '${file.type || "unknown"}'. Allowed: MP4, WebM, MOV.`,
+    }
+  }
+  if (!file.size || file.size <= 0) {
+    return { ok: false, error: "Selected video file is empty." }
+  }
+  if (file.size > MAX_VIDEO_UPLOAD_BYTES) {
+    return {
+      ok: false,
+      error: "Video size exceeds the 100 MB limit. Please compress or trim it to 100 MB or less.",
+    }
+  }
+  return { ok: true, file }
+}
 
 /**
  * Validate raster image File objects before client-side compression & R2 upload.
@@ -462,6 +497,123 @@ export async function fetchStorageStats({ sync = false } = {}) {
   }
 }
 
+/**
+ * Upload a hero/campaign video strictly <= 100 MB directly to Cloudflare R2 via pre-signed PUT URL
+ * and register the resulting object in MongoDB Media collection.
+ *
+ * @param {File} file
+ * @param {Function} [onProgress]
+ * @param {Object} [options]
+ * @param {string} [options.folder="hero-videos"]
+ * @returns {Promise<{ success: boolean, url: string, key: string, size: number, format: string, mimeType: string, originalName: string, mediaId?: string }>}
+ */
+export async function uploadVideo(file, onProgress, { folder = "hero-videos" } = {}) {
+  const check = validateHeroVideo(file)
+  if (!check.ok) {
+    throw new Error(check.error)
+  }
+
+  const baseUrl = getClientApiBaseUrl()
+  const csrf = getActiveCsrfToken()
+  const commonHeaders = {
+    "Content-Type": "application/json",
+    Accept: "application/json",
+    ...(csrf ? { "X-CSRF-Token": csrf } : {}),
+  }
+
+  if (typeof onProgress === "function") onProgress(2)
+
+  // Step 1: Request pre-signed R2 PUT URL from backend
+  const presignRes = await fetch(`${baseUrl}/upload/presign-video`, {
+    method: "POST",
+    credentials: "include",
+    headers: commonHeaders,
+    body: JSON.stringify({
+      fileName: file.name,
+      contentType: file.type,
+      size: file.size,
+      folder,
+    }),
+  })
+
+  if (presignRes.status === 401) {
+    handleAuthExpiry()
+    throw new Error("Authentication expired. Please log in again.")
+  }
+
+  const presignData = await presignRes.json().catch(() => ({}))
+  if (!presignRes.ok || !presignData.uploadUrl || !presignData.key) {
+    throw new Error(presignData.message || "Failed to initialize video upload session")
+  }
+
+  // Step 2: Direct browser -> R2 PUT with XHR upload progress
+  await new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open("PUT", presignData.uploadUrl, true)
+    xhr.timeout = 300000 // 5 minutes for up to 100 MB
+    xhr.setRequestHeader("Content-Type", presignData.mimeType || file.type)
+
+    if (xhr.upload && typeof onProgress === "function") {
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total > 0) {
+          const pct = 5 + Math.round((event.loaded / event.total) * 90)
+          onProgress(Math.min(95, pct))
+        }
+      }
+    }
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve()
+      } else {
+        reject(new Error(`Storage upload failed with status ${xhr.status}`))
+      }
+    }
+    xhr.onerror = () => reject(new Error("Network error while uploading video to storage"))
+    xhr.ontimeout = () => reject(new Error("Video upload timed out. Please check your connection."))
+    xhr.send(file)
+  })
+
+  if (typeof onProgress === "function") onProgress(97)
+
+  // Step 3: Verify size via R2 HEAD & register Media record in MongoDB
+  const registerRes = await fetch(`${baseUrl}/upload/register`, {
+    method: "POST",
+    credentials: "include",
+    headers: commonHeaders,
+    body: JSON.stringify({
+      key: presignData.key,
+      url: presignData.url,
+      originalName: file.name,
+      size: file.size,
+      mimeType: presignData.mimeType || file.type,
+      format: presignData.format,
+    }),
+  })
+
+  if (registerRes.status === 401) {
+    handleAuthExpiry()
+    throw new Error("Authentication expired. Please log in again.")
+  }
+
+  const regData = await registerRes.json().catch(() => ({}))
+  if (!registerRes.ok) {
+    throw new Error(regData.message || "Failed to finalize uploaded video metadata")
+  }
+
+  if (typeof onProgress === "function") onProgress(100)
+  return {
+    success: true,
+    url: regData.url || presignData.url,
+    key: regData.key || presignData.key,
+    size: regData.size || file.size,
+    format: regData.format || presignData.format,
+    mimeType: regData.mimeType || file.type,
+    originalName: regData.originalName || file.name,
+    mediaId: regData.mediaId || null,
+  }
+}
+
 // Aliases for compatibility
 export const uploadSingleFile = uploadSingle
 export const uploadMultipleFiles = uploadMultiple
@@ -471,6 +623,7 @@ export const deleteMediaImage = deleteMedia
 export default {
   uploadSingle,
   uploadMultiple,
+  uploadVideo,
   fetchMedia,
   fetchMediaUsage,
   deleteMedia,
