@@ -6,6 +6,7 @@ import { Provider } from "react-redux"
 import { configureStore } from "@reduxjs/toolkit"
 import authReducer from "../../src/store/authSlice.js"
 import adminReducer from "../../src/store/adminSlice.js"
+import { dashboardApi } from "../../src/store/api/dashboardApi.js"
 import { AppSidebar } from "../../src/components/app-sidebar.jsx"
 import { SidebarProvider } from "../../src/components/ui/sidebar.jsx"
 import LogsPage from "../../src/components/pages/LogsPage.jsx"
@@ -15,7 +16,13 @@ import NotFound from "../../src/app/not-found.jsx"
 
 function createStoreWithRole(role) {
   return configureStore({
-    reducer: { auth: authReducer, admin: adminReducer },
+    reducer: {
+      auth: authReducer,
+      admin: adminReducer,
+      [dashboardApi.reducerPath]: dashboardApi.reducer,
+    },
+    middleware: (getDefaultMiddleware) =>
+      getDefaultMiddleware().concat(dashboardApi.middleware),
     preloadedState: {
       auth: {
         token: role ? "tok" : null,
@@ -73,7 +80,7 @@ test("SSR Super Admin Views: LogsPage and FeaturesPage block admin role and rend
   )
   assert.match(superFeaturesHtml, /Feature Controls/)
   assert.match(superFeaturesHtml, /Password-Locked/)
-  assert.equal(FEATURE_CATALOG.length, 10)
+  assert.equal(FEATURE_CATALOG.length, 9)
 })
 
 test("SSR Auth & NotFound views render cleanly", () => {

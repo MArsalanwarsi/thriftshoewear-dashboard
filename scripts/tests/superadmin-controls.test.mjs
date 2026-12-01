@@ -8,7 +8,7 @@ import { ADMIN_MODULES, getModuleForPathname, hasModuleAccess } from "../../src/
 
 const projectRoot = fileURLToPath(new URL("../..", import.meta.url))
 
-test("Super Admin Feature Controls contract: covers all 10 capabilities and requires password modal before PATCH", () => {
+test("Super Admin Feature Controls contract: covers all 9 capabilities and requires password modal before PATCH", () => {
   const expectedKeys = [
     "cart",
     "wishlist",
@@ -18,7 +18,6 @@ test("Super Admin Feature Controls contract: covers all 10 capabilities and requ
     "reviews",
     "orderTracking",
     "registration",
-    "newsletter",
     "search",
   ]
   const actualKeys = FEATURE_CATALOG.map((item) => item.key)
@@ -27,8 +26,20 @@ test("Super Admin Feature Controls contract: covers all 10 capabilities and requ
   const src = fs.readFileSync(path.join(projectRoot, "src/components/pages/FeaturesPage.jsx"), "utf8")
   assert.match(src, /Confirm Super Admin Password/)
   assert.match(src, /type="password"/)
-  assert.match(src, /apiRequest\("\/site\/features",\s*\{\s*method:\s*"PATCH"/)
+  assert.match(src, /useUpdateFeaturesMutation/)
   assert.match(src, /password,/)
+
+  const apiSrc = fs.readFileSync(path.join(projectRoot, "src/store/api/dashboardApi.js"), "utf8")
+  assert.match(apiSrc, /url:\s*"\/site\/features"/)
+  assert.match(apiSrc, /method:\s*"PATCH"/)
+
+  const saleCard = fs.readFileSync(path.join(projectRoot, "src/components/common/SalePopupSettingsCard.jsx"), "utf8")
+  assert.match(saleCard, /salePopupEnabled/)
+  assert.match(saleCard, /folder="sale-popup"/)
+
+  const categoriesSrc = fs.readFileSync(path.join(projectRoot, "src/components/pages/CategoriesPage.jsx"), "utf8")
+  assert.match(categoriesSrc, /imagePublicId/)
+  assert.match(categoriesSrc, /useCreateCategoryMutation/)
 })
 
 test("Super Admin LogsPage contract: queries /logs with source/category/level/status filters and supports password-locked delete/clear + resolve", () => {

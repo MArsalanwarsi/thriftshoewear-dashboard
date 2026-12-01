@@ -13,6 +13,7 @@ import {
   Settings,
   ShoppingBag,
   SlidersHorizontal,
+  SmilePlus,
   Tags,
   TicketPercent,
   Truck,
@@ -125,6 +126,13 @@ export const navData = {
       title: "Reviews",
       url: "/reviews",
       icon: MessageSquareText,
+    },
+    {
+      moduleKey: "reviews",
+      platform: "Operations",
+      title: "Feedback",
+      url: "/feedback",
+      icon: SmilePlus,
     },
     {
       moduleKey: "assets",

@@ -98,20 +98,23 @@ function attachClientTelemetryHeaders(incomingHeaders, outgoingHeaders) {
   }
 }
 
+const PRIMARY_BACKEND_API_URL = "https://backend.thriftshoewear.com/api/v1"
+const FALLBACK_BACKEND_API_URL = "https://thriftshoewear-backend.vercel.app/api/v1"
+
 function resolveBackendBaseUrl(requestOrigin) {
   const configured =
     process.env.BACKEND_API_URL ||
     process.env.NEXT_PUBLIC_API_BASE_URL ||
-    "https://thriftshoewear-backend.vercel.app/api/v1"
+    PRIMARY_BACKEND_API_URL
 
   const normalized = String(configured).trim().replace(/\/+$/, "")
   if (normalized.startsWith("http://") || normalized.startsWith("https://")) {
     if (requestOrigin && normalized.startsWith(`${requestOrigin}/`)) {
-      return "https://thriftshoewear-backend.vercel.app/api/v1"
+      return PRIMARY_BACKEND_API_URL
     }
     return normalized
   }
-  return "https://thriftshoewear-backend.vercel.app/api/v1"
+  return PRIMARY_BACKEND_API_URL
 }
 
 function rewriteSetCookieForFirstParty(rawCookie, isHttps) {
@@ -177,12 +180,48 @@ async function handleProxy(req, context) {
     }
   }
 
-  const upstream = await fetch(targetUrl, {
-    method: req.method,
-    headers,
-    body,
-    redirect: "manual",
-  })
+  let upstream
+  try {
+    upstream = await fetch(targetUrl, {
+      method: req.method,
+      headers,
+      body,
+      redirect: "manual",
+    })
+    if (upstream.status >= 502 && backendBase === PRIMARY_BACKEND_API_URL) {
+      const fallbackUrl = `${FALLBACK_BACKEND_API_URL}/${encodedPath}${incomingUrl.search}`
+      const fallbackRes = await fetch(fallbackUrl, {
+        method: req.method,
+        headers,
+        body,
+        redirect: "manual",
+      }).catch(() => null)
+      if (fallbackRes) upstream = fallbackRes
+    }
+  } catch (err) {
+    if (backendBase === PRIMARY_BACKEND_API_URL) {
+      try {
+        const fallbackUrl = `${FALLBACK_BACKEND_API_URL}/${encodedPath}${incomingUrl.search}`
+        upstream = await fetch(fallbackUrl, {
+          method: req.method,
+          headers,
+          body,
+          redirect: "manual",
+        })
+      } catch {
+        upstream = null
+      }
+    }
+    if (!upstream) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          message: err?.message || "Upstream service temporarily unavailable",
+        }),
+        { status: 503, headers: { "content-type": "application/json" } },
+      )
+    }
+  }
 
   const responseHeaders = new Headers()
   upstream.headers.forEach((value, key) => {

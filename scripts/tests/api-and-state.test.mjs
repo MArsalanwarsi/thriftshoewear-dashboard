@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { apiRequest, API_BASE_URL, getClientApiBaseUrl, setInMemoryCsrfToken } from "../../src/lib/api.js"
 import { POST as proxyPost } from "../../src/app/api/v1/[...path]/route.js"
 
-test("api.js uses Next.js NEXT_PUBLIC_API_BASE_URL or canonical production API base", () => {
+test("api.js uses Next.js NEXT_PUBLIC_API_BASE_URL or canonical primary domain with Vercel fallback", () => {
   assert.match(API_BASE_URL, /^https?:\/\/.+\/api\/v1$/)
 })
 
@@ -62,16 +62,21 @@ test("apiRequest blocks mutating requests when offline while permitting GET requ
   }
 })
 
-test("Same-origin BFF proxy forwards cookies and rewrites Set-Cookie to first-party SameSite=Lax", async () => {
+test("Same-origin BFF proxy forwards cookies, rewrites Set-Cookie, and fails over to Vercel backend on primary network error", async () => {
   const prevWin = globalThis.window
-  globalThis.window = { location: { origin: "https://thriftshoewear-dashboard.vercel.app" } }
-  assert.equal(getClientApiBaseUrl(), "https://thriftshoewear-dashboard.vercel.app/api/v1")
+  globalThis.window = { location: { origin: "https://dashboard.thriftshoewear.com" } }
+  assert.equal(getClientApiBaseUrl(), "https://dashboard.thriftshoewear.com/api/v1")
   if (prevWin === undefined) delete globalThis.window
   else globalThis.window = prevWin
 
   const originalFetch = globalThis.fetch
+  const requestedUrls = []
   let upstreamHeaders = null
   globalThis.fetch = async (url, init) => {
+    requestedUrls.push(String(url))
+    if (String(url).startsWith("https://backend.thriftshoewear.com/")) {
+      throw new Error("Simulated primary DNS timeout")
+    }
     upstreamHeaders = init.headers
     const headers = new Headers({ "content-type": "application/json", "content-encoding": "gzip" })
     headers.append(
@@ -86,7 +91,7 @@ test("Same-origin BFF proxy forwards cookies and rewrites Set-Cookie to first-pa
   }
 
   try {
-    const req = new Request("https://thriftshoewear-dashboard.vercel.app/api/v1/auth/login", {
+    const req = new Request("https://dashboard.thriftshoewear.com/api/v1/auth/login", {
       method: "POST",
       headers: {
         "content-type": "application/json",
@@ -105,6 +110,7 @@ test("Same-origin BFF proxy forwards cookies and rewrites Set-Cookie to first-pa
 
     const res = await proxyPost(req, { params: Promise.resolve({ path: ["auth", "login"] }) })
     assert.equal(res.status, 200)
+    assert.ok(requestedUrls.some((u) => u.startsWith("https://thriftshoewear-backend.vercel.app/api/v1/auth/login")))
     assert.equal(upstreamHeaders.get("cookie"), "tsw_auth=prior")
     assert.equal(upstreamHeaders.get("x-tsw-forwarded-by"), "thriftshoewear-bff")
     assert.equal(upstreamHeaders.get("x-tsw-client-ip"), "39.42.100.12")

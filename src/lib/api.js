@@ -1,6 +1,9 @@
+export const PRIMARY_API_BASE_URL = "https://backend.thriftshoewear.com/api/v1"
+export const FALLBACK_API_BASE_URL = "https://thriftshoewear-backend.vercel.app/api/v1"
+
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ||
-  "https://thriftshoewear-backend.vercel.app/api/v1"
+  PRIMARY_API_BASE_URL
 
 export function getClientApiBaseUrl() {
   if (typeof window !== "undefined" && window.location?.origin) {

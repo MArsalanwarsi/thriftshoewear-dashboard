@@ -23,7 +23,13 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
-import { apiRequest } from "@/lib/api"
+import {
+  useCreateCategoryMutation,
+  useDeleteCategoryMutation,
+  useGetCategoriesQuery,
+  useRestoreCategoryMutation,
+  useUpdateCategoryMutation,
+} from "@/store/api/dashboardApi"
 import { humanize } from "@/lib/format"
 import { ImageUpload } from "@/components/common/ImageUpload"
 import {
@@ -97,6 +103,7 @@ const defaultCategoryForm = {
   type: "shoes",
   gender: "none",
   imageUrl: "",
+  imagePublicId: "",
   sortOrder: 0,
   isActive: true,
   isFeatured: false,
@@ -107,13 +114,6 @@ const defaultCategoryForm = {
 
 export default function CategoriesPage() {
   const token = useSelector((state) => state.auth?.token)
-
-  // Data states
-  const [categories, setCategories] = React.useState([])
-  const [rootCategories, setRootCategories] = React.useState([])
-  const [pagination, setPagination] = React.useState({ total: 0, page: 1, limit: 20, pages: 1 })
-  const [loading, setLoading] = React.useState(true)
-  const [refreshing, setRefreshing] = React.useState(false)
 
   // Filter states
   const [search, setSearch] = React.useState("")
@@ -145,64 +145,67 @@ export default function CategoriesPage() {
     return () => clearTimeout(timer)
   }, [search])
 
-  // Fetch Categories
-  const fetchCategories = React.useCallback(async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true)
-    else setLoading(true)
-
-    try {
-      const params = {
-        page,
-        limit: 20,
-        includeDeleted: includeDeleted ? "true" : undefined,
-      }
-      if (debouncedSearch.trim()) params.search = debouncedSearch.trim()
-      if (typeFilter !== "__all") params.type = typeFilter
-      if (genderFilter !== "__all") params.gender = genderFilter
-      if (statusFilter === "active") params.isActive = "true"
-      if (statusFilter === "inactive") params.isActive = "false"
-
-      const res = await apiRequest("/categories", { token, params })
-      const list = res.data?.categories || []
-      const meta = res.meta || { total: list.length, page: 1, pages: 1, limit: 20 }
-
-      setCategories(list)
-      setPagination(meta)
-
-      // Cache potential parent categories (items without parent)
-      const roots = list.filter((c) => !c.parentCategory && !c.isDeleted)
-      setRootCategories(roots)
-    } catch (err) {
-      toast.error(err.message || "Failed to load categories")
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
+  const queryParams = React.useMemo(() => {
+    const params = {
+      page,
+      limit: 20,
+      includeDeleted: includeDeleted ? "true" : undefined,
     }
-  }, [token, page, debouncedSearch, typeFilter, genderFilter, statusFilter, includeDeleted])
+    if (debouncedSearch.trim()) params.search = debouncedSearch.trim()
+    if (typeFilter !== "__all") params.type = typeFilter
+    if (genderFilter !== "__all") params.gender = genderFilter
+    if (statusFilter === "active") params.isActive = "true"
+    if (statusFilter === "inactive") params.isActive = "false"
+    return params
+  }, [page, debouncedSearch, typeFilter, genderFilter, statusFilter, includeDeleted])
+
+  const {
+    data: categoriesRes,
+    isLoading: loading,
+    isFetching: refreshing,
+    error: categoriesError,
+    refetch: fetchCategories,
+  } = useGetCategoriesQuery(queryParams, { skip: !token })
+
+  const [createCategoryMutation] = useCreateCategoryMutation()
+  const [updateCategoryMutation] = useUpdateCategoryMutation()
+  const [deleteCategoryMutation] = useDeleteCategoryMutation()
+  const [restoreCategoryMutation] = useRestoreCategoryMutation()
 
   React.useEffect(() => {
-    let active = true
-    Promise.resolve().then(() => {
-      if (active) fetchCategories()
-    })
-    return () => {
-      active = false
+    if (categoriesError) {
+      toast.error(categoriesError.message || "Failed to load categories")
     }
-  }, [fetchCategories])
+  }, [categoriesError])
+
+  const categories = React.useMemo(
+    () => categoriesRes?.data?.categories || [],
+    [categoriesRes]
+  )
+  const pagination = React.useMemo(
+    () =>
+      categoriesRes?.meta || {
+        total: categories.length,
+        page: 1,
+        pages: 1,
+        limit: 20,
+      },
+    [categoriesRes, categories.length]
+  )
+  const rootCategories = React.useMemo(
+    () => categories.filter((c) => !c.parentCategory && !c.isDeleted),
+    [categories]
+  )
 
   // Quick Toggle Active State
   const handleToggleActive = async (cat) => {
     const nextVal = !cat.isActive
     try {
-      await apiRequest(`/categories/${cat._id}`, {
-        method: "PATCH",
-        token,
+      await updateCategoryMutation({
+        id: cat._id,
         body: { isActive: nextVal },
-      })
+      }).unwrap()
       toast.success(`Category "${cat.name}" is now ${nextVal ? "active" : "inactive"}`)
-      setCategories((prev) =>
-        prev.map((c) => (c._id === cat._id ? { ...c, isActive: nextVal } : c))
-      )
     } catch (err) {
       toast.error(err.message || "Failed to update category status")
     }
@@ -212,15 +215,11 @@ export default function CategoriesPage() {
   const handleToggleFeatured = async (cat) => {
     const nextVal = !cat.isFeatured
     try {
-      await apiRequest(`/categories/${cat._id}`, {
-        method: "PATCH",
-        token,
+      await updateCategoryMutation({
+        id: cat._id,
         body: { isFeatured: nextVal },
-      })
+      }).unwrap()
       toast.success(`Category "${cat.name}" featured state updated`)
-      setCategories((prev) =>
-        prev.map((c) => (c._id === cat._id ? { ...c, isFeatured: nextVal } : c))
-      )
     } catch (err) {
       toast.error(err.message || "Failed to update featured state")
     }
@@ -250,6 +249,7 @@ export default function CategoriesPage() {
       type: cat.type || "shoes",
       gender: cat.gender || "none",
       imageUrl: cat.image?.url || "",
+      imagePublicId: cat.image?.publicId || "",
       sortOrder: cat.sortOrder ?? 0,
       isActive: cat.isActive !== false,
       isFeatured: Boolean(cat.isFeatured),
@@ -307,6 +307,7 @@ export default function CategoriesPage() {
         gender: formData.gender,
         image: {
           url: formData.imageUrl.trim() || null,
+          publicId: formData.imagePublicId.trim() || null,
         },
         sortOrder: Number(formData.sortOrder) || 0,
         isActive: Boolean(formData.isActive),
@@ -321,23 +322,14 @@ export default function CategoriesPage() {
       }
 
       if (editingCategory) {
-        await apiRequest(`/categories/${editingCategory._id}`, {
-          method: "PATCH",
-          token,
-          body: payload,
-        })
+        await updateCategoryMutation({ id: editingCategory._id, body: payload }).unwrap()
         toast.success(`Category "${payload.name}" updated successfully`)
       } else {
-        await apiRequest("/categories", {
-          method: "POST",
-          token,
-          body: payload,
-        })
+        await createCategoryMutation(payload).unwrap()
         toast.success(`Category "${payload.name}" created successfully`)
       }
 
       setDialogOpen(false)
-      fetchCategories(true)
     } catch (err) {
       toast.error(err.message || "Failed to save category")
     } finally {
@@ -350,13 +342,9 @@ export default function CategoriesPage() {
     if (!deleteTarget) return
     setActionPending(true)
     try {
-      await apiRequest(`/categories/${deleteTarget._id}`, {
-        method: "DELETE",
-        token,
-      })
+      await deleteCategoryMutation({ id: deleteTarget._id }).unwrap()
       toast.success(`Category "${deleteTarget.name}" archived successfully`)
       setDeleteTarget(null)
-      fetchCategories(true)
     } catch (err) {
       // Check for 409 conflict: Category has linked products
       if (err.message && err.message.toLowerCase().includes("category has products")) {
@@ -376,14 +364,9 @@ export default function CategoriesPage() {
     if (!conflictTarget) return
     setActionPending(true)
     try {
-      await apiRequest(`/categories/${conflictTarget._id}`, {
-        method: "DELETE",
-        token,
-        params: { force: "true" },
-      })
+      await deleteCategoryMutation({ id: conflictTarget._id, force: true }).unwrap()
       toast.success(`Category "${conflictTarget.name}" force-archived successfully`)
       setConflictTarget(null)
-      fetchCategories(true)
     } catch (err) {
       toast.error(err.message || "Failed to force archive category")
     } finally {
@@ -394,12 +377,8 @@ export default function CategoriesPage() {
   // Restore Category
   const handleRestoreCategory = async (cat) => {
     try {
-      await apiRequest(`/categories/${cat._id}/restore`, {
-        method: "PATCH",
-        token,
-      })
+      await restoreCategoryMutation(cat._id).unwrap()
       toast.success(`Category "${cat.name}" restored successfully`)
-      fetchCategories(true)
     } catch (err) {
       toast.error(err.message || "Failed to restore category")
     }
@@ -897,7 +876,13 @@ export default function CategoriesPage() {
             <div className="space-y-1.5">
               <ImageUpload
                 value={formData.imageUrl}
-                onChange={(url) => setFormData((prev) => ({ ...prev, imageUrl: url }))}
+                onChange={(url, result) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    imageUrl: url || "",
+                    imagePublicId: result?.key || result?.publicId || "",
+                  }))
+                }
                 folder="categories"
                 label="Category Icon / Photo"
                 helperText="Upload an image or choose from Media Gallery. Stored in Cloudflare R2."

@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useDispatch, useSelector } from "react-redux"
+import { useSelector } from "react-redux"
 import { toast } from "sonner"
 import {
   AlertTriangle,
@@ -24,8 +24,12 @@ import {
   Truck,
 } from "lucide-react"
 
-import { fetchSettings, updateSettings } from "@/store/adminSlice"
+import {
+  useGetSettingsQuery,
+  useUpdateSettingsMutation,
+} from "@/store/api/dashboardApi"
 import { HeroHeaderSettingsCard } from "@/components/common/HeroHeaderSettingsCard"
+import { SalePopupSettingsCard } from "@/components/common/SalePopupSettingsCard"
 import { ImageUpload } from "@/components/common/ImageUpload"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -178,6 +182,15 @@ const initialFormState = {
   heroCtaTextColor: "#ffffff",
   heroCaptionText: "Step Into Effortless\nStyle With Curated Archive Pieces",
   heroCaptionColor: "#faf9f6",
+
+  // Storefront Sale Popup (Replaces Newsletter Popup)
+  salePopupEnabled: false,
+  salePopupImageUrl: "",
+  salePopupImagePublicId: "",
+  salePopupTitle: "Archive Sale",
+  salePopupSubtitle: "Limited-time 1-of-1 markdowns now live.",
+  salePopupCtaText: "Shop Sale",
+  salePopupCtaUrl: "/shop-list",
 }
 
 function mapSettingsToForm(settings) {
@@ -250,6 +263,14 @@ function mapSettingsToForm(settings) {
     heroCaptionText:
       settings.heroHeader?.captionText ?? "Step Into Effortless\nStyle With Curated Archive Pieces",
     heroCaptionColor: settings.heroHeader?.captionColor || "#faf9f6",
+    salePopupEnabled: Boolean(settings.salePopup?.isEnabled),
+    salePopupImageUrl: settings.salePopup?.image?.url || "",
+    salePopupImagePublicId: settings.salePopup?.image?.publicId || "",
+    salePopupTitle: settings.salePopup?.title ?? "Archive Sale",
+    salePopupSubtitle:
+      settings.salePopup?.subtitle ?? "Limited-time 1-of-1 markdowns now live.",
+    salePopupCtaText: settings.salePopup?.ctaText || "Shop Sale",
+    salePopupCtaUrl: settings.salePopup?.ctaUrl || "/shop-list",
   }
 }
 
@@ -338,14 +359,28 @@ function buildPayload(form) {
       captionText: form.heroCaptionText.trim(),
       captionColor: form.heroCaptionColor.trim() || "#faf9f6",
     },
+    salePopup: {
+      isEnabled: Boolean(form.salePopupEnabled),
+      image: {
+        url: form.salePopupImageUrl.trim() || null,
+        publicId: form.salePopupImagePublicId.trim() || null,
+      },
+      title: form.salePopupTitle.trim(),
+      subtitle: form.salePopupSubtitle.trim(),
+      ctaText: form.salePopupCtaText.trim() || "Shop Sale",
+      ctaUrl: form.salePopupCtaUrl.trim() || "/shop-list",
+    },
   }
 }
 
 export default function SettingsPage() {
-  const dispatch = useDispatch()
-  const { data: settingsData, status } = useSelector(
-    (state) => state.admin.settings
-  )
+  const token = useSelector((state) => state.auth?.token)
+  const { data: settingsRes, isLoading, isFetching } = useGetSettingsQuery(undefined, {
+    skip: !token,
+  })
+  const [updateSettingsMutation] = useUpdateSettingsMutation()
+  const settingsData = settingsRes?.data?.settings || null
+  const status = isLoading || isFetching ? "loading" : "succeeded"
   const originalForm = React.useMemo(
     () => (settingsData ? mapSettingsToForm(settingsData) : initialFormState),
     [settingsData]
@@ -363,11 +398,6 @@ export default function SettingsPage() {
   )
   const [isSaving, setIsSaving] = React.useState(false)
   const [activeTab, setActiveTab] = React.useState("general")
-
-  // Load settings on mount
-  React.useEffect(() => {
-    dispatch(fetchSettings())
-  }, [dispatch])
 
   const hasUnsavedChanges = React.useMemo(() => {
     return draftForm !== null && JSON.stringify(draftForm) !== JSON.stringify(originalForm)
@@ -388,7 +418,7 @@ export default function SettingsPage() {
 
     try {
       const payload = buildPayload(form)
-      const res = await dispatch(updateSettings(payload)).unwrap()
+      const res = await updateSettingsMutation(payload).unwrap()
       setDraftForm(null)
       toast.success(res?.message || "Store settings updated successfully!")
     } catch (err) {
@@ -1270,6 +1300,7 @@ export default function SettingsPage() {
         {/* ============================================================== */}
         <TabsContent value="hero" className="space-y-6">
           <HeroHeaderSettingsCard form={form} onChange={handleInputChange} />
+          <SalePopupSettingsCard form={form} onChange={handleInputChange} />
         </TabsContent>
       </Tabs>
     </div>

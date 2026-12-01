@@ -1,5 +1,5 @@
 export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://thriftshoewear-dashboard.vercel.app"
+  process.env.NEXT_PUBLIC_SITE_URL || "https://dashboard.thriftshoewear.com"
 
 export const SITE_NAME = "Thrift Shoe Wear Admin"
 export const DEFAULT_TITLE = "Thrift Shoe Wear Operations & Inventory Portal"
@@ -26,10 +26,11 @@ export const BRAND_ORGANIZATION_SCHEMA = {
   provider: {
     "@type": "Organization",
     name: "Thrift Shoe Wear",
-    url: "https://thriftshoewear.com",
+    url: "https://www.thriftshoewear.com",
     sameAs: [
       "https://github.com/MArsalanwarsi",
-      "https://thriftshoewear.com",
+      "https://www.thriftshoewear.com",
+      "https://thriftshoewear.vercel.app",
     ],
   },
 }

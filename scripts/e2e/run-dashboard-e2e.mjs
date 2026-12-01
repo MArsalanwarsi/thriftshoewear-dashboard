@@ -571,7 +571,7 @@ async function runInteractiveSuite(browser, featureStateRef) {
 
   await superPage.getByRole("link", { name: "Feature Controls" }).click()
   await superPage.waitForURL("**/features")
-  await superPage.getByText("Password-Locked (10/10 Active)").waitFor()
+  await superPage.getByText("Password-Locked (9/9 Active)").waitFor()
   await superPage.getByRole("switch", { name: "Toggle Shopping Cart" }).click()
   await superPage.getByText("Confirm Super Admin Password").waitFor()
 
@@ -581,7 +581,7 @@ async function runInteractiveSuite(browser, featureStateRef) {
 
   await superPage.fill("#superadmin-password-confirm", "SuperSecret#2026")
   await superPage.getByRole("button", { name: /Confirm Deactivate/i }).click()
-  await superPage.getByText("Password-Locked (9/10 Active)").waitFor()
+  await superPage.getByText("Password-Locked (8/9 Active)").waitFor()
   console.log("PASS  Super Admin /features enforces password re-entry")
 
   await superCtx.close()
@@ -603,7 +603,6 @@ async function main() {
     reviews: true,
     orderTracking: true,
     registration: true,
-    newsletter: true,
     search: true,
   }
 

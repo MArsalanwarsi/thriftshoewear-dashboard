@@ -5,7 +5,10 @@ import { useSelector } from "react-redux"
 import { toast } from "sonner"
 import { LockKeyhole, RefreshCw, SlidersHorizontal } from "lucide-react"
 
-import { apiRequest } from "@/lib/api"
+import {
+  useGetFeaturesQuery,
+  useUpdateFeaturesMutation,
+} from "@/store/api/dashboardApi"
 import { formatDate } from "@/lib/format"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -57,11 +60,6 @@ export const FEATURE_CATALOG = [
     description: "Controls opening new customer accounts across web and API endpoints.",
   },
   {
-    key: "newsletter",
-    label: "Newsletter",
-    description: "Controls drop alert & newsletter signup widgets on the storefront.",
-  },
-  {
     key: "search",
     label: "Catalog Search",
     description: "Controls full-text product search in the storefront header and shop filters.",
@@ -73,36 +71,31 @@ export default function FeaturesPage() {
   const user = useSelector((state) => state.auth?.user)
   const isSuperAdmin = user?.role === "superAdmin"
 
-  const [features, setFeatures] = React.useState({})
-  const [updatedAt, setUpdatedAt] = React.useState(null)
-  const [loading, setLoading] = React.useState(true)
+  const {
+    data: featuresRes,
+    isLoading,
+    isFetching,
+    error: featuresError,
+    refetch: fetchFeatures,
+  } = useGetFeaturesQuery(undefined, { skip: !token || !isSuperAdmin })
+  const [updateFeaturesMutation] = useUpdateFeaturesMutation()
+
+  const features = React.useMemo(
+    () => featuresRes?.data?.features || {},
+    [featuresRes]
+  )
+  const updatedAt = featuresRes?.data?.updatedAt || null
+  const loading = isLoading || isFetching
 
   const [pendingToggle, setPendingToggle] = React.useState(null)
   const [submitting, setSubmitting] = React.useState(false)
   const [authError, setAuthError] = React.useState("")
 
-  const fetchFeatures = React.useCallback(async () => {
-    setLoading(true)
-    try {
-      const res = await apiRequest("/site/features", { token })
-      setFeatures(res.data?.features || {})
-      setUpdatedAt(res.data?.updatedAt || null)
-    } catch (err) {
-      toast.error(err.message || "Failed to load feature controls")
-    } finally {
-      setLoading(false)
-    }
-  }, [token])
-
   React.useEffect(() => {
-    let active = true
-    Promise.resolve().then(() => {
-      if (active) fetchFeatures()
-    })
-    return () => {
-      active = false
+    if (featuresError) {
+      toast.error(featuresError.message || "Failed to load feature controls")
     }
-  }, [fetchFeatures])
+  }, [featuresError])
 
   const openVerificationModal = (item) => {
     const current = features[item.key] !== false
@@ -124,17 +117,11 @@ export default function FeaturesPage() {
     setSubmitting(true)
     setAuthError("")
     try {
-      const res = await apiRequest("/site/features", {
-        method: "PATCH",
-        token,
-        body: {
-          password,
-          key: pendingToggle.key,
-          active: pendingToggle.nextActive,
-        },
-      })
-      setFeatures(res.data?.features || {})
-      setUpdatedAt(res.data?.updatedAt || new Date().toISOString())
+      await updateFeaturesMutation({
+        password,
+        key: pendingToggle.key,
+        active: pendingToggle.nextActive,
+      }).unwrap()
       toast.success(
         `${pendingToggle.label} set to ${pendingToggle.nextActive ? "Active" : "Inactive"}.`,
       )

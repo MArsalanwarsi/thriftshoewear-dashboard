@@ -1,7 +1,7 @@
 "use client"
 
-import { useEffect, useState, useCallback } from "react"
-import { useDispatch, useSelector } from "react-redux"
+import { useEffect, useState, useCallback, useMemo } from "react"
+import { useSelector } from "react-redux"
 import Link from "next/link"
 import dynamic from "next/dynamic"
 import {
@@ -25,8 +25,10 @@ import {
   Image as ImageIcon,
 } from "lucide-react"
 
-import { fetchDashboard } from "@/store/adminSlice"
-import { apiRequest } from "@/lib/api"
+import {
+  useGetDashboardQuery,
+  useGetRecentOrdersQuery,
+} from "@/store/api/dashboardApi"
 import { formatCurrency, formatDate } from "@/lib/format"
 import StatusBadge from "@/components/StatusBadge"
 import { SafeImage } from "@/components/ui/safe-image"
@@ -208,62 +210,63 @@ export function normalizeDashboardData(raw) {
 }
 
 export default function OverviewPage() {
-  const dispatch = useDispatch()
   const token = useSelector((state) => state.auth.token)
-  const { data, status, error } = useSelector((state) => state.admin.dashboard)
+  const {
+    data,
+    isLoading,
+    isFetching,
+    error: dashboardError,
+    fulfilledTimeStamp,
+    refetch: refetchDashboard,
+  } = useGetDashboardQuery(undefined, {
+    skip: !token,
+    pollingInterval: 30000,
+    skipPollingIfUnfocused: true,
+  })
+  const {
+    data: ordersRes,
+    isLoading: ordersLoading,
+    refetch: refetchRecentOrders,
+  } = useGetRecentOrdersQuery(
+    { sort: "-createdAt", limit: 5 },
+    {
+      skip: !token,
+      pollingInterval: 30000,
+      skipPollingIfUnfocused: true,
+    },
+  )
 
-  const [lastRefreshed, setLastRefreshed] = useState(null)
-  const [recentOrders, setRecentOrders] = useState([])
-  const [recentOrdersLoading, setRecentOrdersLoading] = useState(false)
   const [galleryOpen, setGalleryOpen] = useState(false)
+  const lastRefreshed = useMemo(
+    () => (fulfilledTimeStamp ? new Date(fulfilledTimeStamp) : null),
+    [fulfilledTimeStamp],
+  )
+  const recentOrders = useMemo(() => {
+    const orders = ordersRes?.data?.orders || ordersRes?.data || []
+    return Array.isArray(orders) ? orders : []
+  }, [ordersRes])
+  const recentOrdersLoading = ordersLoading
+  const status = isLoading || isFetching ? "loading" : "succeeded"
+  const error = dashboardError
+    ? dashboardError.message || "Failed to load dashboard metrics"
+    : null
 
-  // Fetch recent orders directly from REST API
-  const fetchRecentOrders = useCallback(async () => {
-    if (!token) return
-    try {
-      setRecentOrdersLoading(true)
-      const res = await apiRequest("/orders", {
-        token,
-        params: { sort: "-createdAt", limit: 5 },
-      })
-      const orders = res?.data?.orders || res?.data || []
-      setRecentOrders(Array.isArray(orders) ? orders : [])
-    } catch {
-      // Graceful fallback if orders endpoint is temporarily unavailable
-      setRecentOrders([])
-    } finally {
-      setRecentOrdersLoading(false)
-    }
-  }, [token])
-
-  // Explicit refresh handler matching test harness requirement F10.5
   const handleRefresh = useCallback(() => {
-    dispatch(fetchDashboard())
-    fetchRecentOrders()
-    setLastRefreshed(new Date())
-  }, [dispatch, fetchRecentOrders])
+    refetchDashboard()
+    refetchRecentOrders()
+  }, [refetchDashboard, refetchRecentOrders])
 
-  // Automatic 30-second polling interval matching test harness requirement F10.4
   useEffect(() => {
-    let active = true
-    Promise.resolve().then(() => {
-      if (!active) return
-      dispatch(fetchDashboard())
-      fetchRecentOrders()
-      setLastRefreshed(new Date())
-    })
-
-    const interval = setInterval(() => {
-      dispatch(fetchDashboard())
-      fetchRecentOrders()
-      setLastRefreshed(new Date())
-    }, 30000)
-
-    return () => {
-      active = false
-      clearInterval(interval)
+    if (typeof document === "undefined") return undefined
+    const onVisibility = () => {
+      if (document.visibilityState === "visible" && token) {
+        refetchDashboard()
+        refetchRecentOrders()
+      }
     }
-  }, [dispatch, fetchRecentOrders])
+    document.addEventListener("visibilitychange", onVisibility)
+    return () => document.removeEventListener("visibilitychange", onVisibility)
+  }, [token, refetchDashboard, refetchRecentOrders])
 
   const isInitialLoading = status === "loading" && !data
 

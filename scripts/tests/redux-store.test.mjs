@@ -12,6 +12,7 @@ test("Redux store initializes deterministically in SSR without crashing on local
   assert.equal(state.auth.user, null)
   assert.equal(state.theme.mode, "light")
   assert.ok(state.admin.resources.products)
+  assert.ok(state.dashboardApi, "Store must register dashboardApi RTK Query slice")
 })
 
 test("Redux themeSlice switches directly between light and dark themes cleanly", () => {

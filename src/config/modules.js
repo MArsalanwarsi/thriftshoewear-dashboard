@@ -92,7 +92,7 @@ export function getModuleForPathname(pathname = "/") {
   if (path.startsWith("/coupons")) return "coupons"
   if (path.startsWith("/users")) return "users"
   if (path.startsWith("/shipments")) return "shipments"
-  if (path.startsWith("/reviews")) return "reviews"
+  if (path.startsWith("/reviews") || path.startsWith("/feedback")) return "reviews"
   if (path.startsWith("/assets")) return "assets"
   if (path.startsWith("/settings")) return "settings"
   return null
