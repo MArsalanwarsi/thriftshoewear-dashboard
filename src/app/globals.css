@@ -207,3 +207,30 @@
     min-width: 320px;
   }
 }
+
+@keyframes skulletShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skullet-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in oklch, var(--muted) 92%, transparent) 0%,
+    color-mix(in oklch, var(--accent) 100%, white 12%) 45%,
+    color-mix(in oklch, var(--muted) 92%, transparent) 90%
+  );
+  background-size: 200% 100%;
+  background-attachment: fixed;
+  animation: skulletShimmer 1.45s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skullet-shimmer {
+    animation: none !important;
+  }
+}

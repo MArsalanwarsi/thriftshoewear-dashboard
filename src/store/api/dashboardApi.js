@@ -24,6 +24,9 @@ const apiRequestBaseQuery = async ({ url, method = "GET", body, params } = {}, {
 export const dashboardApi = createApi({
   reducerPath: "dashboardApi",
   baseQuery: apiRequestBaseQuery,
+  keepUnusedDataFor: 120,
+  refetchOnFocus: false,
+  refetchOnReconnect: true,
   tagTypes: [
     "Dashboard",
     "Settings",
@@ -138,6 +141,26 @@ export const dashboardApi = createApi({
         method: "PATCH",
         body,
       }),
+      async onQueryStarted({ id, body }, { dispatch, getState, queryFulfilled }) {
+        const entries = dashboardApi.util.selectInvalidatedBy(getState(), ["Feedback"])
+        const patches = entries
+          .filter((e) => e.endpointName === "getFeedbacks")
+          .map((e) =>
+            dispatch(
+              dashboardApi.util.updateQueryData("getFeedbacks", e.originalArgs, (draft) => {
+                const list = draft?.data?.feedbacks
+                if (!Array.isArray(list)) return
+                const row = list.find((item) => item?._id === id)
+                if (row) Object.assign(row, body)
+              })
+            )
+          )
+        try {
+          await queryFulfilled
+        } catch {
+          patches.forEach((p) => p.undo())
+        }
+      },
       invalidatesTags: ["Feedback"],
     }),
     deleteFeedback: builder.mutation({
@@ -145,6 +168,25 @@ export const dashboardApi = createApi({
         url: `/feedback/${encodeQuerySegment(id)}`,
         method: "DELETE",
       }),
+      async onQueryStarted(id, { dispatch, getState, queryFulfilled }) {
+        const entries = dashboardApi.util.selectInvalidatedBy(getState(), ["Feedback"])
+        const patches = entries
+          .filter((e) => e.endpointName === "getFeedbacks")
+          .map((e) =>
+            dispatch(
+              dashboardApi.util.updateQueryData("getFeedbacks", e.originalArgs, (draft) => {
+                if (Array.isArray(draft?.data?.feedbacks)) {
+                  draft.data.feedbacks = draft.data.feedbacks.filter((item) => item?._id !== id)
+                }
+              })
+            )
+          )
+        try {
+          await queryFulfilled
+        } catch {
+          patches.forEach((p) => p.undo())
+        }
+      },
       invalidatesTags: ["Feedback"],
     }),
   }),

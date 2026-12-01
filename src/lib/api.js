@@ -72,8 +72,11 @@ export function broadcastAuthEvent(type) {
   }
 }
 
+const inFlightGetRequests = new Map()
+const DEFAULT_REQUEST_TIMEOUT_MS = 10_000
+
 export async function apiRequest(path, options = {}) {
-  const { method = "GET", body, token, params } = options
+  const { method = "GET", body, token, params, timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS } = options
   const upperMethod = String(method).toUpperCase()
   const isMutation = !["GET", "HEAD", "OPTIONS"].includes(upperMethod)
 
@@ -93,78 +96,101 @@ export async function apiRequest(path, options = {}) {
   const url = new URL(`${getClientApiBaseUrl()}${path}`)
   appendQuery(url, params)
 
-  const headers = {
-    Accept: "application/json",
+  const dedupeKey = !isMutation && !options.noDedupe ? `${upperMethod}:${url.toString()}` : ""
+  if (dedupeKey && inFlightGetRequests.has(dedupeKey)) {
+    return inFlightGetRequests.get(dedupeKey)
   }
 
-  if (path.startsWith("/auth/")) {
-    headers["X-Auth-Transport"] = "cookie"
-  }
-  if (body !== undefined) {
-    headers["Content-Type"] = "application/json"
-  }
-  if (token && token !== "cookie-session") {
-    headers.Authorization = `Bearer ${token}`
-  }
-  if (isMutation) {
-    const csrf = getActiveCsrfToken()
-    if (csrf) {
-      headers["X-CSRF-Token"] = csrf
+  const execute = async () => {
+    const headers = {
+      Accept: "application/json",
     }
-  }
 
-  const response = await fetch(url, {
-    method: upperMethod,
-    headers,
-    credentials: "include",
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  })
-
-  const text = await response.text()
-  let payload = {}
-  if (text) {
-    try {
-      payload = JSON.parse(text)
-    } catch {
-      payload = { message: response.ok ? text : response.statusText || "Unexpected server response" }
+    if (path.startsWith("/auth/")) {
+      headers["X-Auth-Transport"] = "cookie"
     }
-  }
-
-  if (payload?.data?.csrfToken) {
-    setInMemoryCsrfToken(payload.data.csrfToken)
-  }
-
-  if (!response.ok) {
-    if (response.status === 401 && typeof window !== "undefined") {
-      purgeLegacyAuthStorage()
-      inMemoryCsrfToken = ""
-      if (
-        window.location.pathname !== "/login" &&
-        !path.startsWith("/auth/login") &&
-        path !== "/auth/me"
-      ) {
-        window.location.href = "/login"
+    if (body !== undefined) {
+      headers["Content-Type"] = "application/json"
+    }
+    if (token && token !== "cookie-session") {
+      headers.Authorization = `Bearer ${token}`
+    }
+    if (isMutation) {
+      const csrf = getActiveCsrfToken()
+      if (csrf) {
+        headers["X-CSRF-Token"] = csrf
       }
     }
-    const err = new Error(payload.message || `Request failed with ${response.status}`)
-    err.status = response.status
-    err.details = payload.details || null
-    if (typeof window !== "undefined" && !path.startsWith("/logs") && response.status >= 500) {
-      import("./telemetry.js")
-        .then(({ reportClientTelemetry }) => {
-          reportClientTelemetry({
-            source: "dashboard",
-            category: "error",
-            level: "error",
-            action: `DASHBOARD_API_${upperMethod}_${path.split("?")[0]}`,
-            statusCode: response.status,
-            message: err.message,
-          })
-        })
-        .catch(() => {})
+
+    const timeoutSignal =
+      !options.signal && typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+        ? AbortSignal.timeout(timeoutMs)
+        : options.signal
+
+    const response = await fetch(url, {
+      method: upperMethod,
+      headers,
+      credentials: "include",
+      signal: timeoutSignal,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    })
+
+    const text = await response.text()
+    let payload = {}
+    if (text) {
+      try {
+        payload = JSON.parse(text)
+      } catch {
+        payload = { message: response.ok ? text : response.statusText || "Unexpected server response" }
+      }
     }
-    throw err
+
+    if (payload?.data?.csrfToken) {
+      setInMemoryCsrfToken(payload.data.csrfToken)
+    }
+
+    if (!response.ok) {
+      if (response.status === 401 && typeof window !== "undefined") {
+        purgeLegacyAuthStorage()
+        inMemoryCsrfToken = ""
+        if (
+          window.location.pathname !== "/login" &&
+          !path.startsWith("/auth/login") &&
+          path !== "/auth/me"
+        ) {
+          window.location.href = "/login"
+        }
+      }
+      const err = new Error(payload.message || `Request failed with ${response.status}`)
+      err.status = response.status
+      err.details = payload.details || null
+      if (typeof window !== "undefined" && !path.startsWith("/logs") && response.status >= 500) {
+        import("./telemetry.js")
+          .then(({ reportClientTelemetry }) => {
+            reportClientTelemetry({
+              source: "dashboard",
+              category: "error",
+              level: "error",
+              action: `DASHBOARD_API_${upperMethod}_${path.split("?")[0]}`,
+              statusCode: response.status,
+              message: err.message,
+            })
+          })
+          .catch(() => {})
+      }
+      throw err
+    }
+
+    return payload
   }
 
-  return payload
+  const promise = execute().finally(() => {
+    if (dedupeKey) inFlightGetRequests.delete(dedupeKey)
+  })
+
+  if (dedupeKey) {
+    inFlightGetRequests.set(dedupeKey, promise)
+  }
+
+  return promise
 }

@@ -181,12 +181,17 @@ async function handleProxy(req, context) {
   }
 
   let upstream
+  const getTimeoutSignal = () =>
+    typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+      ? AbortSignal.timeout(8000)
+      : undefined
   try {
     upstream = await fetch(targetUrl, {
       method: req.method,
       headers,
       body,
       redirect: "manual",
+      signal: getTimeoutSignal(),
     })
     if (upstream.status >= 502 && backendBase === PRIMARY_BACKEND_API_URL) {
       const fallbackUrl = `${FALLBACK_BACKEND_API_URL}/${encodedPath}${incomingUrl.search}`
@@ -195,6 +200,7 @@ async function handleProxy(req, context) {
         headers,
         body,
         redirect: "manual",
+        signal: getTimeoutSignal(),
       }).catch(() => null)
       if (fallbackRes) upstream = fallbackRes
     }
@@ -207,6 +213,7 @@ async function handleProxy(req, context) {
           headers,
           body,
           redirect: "manual",
+          signal: getTimeoutSignal(),
         })
       } catch {
         upstream = null

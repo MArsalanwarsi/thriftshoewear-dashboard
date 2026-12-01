@@ -50,6 +50,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
+import { useVirtualRows } from "@/hooks/useVirtualRows"
 
 const SENTIMENT_META = {
   good: { label: "Happy", emoji: "😊", badgeVariant: "success" },
@@ -115,6 +116,7 @@ export default function FeedbackPage() {
     newCount: 0,
   }
   const pagination = feedbackRes?.meta || { total: feedbacks.length, page: 1, pages: 1 }
+  const virtual = useVirtualRows({ items: feedbacks, rowHeight: 68, containerHeight: 560, virtualizeAbove: 40 })
 
   const openDetailModal = (item) => {
     setSelectedItem(item)
@@ -256,7 +258,13 @@ export default function FeedbackPage() {
           </div>
 
           {isLoading ? (
-            <TableSkeleton rows={6} cols={6} />
+            <div className="overflow-x-auto rounded-md border">
+              <Table>
+                <TableBody>
+                  <TableSkeleton rows={6} columns={7} />
+                </TableBody>
+              </Table>
+            </div>
           ) : feedbacks.length === 0 ? (
             <AdminEmptyState
               icon={Inbox}
@@ -264,7 +272,7 @@ export default function FeedbackPage() {
               description="Customer experience ratings from the storefront side drawer will appear here."
             />
           ) : (
-            <div className="overflow-x-auto rounded-md border">
+            <div className="overflow-x-auto rounded-md border" {...virtual.containerProps}>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -278,7 +286,12 @@ export default function FeedbackPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {feedbacks.map((item) => {
+                  {virtual.paddingTop > 0 && (
+                    <TableRow aria-hidden="true">
+                      <TableCell colSpan={7} style={{ height: `${virtual.paddingTop}px`, padding: 0 }} />
+                    </TableRow>
+                  )}
+                  {virtual.visibleItems.map((item) => {
                     const meta = SENTIMENT_META[item.sentiment] || SENTIMENT_META.neutral
                     return (
                       <TableRow key={item._id}>
@@ -349,6 +362,11 @@ export default function FeedbackPage() {
                       </TableRow>
                     )
                   })}
+                  {virtual.paddingBottom > 0 && (
+                    <TableRow aria-hidden="true">
+                      <TableCell colSpan={7} style={{ height: `${virtual.paddingBottom}px`, padding: 0 }} />
+                    </TableRow>
+                  )}
                 </TableBody>
               </Table>
             </div>

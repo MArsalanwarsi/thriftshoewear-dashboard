@@ -11,6 +11,7 @@ const withSerwist = withSerwistInit({
     async (manifestEntries) => {
       const unique = new Map()
       for (const entry of manifestEntries) {
+        if (!entry.url || /\.(mp4|webm|mov)$/i.test(entry.url)) continue
         if (!unique.has(entry.url)) {
           unique.set(entry.url, entry)
         }
@@ -23,6 +24,7 @@ const withSerwist = withSerwistInit({
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  compress: true,
   images: {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 60 * 60 * 24 * 7,

@@ -16,7 +16,24 @@ function AuthBootstrap({ children }) {
   useEffect(() => {
     dispatch(hydrateAuth())
     dispatch(fetchMe())
-    return installGlobalTelemetry("dashboard")
+    let stopTelemetry = () => {}
+    let idleHandle = null
+    const startTelemetry = () => {
+      stopTelemetry = installGlobalTelemetry("dashboard")
+    }
+    if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") {
+      idleHandle = { type: "idle", id: window.requestIdleCallback(startTelemetry, { timeout: 2000 }) }
+    } else if (typeof window !== "undefined") {
+      idleHandle = { type: "timer", id: window.setTimeout(startTelemetry, 1500) }
+    }
+    return () => {
+      if (idleHandle?.type === "idle" && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleHandle.id)
+      } else if (idleHandle?.type === "timer") {
+        window.clearTimeout(idleHandle.id)
+      }
+      stopTelemetry()
+    }
   }, [dispatch])
 
   useEffect(() => {
