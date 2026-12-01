@@ -101,20 +101,38 @@ function attachClientTelemetryHeaders(incomingHeaders, outgoingHeaders) {
 const PRIMARY_BACKEND_API_URL = "https://backend.thriftshoewear.com/api/v1"
 const FALLBACK_BACKEND_API_URL = "https://thriftshoewear-backend.vercel.app/api/v1"
 
+function sanitizeBackendBaseUrl(rawUrl, fallback = PRIMARY_BACKEND_API_URL) {
+  const cleaned = String(rawUrl || "")
+    .trim()
+    .replace(/^[("'[\s]+/, "")
+    .replace(/[)\]"',;\s/]+$/, "")
+  if (!cleaned) return fallback
+  try {
+    const parsed = new URL(cleaned)
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return fallback
+    }
+    parsed.pathname = parsed.pathname.replace(/[)\]"',;\s]+/g, "").replace(/\/+$/, "")
+    if (!parsed.pathname || parsed.pathname === "/") {
+      parsed.pathname = "/api/v1"
+    }
+    return parsed.toString().replace(/\/+$/, "")
+  } catch {
+    return fallback
+  }
+}
+
 function resolveBackendBaseUrl(requestOrigin) {
   const configured =
     process.env.BACKEND_API_URL ||
     process.env.NEXT_PUBLIC_API_BASE_URL ||
     PRIMARY_BACKEND_API_URL
 
-  const normalized = String(configured).trim().replace(/\/+$/, "")
-  if (normalized.startsWith("http://") || normalized.startsWith("https://")) {
-    if (requestOrigin && normalized.startsWith(`${requestOrigin}/`)) {
-      return PRIMARY_BACKEND_API_URL
-    }
-    return normalized
+  const normalized = sanitizeBackendBaseUrl(configured, PRIMARY_BACKEND_API_URL)
+  if (requestOrigin && normalized.startsWith(`${requestOrigin}/`)) {
+    return PRIMARY_BACKEND_API_URL
   }
-  return PRIMARY_BACKEND_API_URL
+  return normalized
 }
 
 function rewriteSetCookieForFirstParty(rawCookie, isHttps) {

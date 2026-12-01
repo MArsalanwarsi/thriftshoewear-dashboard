@@ -1,10 +1,14 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { apiRequest, API_BASE_URL, getClientApiBaseUrl, setInMemoryCsrfToken } from "../../src/lib/api.js"
-import { POST as proxyPost } from "../../src/app/api/v1/[...path]/route.js"
+import { apiRequest, API_BASE_URL, sanitizeApiBaseUrl, getClientApiBaseUrl, setInMemoryCsrfToken } from "../../src/lib/api.js"
+import { GET as proxyGet, POST as proxyPost } from "../../src/app/api/v1/[...path]/route.js"
 
 test("api.js uses Next.js NEXT_PUBLIC_API_BASE_URL or canonical primary domain with Vercel fallback", () => {
   assert.match(API_BASE_URL, /^https?:\/\/.+\/api\/v1$/)
+  assert.equal(
+    sanitizeApiBaseUrl("https://backend.thriftshoewear.com/api/v1)"),
+    "https://backend.thriftshoewear.com/api/v1",
+  )
 })
 
 test("apiRequest serializes query params, sends credentials + CSRF header, and purges legacy keys on 401", async () => {
@@ -132,6 +136,26 @@ test("Same-origin BFF proxy forwards cookies, rewrites Set-Cookie, and fails ove
     })
     await proxyPost(localReq, { params: Promise.resolve({ path: ["site", "features"] }) })
     assert.equal(upstreamHeaders.get("origin"), null)
+
+    const prevEnv = process.env.BACKEND_API_URL
+    process.env.BACKEND_API_URL = "https://backend.thriftshoewear.com/api/v1)"
+    let sanitizedTarget = ""
+    globalThis.fetch = async (url) => {
+      sanitizedTarget = String(url)
+      return new Response(JSON.stringify({ success: true }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      })
+    }
+    try {
+      const sReq = new Request("https://dashboard.thriftshoewear.com/api/v1/site/settings", { method: "GET" })
+      const sRes = await proxyGet(sReq, { params: Promise.resolve({ path: ["site", "settings"] }) })
+      assert.equal(sRes.status, 200)
+      assert.equal(sanitizedTarget, "https://backend.thriftshoewear.com/api/v1/site/settings")
+    } finally {
+      if (prevEnv === undefined) delete process.env.BACKEND_API_URL
+      else process.env.BACKEND_API_URL = prevEnv
+    }
   } finally {
     globalThis.fetch = originalFetch
   }

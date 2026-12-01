@@ -1,9 +1,30 @@
 export const PRIMARY_API_BASE_URL = "https://backend.thriftshoewear.com/api/v1"
 export const FALLBACK_API_BASE_URL = "https://thriftshoewear-backend.vercel.app/api/v1"
 
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ||
-  PRIMARY_API_BASE_URL
+export function sanitizeApiBaseUrl(rawUrl, fallback = PRIMARY_API_BASE_URL) {
+  const cleaned = String(rawUrl || "")
+    .trim()
+    .replace(/^[("'[\s]+/, "")
+    .replace(/[)\]"',;\s/]+$/, "")
+  if (!cleaned) return fallback
+  try {
+    const parsed = new URL(cleaned)
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return fallback
+    }
+    parsed.pathname = parsed.pathname.replace(/[)\]"',;\s]+/g, "").replace(/\/+$/, "")
+    if (!parsed.pathname || parsed.pathname === "/") {
+      parsed.pathname = "/api/v1"
+    }
+    return parsed.toString().replace(/\/+$/, "")
+  } catch {
+    return fallback
+  }
+}
+
+export const API_BASE_URL = sanitizeApiBaseUrl(
+  process.env.NEXT_PUBLIC_API_BASE_URL || PRIMARY_API_BASE_URL
+)
 
 export function getClientApiBaseUrl() {
   if (typeof window !== "undefined" && window.location?.origin) {
