@@ -6,6 +6,8 @@ import {
   Eye,
   Film,
   Image as ImageIcon,
+  Monitor,
+  Smartphone,
   Trash2,
   UploadCloud,
 } from "lucide-react"
@@ -61,6 +63,7 @@ function ColorPickerField({ id, label, value, fallback, onChange }) {
 export function HeroHeaderSettingsCard({ form, onChange }) {
   const [videoUploading, setVideoUploading] = React.useState(false)
   const [videoProgress, setVideoProgress] = React.useState(0)
+  const [previewViewport, setPreviewViewport] = React.useState("desktop")
   const videoInputRef = React.useRef(null)
 
   const handleVideoFiles = async (fileList) => {
@@ -92,12 +95,18 @@ export function HeroHeaderSettingsCard({ form, onChange }) {
     }
   }
 
-  const handleImageChange = (url, result) => {
+  const handleDesktopImageChange = (url, result) => {
     onChange("heroMediaUrl", url || "")
     onChange("heroMediaPublicId", result?.key || result?.publicId || "")
   }
 
+  const handleMobileImageChange = (url, result) => {
+    onChange("heroMobileMediaUrl", url || "")
+    onChange("heroMobileMediaPublicId", result?.key || result?.publicId || "")
+  }
+
   const mediaUrl = (form.heroMediaUrl || "").trim()
+  const mobileMediaUrl = (form.heroMobileMediaUrl || "").trim()
   const isVideo = form.heroMediaType === "video"
   const ctaText = form.heroCtaText || "Shop Now"
   const ctaBgColor = HEX_COLOR_RE.test(String(form.heroCtaBgColor || ""))
@@ -110,6 +119,9 @@ export function HeroHeaderSettingsCard({ form, onChange }) {
     ? form.heroCaptionColor
     : "#faf9f6"
 
+  const previewImageSrc =
+    previewViewport === "mobile" ? mobileMediaUrl || mediaUrl : mediaUrl
+
   return (
     <Card>
       <CardHeader>
@@ -117,11 +129,11 @@ export function HeroHeaderSettingsCard({ form, onChange }) {
           <div>
             <CardTitle>Storefront Full-Screen Hero Header</CardTitle>
             <CardDescription>
-              Configure the full-viewport landing image or video, bottom-left Shop Now button, and bottom-right small caption message.
+              Configure separate Desktop &amp; Mobile view header images or a campaign video (&le; 100 MB), bottom-left Shop Now button, and bottom-right small caption message.
             </CardDescription>
           </div>
           <Badge variant="outline">
-            {isVideo ? "Video Mode (<= 100 MB)" : "Image Mode"}
+            {isVideo ? "Video Mode (<= 100 MB)" : "Responsive Image Mode"}
           </Badge>
         </div>
       </CardHeader>
@@ -141,9 +153,9 @@ export function HeroHeaderSettingsCard({ form, onChange }) {
             >
               <ImageIcon className="size-5 shrink-0 text-primary" />
               <div>
-                <div className="text-sm font-semibold">Full-Screen Image</div>
+                <div className="text-sm font-semibold">Full-Screen Images</div>
                 <div className="text-xs text-muted-foreground">
-                  Upload a crisp campaign still or select from Media Library
+                  Upload tailored Desktop landscape &amp; Mobile portrait header images
                 </div>
               </div>
             </button>
@@ -169,103 +181,159 @@ export function HeroHeaderSettingsCard({ form, onChange }) {
 
         {/* Active Media Uploader */}
         {!isVideo ? (
-          <div className="space-y-3 rounded-lg border p-4">
-            <ImageUpload
-              value={form.heroMediaUrl}
-              onChange={handleImageChange}
-              folder="hero"
-              label="Hero Background Image"
-              aspectRatio="video"
-              helperText="Recommended landscape resolution 1920x1080 or higher (automatically optimized to WebP)"
-            />
-            <div className="space-y-1.5">
-              <Label htmlFor="heroImageDirectUrl">Or Enter Image URL / Path</Label>
-              <Input
-                id="heroImageDirectUrl"
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-3 rounded-lg border p-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-sm font-semibold">
+                  <Monitor className="size-4 text-primary" />
+                  <span>Desktop View Image (&ge; 768px)</span>
+                </div>
+                <Badge variant="outline">16:9 / Landscape</Badge>
+              </div>
+              <ImageUpload
                 value={form.heroMediaUrl}
-                onChange={(e) => onChange("heroMediaUrl", e.target.value)}
-                placeholder="/pixio/campaign-hero-drop04.jpg"
+                onChange={handleDesktopImageChange}
+                folder="hero"
+                label="Desktop Hero Background"
+                aspectRatio="video"
+                helperText="Recommended wide landscape 1920x1080 or higher (stored on R2)"
               />
+              <div className="space-y-1.5">
+                <Label htmlFor="heroImageDirectUrl">Or Enter Desktop Image URL / Path</Label>
+                <Input
+                  id="heroImageDirectUrl"
+                  value={form.heroMediaUrl}
+                  onChange={(e) => onChange("heroMediaUrl", e.target.value)}
+                  placeholder="/pixio/campaign-hero-drop04.jpg"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-3 rounded-lg border p-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-sm font-semibold">
+                  <Smartphone className="size-4 text-primary" />
+                  <span>Mobile View Image (&lt; 768px)</span>
+                </div>
+                <Badge variant="secondary">Optional Portrait</Badge>
+              </div>
+              <ImageUpload
+                value={form.heroMobileMediaUrl}
+                onChange={handleMobileImageChange}
+                folder="hero"
+                label="Mobile Hero Background"
+                aspectRatio="square"
+                helperText="Recommended tall crop e.g. 1080x1440. Falls back to Desktop image when empty."
+              />
+              <div className="space-y-1.5">
+                <Label htmlFor="heroMobileImageDirectUrl">Or Enter Mobile Image URL / Path</Label>
+                <Input
+                  id="heroMobileImageDirectUrl"
+                  value={form.heroMobileMediaUrl}
+                  onChange={(e) => onChange("heroMobileMediaUrl", e.target.value)}
+                  placeholder="Optional mobile override URL (defaults to desktop)"
+                />
+              </div>
             </div>
           </div>
         ) : (
-          <div className="space-y-3 rounded-lg border p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Label className="font-semibold">Hero Campaign Video (Max 100 MB)</Label>
-              <div className="flex items-center gap-2">
-                <Badge variant="secondary">MP4 / WebM / MOV</Badge>
-                {mediaUrl && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      onChange("heroMediaUrl", "")
-                      onChange("heroMediaPublicId", "")
-                    }}
-                    disabled={videoUploading}
-                  >
-                    <Trash2 className="mr-1.5 size-3.5" /> Clear Video
-                  </Button>
+          <div className="space-y-4">
+            <div className="space-y-3 rounded-lg border p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label className="font-semibold">Hero Campaign Video (Max 100 MB)</Label>
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary">MP4 / WebM / MOV</Badge>
+                  {mediaUrl && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        onChange("heroMediaUrl", "")
+                        onChange("heroMediaPublicId", "")
+                      }}
+                      disabled={videoUploading}
+                    >
+                      <Trash2 className="mr-1.5 size-3.5" /> Clear Video
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              {mediaUrl && !videoUploading && (
+                <div className="overflow-hidden rounded-lg border bg-black">
+                  <video
+                    src={mediaUrl}
+                    controls
+                    muted
+                    loop
+                    playsInline
+                    className="max-h-64 w-full object-cover"
+                  />
+                </div>
+              )}
+
+              <input
+                ref={videoInputRef}
+                type="file"
+                accept="video/mp4,video/webm,video/quicktime"
+                className="hidden"
+                onChange={(e) => handleVideoFiles(e.target.files)}
+              />
+
+              <UploadDropzone
+                variant="compact"
+                disabled={videoUploading}
+                uploading={videoUploading}
+                progress={videoProgress}
+                uploadLabel="Uploading Video Directly to Cloudflare R2..."
+                onFilesSelected={handleVideoFiles}
+                onClick={() => !videoUploading && videoInputRef.current?.click()}
+              >
+                {videoUploading ? (
+                  <UploadProgressBar
+                    progress={videoProgress}
+                    label="Uploading Hero Video to R2..."
+                  />
+                ) : (
+                  <div className="flex flex-col items-center justify-center gap-2 py-3 text-center">
+                    <UploadCloud className="size-7 text-muted-foreground" />
+                    <div className="text-sm font-medium">
+                      Click or drag &amp; drop hero video here
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Strictly 100 MB max &bull; Supports MP4, WebM, and QuickTime MOV
+                    </p>
+                  </div>
                 )}
+              </UploadDropzone>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="heroVideoDirectUrl">Active Video URL</Label>
+                <Input
+                  id="heroVideoDirectUrl"
+                  value={form.heroMediaUrl}
+                  onChange={(e) => onChange("heroMediaUrl", e.target.value)}
+                  placeholder="https://pub-....r2.dev/hero-videos/..."
+                />
               </div>
             </div>
 
-            {mediaUrl && !videoUploading && (
-              <div className="overflow-hidden rounded-lg border bg-black">
-                <video
-                  src={mediaUrl}
-                  controls
-                  muted
-                  loop
-                  playsInline
-                  className="max-h-64 w-full object-cover"
-                />
-              </div>
-            )}
-
-            <input
-              ref={videoInputRef}
-              type="file"
-              accept="video/mp4,video/webm,video/quicktime"
-              className="hidden"
-              onChange={(e) => handleVideoFiles(e.target.files)}
-            />
-
-            <UploadDropzone
-              variant="compact"
-              disabled={videoUploading}
-              uploading={videoUploading}
-              progress={videoProgress}
-              uploadLabel="Uploading Video Directly to Cloudflare R2..."
-              onFilesSelected={handleVideoFiles}
-              onClick={() => !videoUploading && videoInputRef.current?.click()}
-            >
-              {videoUploading ? (
-                <UploadProgressBar
-                  progress={videoProgress}
-                  label="Uploading Hero Video to R2..."
-                />
-              ) : (
-                <div className="flex flex-col items-center justify-center gap-2 py-3 text-center">
-                  <UploadCloud className="size-7 text-muted-foreground" />
-                  <div className="text-sm font-medium">
-                    Click or drag & drop hero video here
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Strictly 100 MB max • Supports MP4, WebM, and QuickTime MOV
-                  </p>
+            <div className="space-y-3 rounded-lg border p-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-sm font-semibold">
+                  <Smartphone className="size-4 text-primary" />
+                  <span>Optional Mobile Image Override / Video Poster</span>
                 </div>
-              )}
-            </UploadDropzone>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="heroVideoDirectUrl">Active Video URL</Label>
-              <Input
-                id="heroVideoDirectUrl"
-                value={form.heroMediaUrl}
-                onChange={(e) => onChange("heroMediaUrl", e.target.value)}
-                placeholder="https://pub-....r2.dev/hero-videos/..."
+                <Badge variant="outline">Optional</Badge>
+              </div>
+              <ImageUpload
+                value={form.heroMobileMediaUrl}
+                onChange={handleMobileImageChange}
+                folder="hero"
+                label="Mobile Poster / Fallback Image"
+                aspectRatio="video"
+                helperText="Optional image shown on mobile poster frame while video loads"
               />
             </div>
           </div>
@@ -351,17 +419,51 @@ export function HeroHeaderSettingsCard({ form, onChange }) {
 
         <Separator />
 
-        {/* Live Corner Layout Preview */}
-        <div className="space-y-2">
-          <div className="flex items-center gap-1.5 text-sm font-semibold">
-            <Eye className="size-4 text-primary" />
-            <span>Live Storefront Hero Corner Layout Preview</span>
+        {/* Live Corner Layout Preview with Desktop / Mobile Switch */}
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-sm font-semibold">
+              <Eye className="size-4 text-primary" />
+              <span>Live Storefront Hero Corner Layout Preview</span>
+            </div>
+            <div className="inline-flex rounded-md border p-0.5 bg-muted/40">
+              <button
+                type="button"
+                onClick={() => setPreviewViewport("desktop")}
+                className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition ${
+                  previewViewport === "desktop"
+                    ? "bg-background text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Monitor className="size-3.5" /> Desktop View
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewViewport("mobile")}
+                className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition ${
+                  previewViewport === "mobile"
+                    ? "bg-background text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Smartphone className="size-3.5" /> Mobile View
+              </button>
+            </div>
           </div>
-          <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg border bg-[#eceae5]">
-            {mediaUrl ? (
+
+          <div
+            className={`relative overflow-hidden rounded-lg border bg-[#eceae5] transition-all ${
+              previewViewport === "mobile"
+                ? "mx-auto aspect-[9/16] max-w-[270px]"
+                : "aspect-[16/9] w-full"
+            }`}
+          >
+            {previewImageSrc ? (
               isVideo ? (
                 <video
                   src={mediaUrl}
+                  poster={mobileMediaUrl || undefined}
                   autoPlay
                   muted
                   loop
@@ -370,8 +472,8 @@ export function HeroHeaderSettingsCard({ form, onChange }) {
                 />
               ) : (
                 <img
-                  src={mediaUrl}
-                  alt="Hero preview"
+                  src={previewImageSrc}
+                  alt={`Hero ${previewViewport} preview`}
                   className="h-full w-full object-cover"
                 />
               )
@@ -383,16 +485,16 @@ export function HeroHeaderSettingsCard({ form, onChange }) {
 
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/25 via-black/5 to-transparent" />
 
-            <div className="absolute inset-x-5 bottom-5 flex items-end justify-between gap-4">
+            <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3">
               <span
-                className="inline-flex items-center rounded-full px-5 py-2 text-xs font-semibold shadow-sm"
+                className="inline-flex items-center rounded-full px-4 py-1.5 text-xs font-semibold shadow-sm whitespace-nowrap shrink-0"
                 style={{ backgroundColor: ctaBgColor, color: ctaTextColor }}
               >
                 {ctaText}
               </span>
               {form.heroCaptionText && (
                 <p
-                  className="max-w-[220px] whitespace-pre-line text-right text-[11px] font-medium leading-snug"
+                  className="max-w-[190px] whitespace-pre-line text-right text-[10px] font-medium leading-snug"
                   style={{ color: captionColor }}
                 >
                   {form.heroCaptionText}
