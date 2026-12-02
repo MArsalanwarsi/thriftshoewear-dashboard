@@ -337,7 +337,7 @@ export function HeroHeaderSettingsCard({ form, onChange }) {
                 id="heroCtaUrl"
                 value={form.heroCtaUrl}
                 onChange={(e) => onChange("heroCtaUrl", e.target.value)}
-                placeholder="/shop-style-1"
+                placeholder="/shop?sort=newest"
                 maxLength={300}
               />
             </div>

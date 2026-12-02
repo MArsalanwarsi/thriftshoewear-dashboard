@@ -177,7 +177,7 @@ const initialFormState = {
   heroMobileMediaUrl: "",
   heroMobileMediaPublicId: "",
   heroCtaText: "Shop Now",
-  heroCtaUrl: "/shop-style-1",
+  heroCtaUrl: "/shop?sort=newest",
   heroCtaBgColor: "#111111",
   heroCtaTextColor: "#ffffff",
   heroCaptionText: "Step Into Effortless\nStyle With Curated Archive Pieces",
@@ -190,7 +190,7 @@ const initialFormState = {
   salePopupTitle: "Archive Sale",
   salePopupSubtitle: "Limited-time 1-of-1 markdowns now live.",
   salePopupCtaText: "Shop Sale",
-  salePopupCtaUrl: "/shop-list",
+  salePopupCtaUrl: "/shop",
 }
 
 function mapSettingsToForm(settings) {
@@ -257,7 +257,7 @@ function mapSettingsToForm(settings) {
     heroMobileMediaUrl: settings.heroHeader?.mobileMediaUrl || "",
     heroMobileMediaPublicId: settings.heroHeader?.mobileMediaPublicId || "",
     heroCtaText: settings.heroHeader?.ctaText || "Shop Now",
-    heroCtaUrl: settings.heroHeader?.ctaUrl || "/shop-style-1",
+    heroCtaUrl: settings.heroHeader?.ctaUrl || "/shop?sort=newest",
     heroCtaBgColor: settings.heroHeader?.ctaBgColor || "#111111",
     heroCtaTextColor: settings.heroHeader?.ctaTextColor || "#ffffff",
     heroCaptionText:
@@ -270,7 +270,7 @@ function mapSettingsToForm(settings) {
     salePopupSubtitle:
       settings.salePopup?.subtitle ?? "Limited-time 1-of-1 markdowns now live.",
     salePopupCtaText: settings.salePopup?.ctaText || "Shop Sale",
-    salePopupCtaUrl: settings.salePopup?.ctaUrl || "/shop-list",
+    salePopupCtaUrl: settings.salePopup?.ctaUrl || "/shop",
   }
 }
 
@@ -353,7 +353,7 @@ function buildPayload(form) {
       mobileMediaUrl: form.heroMobileMediaUrl.trim() || null,
       mobileMediaPublicId: form.heroMobileMediaPublicId.trim() || null,
       ctaText: form.heroCtaText.trim() || "Shop Now",
-      ctaUrl: form.heroCtaUrl.trim() || "/shop-style-1",
+      ctaUrl: form.heroCtaUrl.trim() || "/shop?sort=newest",
       ctaBgColor: form.heroCtaBgColor.trim() || "#111111",
       ctaTextColor: form.heroCtaTextColor.trim() || "#ffffff",
       captionText: form.heroCaptionText.trim(),
@@ -368,7 +368,7 @@ function buildPayload(form) {
       title: form.salePopupTitle.trim(),
       subtitle: form.salePopupSubtitle.trim(),
       ctaText: form.salePopupCtaText.trim() || "Shop Sale",
-      ctaUrl: form.salePopupCtaUrl.trim() || "/shop-list",
+      ctaUrl: form.salePopupCtaUrl.trim() || "/shop",
     },
   }
 }

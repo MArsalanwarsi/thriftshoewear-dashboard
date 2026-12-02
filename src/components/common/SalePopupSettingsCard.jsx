@@ -125,7 +125,7 @@ export function SalePopupSettingsCard({ form, onChange }) {
                   id="salePopupCtaUrl"
                   value={form.salePopupCtaUrl}
                   onChange={(e) => onChange("salePopupCtaUrl", e.target.value)}
-                  placeholder="/shop-list"
+                  placeholder="/shop"
                   maxLength={300}
                 />
               </div>
