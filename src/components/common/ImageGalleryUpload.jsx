@@ -21,7 +21,7 @@ const MediaGalleryDialog = dynamic(
   () => import("./MediaGalleryDialog").then((m) => m.MediaGalleryDialog),
   { ssr: false }
 )
-import { ALLOWED_RASTER_MIME, fetchMediaUsage, uploadMultiple, validateRasterImages } from "@/lib/uploadApi"
+import { ALLOWED_RASTER_MIME, fetchMediaUsage, uploadMultiple, validateRasterImages } from "@/api/uploadApi"
 import { compressImageBeforeUpload } from "@/lib/imageCompression"
 import { MediaDeleteAlertDialog } from "./MediaDeleteAlertDialog"
 import { AdminEmptyState } from "./TableStates"

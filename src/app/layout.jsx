@@ -78,7 +78,9 @@ export default function RootLayout({ children }) {
       <body className="antialiased">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(BRAND_ORGANIZATION_SCHEMA) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(BRAND_ORGANIZATION_SCHEMA).replace(/</g, "\\u003c"),
+          }}
         />
         <Providers>{children}</Providers>
       </body>

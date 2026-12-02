@@ -23,7 +23,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
-import { apiRequest } from "@/lib/api"
+import { userApi } from "@/api/userApi"
 import { formatDate } from "@/lib/format"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
@@ -129,7 +129,7 @@ export default function UsersPage() {
         if (statusFilter !== "__all") params.status = statusFilter
         if (accessFilter !== "__all") params.dashboardAccessStatus = accessFilter
 
-        const res = await apiRequest("/users", { token, params })
+        const res = await userApi.getUsers(params, token)
         const userList = res.data?.users || res.users || []
         const meta = res.meta || res.pagination || {
           total: userList.length,
@@ -165,15 +165,15 @@ export default function UsersPage() {
     if (!approveUser) return
     setActionLoading(true)
     try {
-      await apiRequest(`/users/${approveUser._id}/approve-dashboard-access`, {
-        method: "PATCH",
-        token,
-        body: {
+      await userApi.approveDashboardAccess(
+        approveUser._id,
+        {
           role,
           reviewNotes,
           ...(role === "admin" && assignedModules !== undefined ? { assignedModules } : {}),
         },
-      })
+        token
+      )
       toast.success(`Dashboard access approved for ${approveUser.displayName || approveUser.email}`)
       setApproveUser(null)
       fetchUsers()
@@ -189,11 +189,7 @@ export default function UsersPage() {
     if (!rejectUser) return
     setActionLoading(true)
     try {
-      await apiRequest(`/users/${rejectUser._id}/reject-dashboard-access`, {
-        method: "PATCH",
-        token,
-        body: { reviewNotes },
-      })
+      await userApi.rejectDashboardAccess(rejectUser._id, { reviewNotes }, token)
       toast.success(`Dashboard access rejected for ${rejectUser.displayName || rejectUser.email}`)
       setRejectUser(null)
       fetchUsers()
@@ -209,14 +205,14 @@ export default function UsersPage() {
     if (!roleUser) return
     setActionLoading(true)
     try {
-      await apiRequest(`/users/${roleUser._id}`, {
-        method: "PATCH",
-        token,
-        body: {
+      await userApi.updateUser(
+        roleUser._id,
+        {
           role: newRole,
           assignedModules: newRole === "admin" ? assignedModules : null,
         },
-      })
+        token
+      )
       toast.success(`Role updated to ${newRole} for ${roleUser.displayName || roleUser.email}`)
       setRoleUser(null)
       fetchUsers()
@@ -232,11 +228,7 @@ export default function UsersPage() {
     if (!modulesUser) return
     setActionLoading(true)
     try {
-      await apiRequest(`/users/${modulesUser._id}`, {
-        method: "PATCH",
-        token,
-        body: { assignedModules },
-      })
+      await userApi.updateUser(modulesUser._id, { assignedModules }, token)
       toast.success(
         `Updated module permissions for ${modulesUser.displayName || modulesUser.email}`
       )
@@ -272,11 +264,7 @@ export default function UsersPage() {
       return
     }
     try {
-      await apiRequest(`/users/${user._id}`, {
-        method: "PATCH",
-        token,
-        body: { status: nextStatus },
-      })
+      await userApi.updateUser(user._id, { status: nextStatus }, token)
       toast.success(`Account status set to ${nextStatus} for ${user.displayName || user.email}`)
       fetchUsers()
     } catch (err) {
@@ -297,10 +285,10 @@ export default function UsersPage() {
     }
     try {
       if (isDeleting) {
-        await apiRequest(`/users/${user._id}`, { method: "DELETE", token })
+        await userApi.deleteUser(user._id, {}, token)
         toast.success(`Account deactivated for ${user.displayName || user.email}`)
       } else {
-        await apiRequest(`/users/${user._id}/restore`, { method: "PATCH", token })
+        await userApi.restoreUser(user._id, token)
         toast.success(`Account restored for ${user.displayName || user.email}`)
       }
       fetchUsers()
@@ -314,10 +302,7 @@ export default function UsersPage() {
     if (!permanentDeleteUser) return
     setActionLoading(true)
     try {
-      await apiRequest(`/users/${permanentDeleteUser._id}?permanent=true`, {
-        method: "DELETE",
-        token,
-      })
+      await userApi.deleteUser(permanentDeleteUser._id, { permanent: true }, token)
       toast.success(`Permanently deleted user ${permanentDeleteUser.displayName || permanentDeleteUser.email}`)
       setPermanentDeleteUser(null)
       fetchUsers()

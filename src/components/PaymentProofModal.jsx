@@ -15,7 +15,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 import { useSelector } from "react-redux"
-import { apiRequest } from "../lib/api"
+import { paymentApi } from "@/api/paymentApi"
 import { ImageUpload } from "./common/ImageUpload"
 import { formatCurrency, formatDate } from "../lib/format"
 import { sanitizeSafeUrl } from "../lib/url"
@@ -306,11 +306,7 @@ export function PaymentProofModal({
                         onChange={async (uploadedUrl) => {
                           if (!uploadedUrl) return
                           try {
-                            await apiRequest(`/payments/${payment._id}/proofs`, {
-                              method: "POST",
-                              token,
-                              body: { url: uploadedUrl },
-                            })
+                            await paymentApi.attachProof(payment._id, { url: uploadedUrl }, token)
                             toast.success("Payment receipt uploaded and attached successfully")
                             onProofUpdated?.()
                           } catch (err) {
@@ -338,7 +334,7 @@ export function PaymentProofModal({
                       }`}
                     >
                       <img
-                        src={p.url}
+                        src={sanitizeSafeUrl(p?.url, { allowRelative: true }) || ""}
                         alt={`Thumbnail ${idx + 1}`}
                         className="w-full h-full object-cover"
                       />
@@ -379,11 +375,7 @@ export function PaymentProofModal({
                         onChange={async (uploadedUrl) => {
                           if (!uploadedUrl) return
                           try {
-                            await apiRequest(`/payments/${payment._id}/proofs`, {
-                              method: "POST",
-                              token,
-                              body: { url: uploadedUrl },
-                            })
+                            await paymentApi.attachProof(payment._id, { url: uploadedUrl }, token)
                             toast.success("Additional receipt attached successfully")
                             setAttachingProof(false)
                             onProofUpdated?.()

@@ -19,7 +19,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
-import { apiRequest } from "@/lib/api"
+import { userApi } from "@/api/userApi"
 import { formatDate } from "@/lib/format"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
@@ -93,7 +93,7 @@ export default function AccessRequestsPage() {
           params.dashboardAccessStatus = tab
         }
 
-        const res = await apiRequest("/users", { token, params })
+        const res = await userApi.getUsers(params, token)
         let userList = res.data?.users || res.users || []
 
         // If 'all' tab selected, filter down to users who have an access record
@@ -135,15 +135,15 @@ export default function AccessRequestsPage() {
     if (!approveUser) return
     setActionLoading(true)
     try {
-      await apiRequest(`/users/${approveUser._id}/approve-dashboard-access`, {
-        method: "PATCH",
-        token,
-        body: {
+      await userApi.approveDashboardAccess(
+        approveUser._id,
+        {
           role,
           reviewNotes,
           ...(role === "admin" && assignedModules !== undefined ? { assignedModules } : {}),
         },
-      })
+        token
+      )
       toast.success(`Dashboard access approved for ${approveUser.displayName || approveUser.email}`)
       setApproveUser(null)
       fetchRequests()
@@ -159,11 +159,7 @@ export default function AccessRequestsPage() {
     if (!rejectUser) return
     setActionLoading(true)
     try {
-      await apiRequest(`/users/${rejectUser._id}/reject-dashboard-access`, {
-        method: "PATCH",
-        token,
-        body: { reviewNotes },
-      })
+      await userApi.rejectDashboardAccess(rejectUser._id, { reviewNotes }, token)
       toast.success(`Dashboard access rejected for ${rejectUser.displayName || rejectUser.email}`)
       setRejectUser(null)
       fetchRequests()

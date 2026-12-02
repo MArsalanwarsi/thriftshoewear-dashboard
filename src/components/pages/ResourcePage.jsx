@@ -21,7 +21,7 @@ import {
   fetchResource,
   runRecordAction,
   updateRecord,
-} from "@/store/adminSlice"
+} from "@/redux/slices/adminSlice"
 import { RESOURCE_CONFIG, courierNames, getInitialFormValues } from "@/config/resources"
 import { formatCurrency, formatDate, humanize, shortId } from "@/lib/format"
 import { sanitizeSafeUrl } from "@/lib/url"

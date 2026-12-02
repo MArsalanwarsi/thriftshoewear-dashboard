@@ -16,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { clearAuthError, registerDashboardUser } from "@/store/authSlice"
+import { clearAuthError, registerDashboardUser } from "@/redux/slices/authSlice"
 
 export default function RegisterPage() {
   const dispatch = useDispatch()

@@ -27,7 +27,7 @@ import {
 import {
   useGetSettingsQuery,
   useUpdateSettingsMutation,
-} from "@/store/api/dashboardApi"
+} from "@/redux/hooks"
 import { HeroHeaderSettingsCard } from "@/components/common/HeroHeaderSettingsCard"
 import { SalePopupSettingsCard } from "@/components/common/SalePopupSettingsCard"
 import { ImageUpload } from "@/components/common/ImageUpload"

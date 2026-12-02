@@ -28,7 +28,7 @@ import {
 import {
   useGetDashboardQuery,
   useGetRecentOrdersQuery,
-} from "@/store/api/dashboardApi"
+} from "@/redux/hooks"
 import { formatCurrency, formatDate } from "@/lib/format"
 import StatusBadge from "@/components/StatusBadge"
 import { SafeImage } from "@/components/ui/safe-image"

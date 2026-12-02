@@ -18,7 +18,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
-import { apiRequest } from "@/lib/api"
+import { orderApi } from "@/api/orderApi"
 import { formatCurrency, formatDate, humanize } from "@/lib/format"
 import { PAYMENT_METHODS, PAYMENT_STATUSES } from "@/config/orderConstants"
 import StatusBadge from "@/components/StatusBadge"
@@ -122,7 +122,7 @@ export default function OrdersPage() {
       if (paymentStatusFilter !== "__all") params.paymentStatus = paymentStatusFilter
       if (paymentMethodFilter !== "__all") params.paymentMethod = paymentMethodFilter
 
-      const res = await apiRequest("/orders", { token, params })
+      const res = await orderApi.getOrders(params, token)
 
       const fetchedList =
         res?.data?.orders ||
@@ -173,11 +173,7 @@ export default function OrdersPage() {
   // Handle Quick Advance Status
   const handleAdvanceStatus = async (order, targetStatus) => {
     try {
-      await apiRequest(`/orders/${order._id}/status`, {
-        method: "PATCH",
-        token,
-        body: { status: targetStatus },
-      })
+      await orderApi.updateOrderStatus(order._id, { status: targetStatus }, token)
       toast.success(`Order #${order.orderNumber} updated to ${humanize(targetStatus)}`)
       fetchOrders(true)
     } catch (err) {
@@ -195,16 +191,16 @@ export default function OrdersPage() {
 
     try {
       setDispatchSubmitting(true)
-      await apiRequest(`/orders/${dispatchOrder._id}/status`, {
-        method: "PATCH",
-        token,
-        body: {
+      await orderApi.updateOrderStatus(
+        dispatchOrder._id,
+        {
           status: "shipped",
           courierName: courier,
           trackingNumber: trackingNumber.trim(),
           trackingUrl: trackingUrl.trim() || undefined,
         },
-      })
+        token
+      )
       toast.success(`Order #${dispatchOrder.orderNumber} marked as shipped via ${humanize(courier)}`)
       setDispatchOrder(null)
       fetchOrders(true)
@@ -220,15 +216,15 @@ export default function OrdersPage() {
     if (!cancelOrderTarget) return
     try {
       setCancelSubmitting(true)
-      await apiRequest(`/orders/${cancelOrderTarget._id}/status`, {
-        method: "PATCH",
-        token,
-        body: {
+      await orderApi.updateOrderStatus(
+        cancelOrderTarget._id,
+        {
           status: "cancelled",
           reason,
           notes: notes?.trim() || undefined,
         },
-      })
+        token
+      )
       toast.success(`Order #${cancelOrderTarget.orderNumber} has been cancelled and stock released`)
       setCancelOrderTarget(null)
       fetchOrders(true)

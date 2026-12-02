@@ -43,6 +43,35 @@ test("Architecture Hygiene: Zero react-router-dom, zero import.meta.env, zero Vi
       false,
       `${path.relative(projectRoot, file)} still references navigate instead of router`
     )
+    assert.equal(
+      content.includes("@reduxjs/toolkit/query"),
+      false,
+      `${path.relative(projectRoot, file)} must not import RTK Query`
+    )
+  }
+
+  assert.equal(fs.existsSync(path.join(projectRoot, "src/store")), false, "Legacy src/store directory must not exist")
+  for (const rel of [
+    "src/redux/store.js",
+    "src/redux/hooks.js",
+    "src/redux/slices/authSlice.js",
+    "src/redux/slices/adminSlice.js",
+    "src/redux/slices/themeSlice.js",
+    "src/redux/slices/dashboardDataSlice.js",
+    "src/redux/reducers/authReducer.js",
+    "src/redux/reducers/adminReducer.js",
+    "src/redux/reducers/themeReducer.js",
+    "src/redux/reducers/dashboardDataReducer.js",
+    "src/redux/services/authService.js",
+    "src/redux/services/adminService.js",
+    "src/redux/services/dashboardDataService.js",
+    "src/api/client.js",
+    "src/api/userApi.js",
+    "src/api/productApi.js",
+    "src/api/categoryApi.js",
+    "src/api/orderApi.js",
+  ]) {
+    assert.ok(fs.existsSync(path.join(projectRoot, rel)), `Missing modular redux/api file: ${rel}`)
   }
 
   const themeSrc = fs.readFileSync(path.join(projectRoot, "src/components/theme-provider.jsx"), "utf8")

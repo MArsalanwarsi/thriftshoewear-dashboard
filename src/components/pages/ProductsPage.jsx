@@ -22,7 +22,8 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
-import { apiRequest } from "@/lib/api"
+import { categoryApi } from "@/api/categoryApi"
+import { productApi } from "@/api/productApi"
 import { formatCurrency, humanize } from "@/lib/format"
 import {
   Table,
@@ -125,7 +126,7 @@ export default function ProductsPage() {
     let active = true
     async function loadCategories() {
       try {
-        const res = await apiRequest("/categories", { token, params: { limit: 100 } })
+        const res = await categoryApi.getCategories({ limit: 100 }, token)
         if (active && res.data?.categories) {
           setCategories(res.data.categories)
         }
@@ -155,7 +156,7 @@ export default function ProductsPage() {
       if (statusFilter !== "__all") params.status = statusFilter
       if (productTypeFilter !== "__all") params.productType = productTypeFilter
 
-      const res = await apiRequest("/products", { token, params })
+      const res = await productApi.getProducts(params, token)
       const list = res.data?.products || res.products || []
       const meta = res.meta || res.data?.pagination || { total: list.length, page: 1, pages: 1, limit: 20 }
 
@@ -201,11 +202,7 @@ export default function ProductsPage() {
   const handleToggleFlag = async (product, flagName) => {
     const nextVal = !product[flagName]
     try {
-      await apiRequest(`/products/${product._id}/flags`, {
-        method: "PATCH",
-        token,
-        body: { [flagName]: nextVal },
-      })
+      await productApi.updateFlags(product._id, { [flagName]: nextVal }, token)
       toast.success(`${humanize(flagName)} updated`)
       setProducts((current) =>
         current.map((p) => (p._id === product._id ? { ...p, [flagName]: nextVal } : p))
@@ -230,7 +227,7 @@ export default function ProductsPage() {
     setPermanentDelete(defaultPermanent)
     setImpactLoading(true)
     try {
-      const res = await apiRequest(`/products/${product._id}/deletion-impact`, { token })
+      const res = await productApi.getDeletionImpact(product._id, token)
       setDeleteImpact(res.data || null)
     } catch {
       setDeleteImpact(null)
@@ -244,14 +241,14 @@ export default function ProductsPage() {
     if (!deleteTarget) return
     setActionPending(true)
     try {
-      const res = await apiRequest(`/products/${deleteTarget._id}`, {
-        method: "DELETE",
-        token,
-        params: {
+      const res = await productApi.deleteProduct(
+        deleteTarget._id,
+        {
           deleteUnusedImages: deleteUnusedImages ? "true" : undefined,
           permanent: permanentDelete ? "true" : undefined,
         },
-      })
+        token
+      )
       const deletedImgs = res.data?.deletedImagesCount || 0
       const skippedImgs = res.data?.skippedSharedImagesCount || 0
       const baseMsg = permanentDelete
@@ -274,10 +271,7 @@ export default function ProductsPage() {
   // Restore Soft Deleted Product
   const handleRestoreProduct = async (product) => {
     try {
-      await apiRequest(`/products/${product._id}/restore`, {
-        method: "PATCH",
-        token,
-      })
+      await productApi.restoreProduct(product._id, token)
       toast.success(`Product "${product.name}" restored as draft`)
       fetchProducts(true)
     } catch (err) {

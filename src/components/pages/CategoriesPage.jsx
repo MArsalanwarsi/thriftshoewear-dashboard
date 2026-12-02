@@ -29,7 +29,7 @@ import {
   useGetCategoriesQuery,
   useRestoreCategoryMutation,
   useUpdateCategoryMutation,
-} from "@/store/api/dashboardApi"
+} from "@/redux/hooks"
 import { humanize } from "@/lib/format"
 import { ImageUpload } from "@/components/common/ImageUpload"
 import {

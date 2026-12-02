@@ -2,7 +2,7 @@
 
 import { useEffect } from "react"
 import { useDispatch, useSelector } from "react-redux"
-import { hydrateTheme, selectThemeMode, setTheme, toggleTheme } from "@/store/themeSlice"
+import { hydrateTheme, selectThemeMode, setTheme, toggleTheme } from "@/redux/slices/themeSlice"
 
 export function ThemeProvider({ children }) {
   const dispatch = useDispatch()

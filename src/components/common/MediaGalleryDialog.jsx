@@ -31,7 +31,7 @@ import {
   uploadMultiple,
   uploadSingle,
   validateRasterImages,
-} from "@/lib/uploadApi"
+} from "@/api/uploadApi"
 import { compressImageBeforeUpload } from "@/lib/imageCompression"
 import { SearchInput } from "./AdminFilterBar"
 import { MediaDeleteAlertDialog } from "./MediaDeleteAlertDialog"

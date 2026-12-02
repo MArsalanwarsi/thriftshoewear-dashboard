@@ -18,7 +18,7 @@ import {
   XCircle,
 } from "lucide-react"
 import { toast } from "sonner"
-import { apiRequest } from "@/lib/api"
+import { paymentApi } from "@/api/paymentApi"
 import { formatCurrency, formatDate, shortId } from "@/lib/format"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
@@ -117,7 +117,7 @@ export default function PaymentsPage() {
           params.search = debouncedSearch.trim()
         }
 
-        const res = await apiRequest("/payments", { token, params })
+        const res = await paymentApi.getPayments(params, token)
         const list = res.data?.payments || res.data || []
         const meta = res.meta || {
           total: list.length,
@@ -152,11 +152,7 @@ export default function PaymentsPage() {
   const handleApprove = async (payment, { note }) => {
     setActionPending(true)
     try {
-      await apiRequest(`/payments/${payment._id}/paid`, {
-        method: "PATCH",
-        token,
-        body: { verificationStatus: "verified", note },
-      })
+      await paymentApi.markPaid(payment._id, { verificationStatus: "verified", note }, token)
       toast.success(`Payment ${payment.paymentNumber} marked as paid`)
       setInspectingPayment(null)
       fetchPayments(true)
@@ -171,11 +167,7 @@ export default function PaymentsPage() {
   const handleReject = async (payment, { reason, notes }) => {
     setActionPending(true)
     try {
-      await apiRequest(`/payments/${payment._id}/reject`, {
-        method: "PATCH",
-        token,
-        body: { reason, notes },
-      })
+      await paymentApi.rejectPayment(payment._id, { reason, notes }, token)
       toast.success(`Payment ${payment.paymentNumber} rejected`)
       setInspectingPayment(null)
       fetchPayments(true)
@@ -190,11 +182,7 @@ export default function PaymentsPage() {
   const handleVerifyOnly = async (payment, { note }) => {
     setActionPending(true)
     try {
-      await apiRequest(`/payments/${payment._id}/verify`, {
-        method: "PATCH",
-        token,
-        body: { notes: note },
-      })
+      await paymentApi.verifyPayment(payment._id, { notes: note }, token)
       toast.success(`Payment ${payment.paymentNumber} verified`)
       setInspectingPayment(null)
       fetchPayments(true)

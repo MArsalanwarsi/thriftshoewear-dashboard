@@ -8,7 +8,7 @@ import { LockKeyhole, RefreshCw, SlidersHorizontal } from "lucide-react"
 import {
   useGetFeaturesQuery,
   useUpdateFeaturesMutation,
-} from "@/store/api/dashboardApi"
+} from "@/redux/hooks"
 import { formatDate } from "@/lib/format"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"

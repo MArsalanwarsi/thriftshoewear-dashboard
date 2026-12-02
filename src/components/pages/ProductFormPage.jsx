@@ -13,9 +13,9 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
-import { apiRequest } from "@/lib/api"
+import { categoryApi } from "@/api/categoryApi"
+import { productApi } from "@/api/productApi"
 import { humanize } from "@/lib/format"
-import { encodeSegment } from "@/lib/url"
 import { ImageGalleryUpload } from "@/components/common/ImageGalleryUpload"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -123,7 +123,7 @@ export default function ProductFormPage() {
   React.useEffect(() => {
     async function fetchCategories() {
       try {
-        const res = await apiRequest("/categories", { token, params: { limit: 100 } })
+        const res = await categoryApi.getCategories({ limit: 100 }, token)
         if (res.data?.categories) {
           setCategories(res.data.categories)
           if (!isEditMode && res.data.categories.length > 0) {
@@ -144,7 +144,7 @@ export default function ProductFormPage() {
     async function loadProduct() {
       setLoading(true)
       try {
-        const res = await apiRequest(`/products/${encodeSegment(id)}`, { token })
+        const res = await productApi.getProduct(id, token)
         const product = res.data?.product || res.product
         if (!product) throw new Error("Product record not found")
 
@@ -355,18 +355,10 @@ export default function ProductFormPage() {
 
     try {
       if (isEditMode) {
-        await apiRequest(`/products/${encodeSegment(id)}`, {
-          method: "PATCH",
-          token,
-          body: payload,
-        })
+        await productApi.updateProduct(id, payload, token)
         toast.success("Product updated successfully")
       } else {
-        await apiRequest("/products", {
-          method: "POST",
-          token,
-          body: payload,
-        })
+        await productApi.createProduct(payload, token)
         toast.success("Product created successfully")
       }
       router.push("/products")

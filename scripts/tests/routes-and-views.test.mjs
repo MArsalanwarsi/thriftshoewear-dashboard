@@ -4,9 +4,9 @@ import React from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { Provider } from "react-redux"
 import { configureStore } from "@reduxjs/toolkit"
-import authReducer from "../../src/store/authSlice.js"
-import adminReducer from "../../src/store/adminSlice.js"
-import { dashboardApi } from "../../src/store/api/dashboardApi.js"
+import authReducer from "../../src/redux/slices/authSlice.js"
+import adminReducer from "../../src/redux/slices/adminSlice.js"
+import dashboardDataReducer from "../../src/redux/slices/dashboardDataSlice.js"
 import { AppSidebar } from "../../src/components/app-sidebar.jsx"
 import { SidebarProvider } from "../../src/components/ui/sidebar.jsx"
 import LogsPage from "../../src/components/pages/LogsPage.jsx"
@@ -19,10 +19,8 @@ function createStoreWithRole(role) {
     reducer: {
       auth: authReducer,
       admin: adminReducer,
-      [dashboardApi.reducerPath]: dashboardApi.reducer,
+      dashboardData: dashboardDataReducer,
     },
-    middleware: (getDefaultMiddleware) =>
-      getDefaultMiddleware().concat(dashboardApi.middleware),
     preloadedState: {
       auth: {
         token: role ? "tok" : null,

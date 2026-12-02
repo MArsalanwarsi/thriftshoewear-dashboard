@@ -28,7 +28,7 @@ import {
   fetchStorageStats,
   uploadMultiple,
   uploadSingle,
-} from "@/lib/uploadApi"
+} from "@/api/uploadApi"
 import {
   AlertDialog,
   AlertDialogAction,

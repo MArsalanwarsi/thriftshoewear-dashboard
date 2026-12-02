@@ -8,7 +8,7 @@ import { Spinner } from "@/components/ui/spinner"
 import AuthFrame from "@/components/AuthFrame"
 import { InlineAlertBanner } from "@/components/common/FeedbackBanners"
 import { Button } from "@/components/ui/button"
-import { clearAuthError, verifyEmail } from "@/store/authSlice"
+import { clearAuthError, verifyEmail } from "@/redux/slices/authSlice"
 
 export default function VerifyEmailPage() {
   const { token } = useParams()

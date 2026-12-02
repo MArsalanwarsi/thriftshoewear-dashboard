@@ -1,9 +1,9 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { store } from "../../src/store/store.js"
-import { hydrateAuth, fetchMe, loginUser, logout, clearAuthError } from "../../src/store/authSlice.js"
-import { hydrateTheme, setTheme, toggleTheme } from "../../src/store/themeSlice.js"
-import { clearMutation } from "../../src/store/adminSlice.js"
+import { store } from "../../src/redux/store.js"
+import { hydrateAuth, fetchMe, loginUser, logout, clearAuthError } from "../../src/redux/slices/authSlice.js"
+import { hydrateTheme, setTheme, toggleTheme } from "../../src/redux/slices/themeSlice.js"
+import { clearMutation } from "../../src/redux/slices/adminSlice.js"
 
 test("Redux store initializes deterministically in SSR without crashing on localStorage", () => {
   const state = store.getState()
@@ -12,7 +12,7 @@ test("Redux store initializes deterministically in SSR without crashing on local
   assert.equal(state.auth.user, null)
   assert.equal(state.theme.mode, "light")
   assert.ok(state.admin.resources.products)
-  assert.ok(state.dashboardApi, "Store must register dashboardApi RTK Query slice")
+  assert.ok(state.dashboardData, "Store must register dashboardData async-thunk slice")
 })
 
 test("Redux themeSlice switches directly between light and dark themes cleanly", () => {
@@ -39,28 +39,31 @@ test("authSlice keeps session strictly in memory, purges legacy storage, and enf
 
   // Block customer accounts from dashboard login
   const originalFetch = globalThis.fetch
-  globalThis.fetch = async () => ({
-    ok: true,
-    status: 200,
-    text: async () => JSON.stringify({ data: { csrfToken: "csrf-1", user: { role: "customer" } } }),
-  })
+  globalThis.fetch = async () =>
+    new Response(JSON.stringify({ data: { csrfToken: "csrf-1", user: { role: "customer" } } }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    })
   try {
     await store.dispatch(loginUser({ email: "buyer@thrift.com", password: "Password123!" }))
     assert.match(store.getState().auth.error, /admin and super admin/i)
     assert.equal(store.getState().auth.token, null)
 
     // Allow superAdmin via HttpOnly cookie session mode (no token persisted to storage)
-    globalThis.fetch = async () => ({
-      ok: true,
-      status: 200,
-      text: async () => JSON.stringify({
-        data: {
-          csrfToken: "csrf-admin",
-          sessionMode: "httponly-cookie",
-          user: { role: "superAdmin", email: "root@thrift.com" },
+    globalThis.fetch = async () =>
+      new Response(
+        JSON.stringify({
+          data: {
+            csrfToken: "csrf-admin",
+            sessionMode: "httponly-cookie",
+            user: { role: "superAdmin", email: "root@thrift.com" },
+          },
+        }),
+        {
+          status: 200,
+          headers: { "content-type": "application/json" },
         },
-      }),
-    })
+      )
     await store.dispatch(fetchMe())
     assert.equal(store.getState().auth.hydrated, true)
     assert.equal(store.getState().auth.token, "cookie-session")

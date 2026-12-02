@@ -22,7 +22,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
-import { apiRequest } from "@/lib/api"
+import { couponApi } from "@/api/couponApi"
 import { formatCurrency, formatDate } from "@/lib/format"
 import {
   Table,
@@ -180,7 +180,7 @@ export default function CouponsPage() {
       if (statusFilter !== "__all") params.status = statusFilter
       if (typeFilter !== "__all") params.discountType = typeFilter
 
-      const res = await apiRequest("/coupons", { token, params })
+      const res = await couponApi.getCoupons(params, token)
       const list = res.data?.coupons || []
       const meta = res.meta || { total: list.length, page: 1, pages: 1, limit: 20 }
 
@@ -216,11 +216,7 @@ export default function CouponsPage() {
   const handleToggleStatus = async (coupon) => {
     const nextStatus = coupon.status === "active" ? "inactive" : "active"
     try {
-      await apiRequest(`/coupons/${coupon._id}`, {
-        method: "PATCH",
-        token,
-        body: { status: nextStatus },
-      })
+      await couponApi.updateCoupon(coupon._id, { status: nextStatus }, token)
       toast.success(`Coupon "${coupon.code}" set to ${nextStatus}`)
       setCoupons((prev) =>
         prev.map((c) => (c._id === coupon._id ? { ...c, status: nextStatus } : c))
@@ -342,18 +338,10 @@ export default function CouponsPage() {
       }
 
       if (editingCoupon) {
-        await apiRequest(`/coupons/${editingCoupon._id}`, {
-          method: "PATCH",
-          token,
-          body: payload,
-        })
+        await couponApi.updateCoupon(editingCoupon._id, payload, token)
         toast.success(`Coupon "${payload.code}" updated successfully`)
       } else {
-        await apiRequest("/coupons", {
-          method: "POST",
-          token,
-          body: payload,
-        })
+        await couponApi.createCoupon(payload, token)
         toast.success(`Coupon "${payload.code}" created successfully`)
       }
 
@@ -371,10 +359,7 @@ export default function CouponsPage() {
     if (!deleteTarget) return
     setActionPending(true)
     try {
-      await apiRequest(`/coupons/${deleteTarget._id}`, {
-        method: "DELETE",
-        token,
-      })
+      await couponApi.deleteCoupon(deleteTarget._id, token)
       toast.success(`Coupon "${deleteTarget.code}" archived successfully`)
       setDeleteTarget(null)
       fetchCoupons(true)
@@ -388,10 +373,7 @@ export default function CouponsPage() {
   // Restore Coupon
   const handleRestoreCoupon = async (coupon) => {
     try {
-      await apiRequest(`/coupons/${coupon._id}/restore`, {
-        method: "PATCH",
-        token,
-      })
+      await couponApi.restoreCoupon(coupon._id, token)
       toast.success(`Coupon "${coupon.code}" restored to draft status`)
       fetchCoupons(true)
     } catch (err) {
@@ -404,10 +386,7 @@ export default function CouponsPage() {
     setUsagesCoupon(coupon)
     setUsagesLoading(true)
     try {
-      const res = await apiRequest("/coupons/usages", {
-        token,
-        params: { coupon: coupon._id, limit: 50 },
-      })
+      const res = await couponApi.getCouponUsages({ coupon: coupon._id, limit: 50 }, token)
       setUsagesList(res.data?.usages || [])
     } catch (err) {
       toast.error(err.message || "Failed to load coupon redemption history")

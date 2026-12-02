@@ -1,3 +1,5 @@
+import { logApi } from "@/api/logApi"
+
 const reportedKeys = new Map()
 const DEDUPE_MS = 10_000
 
@@ -21,27 +23,25 @@ export function reportClientTelemetry({
   if (now - (reportedKeys.get(dedupeKey) || 0) < DEDUPE_MS) return
   reportedKeys.set(dedupeKey, now)
 
-  const endpoint = `${window.location.origin}/api/v1/logs/client`
-  fetch(endpoint, {
-    method: "POST",
-    credentials: "include",
-    keepalive: true,
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({
-      source,
-      category,
-      level,
-      action,
-      path: window.location.pathname,
-      statusCode,
-      message: cleanMsg,
-      errorName,
-      stack: stack ? String(stack).slice(0, 2000) : null,
-      metadata,
-    }),
-  }).catch(() => {
-    // Telemetry must never break UI flows
-  })
+  logApi
+    .reportClientLog(
+      {
+        source,
+        category,
+        level,
+        action,
+        path: window.location.pathname,
+        statusCode,
+        message: cleanMsg,
+        errorName,
+        stack: stack ? String(stack).slice(0, 2000) : null,
+        metadata,
+      },
+      { fetchOptions: { keepalive: true }, timeout: 5000 }
+    )
+    .catch(() => {
+      // Telemetry must never break UI flows
+    })
 }
 
 export function installGlobalTelemetry(source = "dashboard") {

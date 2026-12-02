@@ -20,7 +20,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
-import { apiRequest } from "@/lib/api"
+import { orderApi } from "@/api/orderApi"
 import { formatCurrency, formatDate, humanize } from "@/lib/format"
 import { sanitizeSafeUrl } from "@/lib/url"
 import StatusBadge from "@/components/StatusBadge"
@@ -67,7 +67,7 @@ export default function OrderDetailPage() {
     try {
       setLoading(true)
       setError(null)
-      const res = await apiRequest(`/orders/${id}`, { token })
+      const res = await orderApi.getOrder(id, token)
       const data = res?.data?.order || res?.data || res?.order
       if (!data) throw new Error("Order not found")
       setOrder(data)
@@ -93,11 +93,7 @@ export default function OrderDetailPage() {
   const handleTransition = async (nextStatus) => {
     try {
       setMutating(true)
-      const res = await apiRequest(`/orders/${id}/status`, {
-        method: "PATCH",
-        token,
-        body: { status: nextStatus },
-      })
+      const res = await orderApi.updateOrderStatus(id, { status: nextStatus }, token)
       const updated = res?.data?.order || res?.order
       if (updated) setOrder(updated)
       else fetchOrder()
@@ -118,16 +114,16 @@ export default function OrderDetailPage() {
 
     try {
       setMutating(true)
-      const res = await apiRequest(`/orders/${id}/status`, {
-        method: "PATCH",
-        token,
-        body: {
+      const res = await orderApi.updateOrderStatus(
+        id,
+        {
           status: "shipped",
           courierName: courier,
           trackingNumber: trackingNumber.trim(),
           trackingUrl: trackingUrl.trim() || undefined,
         },
-      })
+        token
+      )
       const updated = res?.data?.order || res?.order
       if (updated) setOrder(updated)
       else fetchOrder()
@@ -144,15 +140,15 @@ export default function OrderDetailPage() {
   const handleCancelSubmit = async ({ reason, notes }) => {
     try {
       setMutating(true)
-      const res = await apiRequest(`/orders/${id}/status`, {
-        method: "PATCH",
-        token,
-        body: {
+      const res = await orderApi.updateOrderStatus(
+        id,
+        {
           status: "cancelled",
           reason,
           notes: notes?.trim() || undefined,
         },
-      })
+        token
+      )
       const updated = res?.data?.order || res?.order
       if (updated) setOrder(updated)
       else fetchOrder()

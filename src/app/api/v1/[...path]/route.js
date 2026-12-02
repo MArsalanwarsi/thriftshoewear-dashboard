@@ -167,6 +167,12 @@ function rewriteSetCookieForFirstParty(rawCookie, isHttps) {
 async function handleProxy(req, context) {
   const params = await context.params
   const segments = Array.isArray(params?.path) ? params.path : []
+  if (segments.some((s) => s === "." || s === ".." || /[\\/\0]/.test(String(s || "")))) {
+    return new Response(JSON.stringify({ success: false, message: "Invalid API path segment" }), {
+      status: 400,
+      headers: { "content-type": "application/json" },
+    })
+  }
   const encodedPath = segments.map((s) => encodeURIComponent(s)).join("/")
 
   const incomingUrl = new URL(req.url)

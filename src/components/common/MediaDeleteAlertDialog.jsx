@@ -14,7 +14,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Spinner } from "@/components/ui/spinner"
-import { deleteMedia, fetchMediaUsage } from "@/lib/uploadApi"
+import { deleteMedia, fetchMediaUsage } from "@/api/uploadApi"
 import { MediaUsageNotice } from "./MediaUsageNotice"
 
 function MediaDeleteDialogBody({

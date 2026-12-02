@@ -17,7 +17,7 @@ import {
   useDeleteFeedbackMutation,
   useGetFeedbacksQuery,
   useUpdateFeedbackMutation,
-} from "@/store/api/dashboardApi"
+} from "@/redux/hooks"
 import { formatDate } from "@/lib/format"
 import { AdminPageHeader } from "@/components/common/AdminPageHeader"
 import { AdminEmptyState, TableSkeleton } from "@/components/common/TableStates"

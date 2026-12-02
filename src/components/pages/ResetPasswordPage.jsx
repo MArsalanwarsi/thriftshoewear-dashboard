@@ -10,7 +10,7 @@ import { InlineAlertBanner } from "@/components/common/FeedbackBanners"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { clearAuthError, resetPassword } from "@/store/authSlice"
+import { clearAuthError, resetPassword } from "@/redux/slices/authSlice"
 
 export default function ResetPasswordPage() {
   const { token } = useParams()

@@ -8,6 +8,9 @@ const SENSITIVE_API_SEGMENTS = [
   "/orders",
   "/payments",
   "/upload",
+  "/site/dashboard",
+  "/feedback",
+  "/coupons",
 ];
 
 const isSensitiveApiPath = (pathname = "") =>
@@ -26,12 +29,15 @@ const serwist = new Serwist({
         (request.method !== "GET" || isSensitiveApiPath(url.pathname)),
       handler: new NetworkOnly(),
     },
-    // Non-sensitive Product, Category & Feature Catalog GET requests -> NetworkFirst with offline cache fallback
+    // Non-sensitive Product, Category, Settings & Feature Catalog GET requests -> NetworkFirst with offline cache fallback
     {
       matcher: ({ url, request }) =>
         request.method === "GET" &&
         !isSensitiveApiPath(url.pathname) &&
-        (url.pathname.startsWith("/api/") || url.hostname.includes("thriftshoewear-backend")),
+        (url.pathname.includes("/products") ||
+          url.pathname.includes("/categories") ||
+          url.pathname.includes("/site/features") ||
+          url.pathname.includes("/site/settings")),
       handler: new NetworkFirst({
         cacheName: "tsw-admin-catalog-cache-v2",
         networkTimeoutSeconds: 5,
@@ -42,6 +48,12 @@ const serwist = new Serwist({
           }),
         ],
       }),
+    },
+    // All remaining API routes must bypass CacheStorage
+    {
+      matcher: ({ url }) =>
+        url.pathname.startsWith("/api/") || url.hostname.includes("thriftshoewear-backend"),
+      handler: new NetworkOnly(),
     },
     // Product, User Avatar & Media Images -> CacheFirst (up to 150 entries, 7 days)
     {

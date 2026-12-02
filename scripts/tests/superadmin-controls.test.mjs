@@ -29,9 +29,9 @@ test("Super Admin Feature Controls contract: covers all 9 capabilities and requi
   assert.match(src, /useUpdateFeaturesMutation/)
   assert.match(src, /password,/)
 
-  const apiSrc = fs.readFileSync(path.join(projectRoot, "src/store/api/dashboardApi.js"), "utf8")
-  assert.match(apiSrc, /url:\s*"\/site\/features"/)
-  assert.match(apiSrc, /method:\s*"PATCH"/)
+  const apiSrc = fs.readFileSync(path.join(projectRoot, "src/api/siteApi.js"), "utf8")
+  assert.match(apiSrc, /createApiClient\("\/site"\)/)
+  assert.match(apiSrc, /siteClient\.patch\("\/features"/)
 
   const saleCard = fs.readFileSync(path.join(projectRoot, "src/components/common/SalePopupSettingsCard.jsx"), "utf8")
   assert.match(saleCard, /salePopupEnabled/)
@@ -44,7 +44,7 @@ test("Super Admin Feature Controls contract: covers all 9 capabilities and requi
 
 test("Super Admin LogsPage contract: queries /logs with source/category/level/status filters and supports password-locked delete/clear + resolve", () => {
   const src = fs.readFileSync(path.join(projectRoot, "src/components/pages/LogsPage.jsx"), "utf8")
-  assert.match(src, /apiRequest\("\/logs"/)
+  assert.match(src, /logApi\.getLogs\(/)
   assert.match(src, /All Sources/)
   assert.match(src, /Backend API/)
   assert.match(src, /Admin Dashboard/)
@@ -90,7 +90,7 @@ test("Dashboard UI contracts: bespoke favicon, Redux light/dark button, sale tog
   const assetsRoute = fs.readFileSync(path.join(projectRoot, "src/app/(dashboard)/assets/page.jsx"), "utf8")
   const siteAssetsPage = fs.readFileSync(path.join(projectRoot, "src/components/pages/SiteAssetsPage.jsx"), "utf8")
   const mediaGallery = fs.readFileSync(path.join(projectRoot, "src/components/common/MediaGalleryDialog.jsx"), "utf8")
-  const uploadApi = fs.readFileSync(path.join(projectRoot, "src/lib/uploadApi.js"), "utf8")
+  const uploadApi = fs.readFileSync(path.join(projectRoot, "src/api/uploadApi.js"), "utf8")
   assert.match(assetsRoute, /SiteAssetsPage/)
   assert.match(siteAssetsPage, /R2 Media Library/)
   assert.match(siteAssetsPage, /Storefront Placements/)
@@ -100,7 +100,8 @@ test("Dashboard UI contracts: bespoke favicon, Redux light/dark button, sale tog
   assert.match(mediaGallery, /fetchMediaUsage/)
   assert.match(imgUp, /fetchMediaUsage/)
   assert.match(galleryUp, /fetchMediaUsage/)
-  assert.match(uploadApi, /\/upload\/usage/)
+  assert.match(uploadApi, /createApiClient\("\/upload"\)/)
+  assert.match(uploadApi, /"\/usage"/)
 })
 
 test("Super Admin module assignment & product deletion impact confirmation contracts", () => {
@@ -118,9 +119,11 @@ test("Super Admin module assignment & product deletion impact confirmation contr
 
   const usersSrc = fs.readFileSync(path.join(projectRoot, "src/components/pages/UsersPage.jsx"), "utf8")
   const productsSrc = fs.readFileSync(path.join(projectRoot, "src/components/pages/ProductsPage.jsx"), "utf8")
+  const productApiSrc = fs.readFileSync(path.join(projectRoot, "src/api/productApi.js"), "utf8")
   assert.match(usersSrc, /AssignModulesModal/)
   assert.match(usersSrc, /Assign Modules/)
-  assert.match(productsSrc, /deletion-impact/)
+  assert.match(productsSrc, /getDeletionImpact/)
+  assert.match(productApiSrc, /deletion-impact/)
   assert.match(productsSrc, /deleteUnusedImages/)
   assert.match(productsSrc, /Confirm Archive/)
   assert.match(productsSrc, /Confirm Permanent Delete/)

@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { apiRequest, API_BASE_URL, sanitizeApiBaseUrl, getClientApiBaseUrl, setInMemoryCsrfToken } from "../../src/lib/api.js"
+import { apiRequest, API_BASE_URL, sanitizeApiBaseUrl, getClientApiBaseUrl, setInMemoryCsrfToken } from "../../src/api/client.js"
 import { GET as proxyGet, POST as proxyPost } from "../../src/app/api/v1/[...path]/route.js"
 
 test("api.js uses Next.js NEXT_PUBLIC_API_BASE_URL or canonical primary domain with Vercel fallback", () => {
@@ -14,21 +14,24 @@ test("api.js uses Next.js NEXT_PUBLIC_API_BASE_URL or canonical primary domain w
 test("apiRequest serializes query params, sends credentials + CSRF header, and purges legacy keys on 401", async () => {
   const originalFetch = globalThis.fetch
   let capturedUrl = ""
-  let capturedInit = null
+  let capturedCsrf = ""
+  let capturedCreds = ""
 
   globalThis.localStorage.setItem("dashboardToken", "expired-tok")
   globalThis.localStorage.setItem("dashboardUser", '{"role":"admin"}')
   setInMemoryCsrfToken("csrf-test-token")
 
-  globalThis.fetch = async (url, init) => {
-    capturedUrl = String(url)
-    capturedInit = init
-    return {
-      ok: false,
+  globalThis.fetch = async (input, init) => {
+    const req = typeof Request !== "undefined" && input instanceof Request ? input : null
+    capturedUrl = req ? req.url : String(input)
+    const hdrs = req ? req.headers : new Headers(init?.headers || {})
+    capturedCsrf = hdrs.get("x-csrf-token") || ""
+    capturedCreds = req ? req.credentials : init?.credentials || ""
+    return new Response(JSON.stringify({ message: "Session expired" }), {
       status: 401,
       statusText: "Unauthorized",
-      text: async () => JSON.stringify({ message: "Session expired" }),
-    }
+      headers: { "content-type": "application/json" },
+    })
   }
 
   try {
@@ -43,8 +46,8 @@ test("apiRequest serializes query params, sends credentials + CSRF header, and p
     )
     assert.ok(capturedUrl.includes("/logs?category=error"))
     assert.equal(capturedUrl.includes("empty="), false)
-    assert.equal(capturedInit.credentials, "include")
-    assert.equal(capturedInit.headers["X-CSRF-Token"], "csrf-test-token")
+    assert.equal(capturedCreds, "include")
+    assert.equal(capturedCsrf, "csrf-test-token")
     assert.equal(globalThis.localStorage.getItem("dashboardToken"), null)
     assert.equal(globalThis.localStorage.getItem("dashboardUser"), null)
   } finally {
@@ -152,6 +155,12 @@ test("Same-origin BFF proxy forwards cookies, rewrites Set-Cookie, and fails ove
       const sRes = await proxyGet(sReq, { params: Promise.resolve({ path: ["site", "settings"] }) })
       assert.equal(sRes.status, 200)
       assert.equal(sanitizedTarget, "https://backend.thriftshoewear.com/api/v1/site/settings")
+
+      const traversalRes = await proxyGet(
+        new Request("https://dashboard.thriftshoewear.com/api/v1/..", { method: "GET" }),
+        { params: Promise.resolve({ path: ["..", "health"] }) },
+      )
+      assert.equal(traversalRes.status, 400)
     } finally {
       if (prevEnv === undefined) delete process.env.BACKEND_API_URL
       else process.env.BACKEND_API_URL = prevEnv

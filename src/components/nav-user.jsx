@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/sidebar"
 import { RoleBadge } from "@/components/UserBadges"
 import { userDisplayName, userInitials } from "@/lib/format"
-import { logout, logoutRemote } from "@/store/authSlice"
+import { logout, logoutRemote } from "@/redux/slices/authSlice"
 
 export function NavUser({ user: propUser }) {
   const { isMobile } = useSidebar()

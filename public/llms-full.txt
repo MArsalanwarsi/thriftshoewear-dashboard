@@ -4,8 +4,8 @@
 
 ## Architecture Overview
 - Framework: Next.js App Router (`next build --webpack`) with split vendor chunks (`framework`, `redux-vendor`, `radix-ui-vendor`, `recharts-vendor`, `icons-vendor`) under 500 KiB.
-- Authentication & RBAC: Token-verified sessions distinguishing standard `admin` operations from `superAdmin` security governance.
-- Offline-First Resiliency: `@serwist/next` Service Worker (`sw.js`) caches App Router navigations, API read responses (`NetworkFirst`), and product media (`CacheFirst` up to 150 images / 7 days) while gating mutations until network connectivity returns.
+- Authentication & RBAC: First-party HttpOnly `tsw_auth` cookie + `X-CSRF-Token` verification over `/api/v1` BFF proxy, distinguishing `admin` operations from `superAdmin` security governance.
+- Offline-First Resiliency: `@serwist/next` Service Worker (`sw.js`) caches App Router shells, catalog/settings reads (`NetworkFirst`), and product media (`CacheFirst` up to 150 images / 7 days) while enforcing `NetworkOnly` for auth, audit logs, users, orders, payments, uploads, KPIs, feedback, and coupons.
 - Super Admin Governance: Immutable action/error/security audit logs (`/logs`) and password-locked live capability toggles (`/features`) controlling shopping cart, wishlist, checkout, sales, coupons, reviews, order tracking, registration, and search.
 
 ## Links

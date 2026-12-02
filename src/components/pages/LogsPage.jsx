@@ -14,7 +14,7 @@ import {
   Trash2,
 } from "lucide-react"
 
-import { apiRequest } from "@/lib/api"
+import { logApi } from "@/api/logApi"
 import { formatDate } from "@/lib/format"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -133,9 +133,8 @@ export default function LogsPage() {
     }
     setLoading(true)
     try {
-      const res = await apiRequest("/logs", {
-        token,
-        params: {
+      const res = await logApi.getLogs(
+        {
           page,
           limit: 25,
           source: source === "all" ? undefined : source,
@@ -144,7 +143,8 @@ export default function LogsPage() {
           level: level === "all" ? undefined : level,
           search: search.trim() || undefined,
         },
-      })
+        token
+      )
       setLogs(res.data?.logs || [])
       setSummary(
         res.data?.summary || {
@@ -174,11 +174,7 @@ export default function LogsPage() {
   const handleToggleResolve = async (entry) => {
     const nextStatus = entry.status === "resolved" ? "open" : "resolved"
     try {
-      const res = await apiRequest(`/logs/${entry._id}/resolve`, {
-        method: "PATCH",
-        token,
-        body: { status: nextStatus },
-      })
+      const res = await logApi.resolveLog(entry._id, { status: nextStatus }, token)
       const updated = res.data?.log || { ...entry, status: nextStatus }
       setLogs((prev) => prev.map((item) => (item._id === entry._id ? updated : item)))
       if (selectedLog?._id === entry._id) setSelectedLog(updated)
@@ -200,20 +196,12 @@ export default function LogsPage() {
     setSubmittingAction(true)
     try {
       if (passwordModal.mode === "delete" && passwordModal.targetLog) {
-        await apiRequest(`/logs/${passwordModal.targetLog._id}`, {
-          method: "DELETE",
-          token,
-          body: { password },
-        })
+        await logApi.deleteLog(passwordModal.targetLog._id, { password }, token)
         toast.success("Audit log entry deleted")
         if (selectedLog?._id === passwordModal.targetLog._id) setSelectedLog(null)
       } else if (passwordModal.mode === "clear") {
         const scope = source !== "all" ? { source } : undefined
-        await apiRequest("/logs", {
-          method: "DELETE",
-          token,
-          body: { password, ...scope },
-        })
+        await logApi.clearLogs({ password, ...scope }, token)
         toast.success(source !== "all" ? `Cleared ${source} logs` : "Cleared all audit logs")
         setSelectedLog(null)
       }
