@@ -30,6 +30,8 @@ import {
 } from "@/redux/hooks"
 import { HeroHeaderSettingsCard } from "@/components/common/HeroHeaderSettingsCard"
 import { SalePopupSettingsCard } from "@/components/common/SalePopupSettingsCard"
+import { FeaturedBrandsSettingsCard } from "@/components/common/FeaturedBrandsSettingsCard"
+import { EditorialBannerSettingsCard } from "@/components/common/EditorialBannerSettingsCard"
 import { ImageUpload } from "@/components/common/ImageUpload"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -191,6 +193,15 @@ const initialFormState = {
   salePopupSubtitle: "Limited-time 1-of-1 markdowns now live.",
   salePopupCtaText: "Shop Sale",
   salePopupCtaUrl: "/shop",
+
+  // Storefront Brands Marquee & Dark Editorial Value Banner
+  featuredBrands: [],
+  editorialBannerEnabled: true,
+  editorialBannerHeadline: "Curated 1-of-1 footwear & vintage, authenticated by hand.",
+  editorialBannerCtaText: "Shop now",
+  editorialBannerCtaUrl: "/shop",
+  editorialBannerImageUrl: "/pixio/campaign-hero-drop04.jpg",
+  editorialBannerImagePublicId: "",
 }
 
 function mapSettingsToForm(settings) {
@@ -271,6 +282,28 @@ function mapSettingsToForm(settings) {
       settings.salePopup?.subtitle ?? "Limited-time 1-of-1 markdowns now live.",
     salePopupCtaText: settings.salePopup?.ctaText || "Shop Sale",
     salePopupCtaUrl: settings.salePopup?.ctaUrl || "/shop",
+    featuredBrands: Array.isArray(settings.featuredBrands)
+      ? [...settings.featuredBrands]
+          .sort((a, b) => (a?.sortOrder ?? 0) - (b?.sortOrder ?? 0))
+          .map((brand, idx) => ({
+            _id: brand._id || `brand_${idx}`,
+            name: brand.name || "",
+            logoUrl: brand.logoUrl || "",
+            logoPublicId: brand.logoPublicId || "",
+            href: brand.href || "",
+            isActive: brand.isActive !== false,
+            sortOrder: brand.sortOrder ?? idx,
+          }))
+      : [],
+    editorialBannerEnabled: settings.editorialBanner?.isEnabled !== false,
+    editorialBannerHeadline:
+      settings.editorialBanner?.headline ??
+      "Curated 1-of-1 footwear & vintage, authenticated by hand.",
+    editorialBannerCtaText: settings.editorialBanner?.ctaText || "Shop now",
+    editorialBannerCtaUrl: settings.editorialBanner?.ctaUrl || "/shop",
+    editorialBannerImageUrl:
+      settings.editorialBanner?.image?.url ?? "/pixio/campaign-hero-drop04.jpg",
+    editorialBannerImagePublicId: settings.editorialBanner?.image?.publicId || "",
   }
 }
 
@@ -369,6 +402,28 @@ function buildPayload(form) {
       subtitle: form.salePopupSubtitle.trim(),
       ctaText: form.salePopupCtaText.trim() || "Shop Sale",
       ctaUrl: form.salePopupCtaUrl.trim() || "/shop",
+    },
+    featuredBrands: (Array.isArray(form.featuredBrands) ? form.featuredBrands : [])
+      .filter((brand) => String(brand?.name || "").trim().length > 0)
+      .map((brand, idx) => ({
+        name: String(brand.name || "").trim(),
+        logoUrl: String(brand.logoUrl || "").trim() || null,
+        logoPublicId: String(brand.logoPublicId || "").trim() || null,
+        href: String(brand.href || "").trim() || null,
+        isActive: brand.isActive !== false,
+        sortOrder: idx,
+      })),
+    editorialBanner: {
+      isEnabled: form.editorialBannerEnabled !== false,
+      headline:
+        String(form.editorialBannerHeadline || "").trim() ||
+        "Curated 1-of-1 footwear & vintage, authenticated by hand.",
+      ctaText: String(form.editorialBannerCtaText || "").trim() || "Shop now",
+      ctaUrl: String(form.editorialBannerCtaUrl || "").trim() || "/shop",
+      image: {
+        url: String(form.editorialBannerImageUrl || "").trim() || null,
+        publicId: String(form.editorialBannerImagePublicId || "").trim() || null,
+      },
     },
   }
 }
@@ -548,7 +603,7 @@ export default function SettingsPage() {
           </TabsTrigger>
           <TabsTrigger value="hero" className="gap-2">
             <LayoutTemplate className="size-4" />
-            <span>Hero Header</span>
+            <span>Home & Hero</span>
           </TabsTrigger>
           <TabsTrigger value="store" className="gap-2">
             <Store className="size-4" />
@@ -1300,6 +1355,11 @@ export default function SettingsPage() {
         {/* ============================================================== */}
         <TabsContent value="hero" className="space-y-6">
           <HeroHeaderSettingsCard form={form} onChange={handleInputChange} />
+          <FeaturedBrandsSettingsCard
+            brands={form.featuredBrands}
+            onChange={(nextBrands) => handleInputChange("featuredBrands", nextBrands)}
+          />
+          <EditorialBannerSettingsCard form={form} onChange={handleInputChange} />
           <SalePopupSettingsCard form={form} onChange={handleInputChange} />
         </TabsContent>
       </Tabs>
