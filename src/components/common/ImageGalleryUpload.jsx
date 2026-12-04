@@ -31,7 +31,7 @@ export function ImageGalleryUpload({
   images = [],
   onChange,
   folder = "products",
-  maxFiles = 12,
+  maxFiles = 3,
   disabled = false,
 }) {
   const [uploading, setUploading] = React.useState(false)
@@ -154,8 +154,14 @@ export function ImageGalleryUpload({
     const selectedArray = Array.isArray(selected) ? selected : [selected]
     if (selectedArray.length === 0) return
 
+    const remainingSlots = maxFiles - imageList.length
+    if (remainingSlots <= 0) {
+      return toast.error(`Maximum capacity reached (${maxFiles} images)`)
+    }
+
     const newItems = []
     selectedArray.forEach((item) => {
+      if (newItems.length >= remainingSlots) return
       const url = item.url || item
       if (!url) return
       // Prevent duplicates
@@ -170,6 +176,10 @@ export function ImageGalleryUpload({
         format: item.format,
       })
     })
+
+    if (selectedArray.length > remainingSlots) {
+      toast.warning(`Maximum ${maxFiles} images allowed. Added first ${newItems.length}.`)
+    }
 
     if (newItems.length > 0) {
       const updated = normalizeImages([...imageList, ...newItems])

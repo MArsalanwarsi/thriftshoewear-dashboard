@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import {
   AlertTriangle,
   Building2,
+  Copy,
   CreditCard,
   ExternalLink,
   Eye,
@@ -28,6 +29,7 @@ import {
   useGetSettingsQuery,
   useUpdateSettingsMutation,
 } from "@/redux/hooks"
+import { siteApi } from "@/api/siteApi"
 import { HeroHeaderSettingsCard } from "@/components/common/HeroHeaderSettingsCard"
 import { SalePopupSettingsCard } from "@/components/common/SalePopupSettingsCard"
 import { FeaturedBrandsSettingsCard } from "@/components/common/FeaturedBrandsSettingsCard"
@@ -452,7 +454,32 @@ export default function SettingsPage() {
     [originalForm]
   )
   const [isSaving, setIsSaving] = React.useState(false)
+  const [previewBusy, setPreviewBusy] = React.useState(false)
   const [activeTab, setActiveTab] = React.useState("general")
+
+  const storefrontUrl = (
+    process.env.NEXT_PUBLIC_STOREFRONT_URL || "https://www.thriftshoewear.com"
+  ).replace(/\/+$/, "")
+
+  const handleDeveloperPreview = async (copyOnly = false) => {
+    setPreviewBusy(true)
+    try {
+      const res = await siteApi.mintPreviewToken(token)
+      const previewToken = res?.data?.token || res?.token
+      if (!previewToken) throw new Error("Unable to generate preview token")
+      const previewHref = `${storefrontUrl}/api/preview?token=${encodeURIComponent(previewToken)}`
+      if (copyOnly && typeof navigator !== "undefined" && navigator.clipboard) {
+        await navigator.clipboard.writeText(previewHref)
+        toast.success("Developer preview link copied (valid for 12 hours)")
+      } else if (typeof window !== "undefined") {
+        window.open(previewHref, "_blank", "noopener,noreferrer")
+      }
+    } catch (err) {
+      toast.error(err?.message || "Failed to generate developer preview link")
+    } finally {
+      setPreviewBusy(false)
+    }
+  }
 
   const hasUnsavedChanges = React.useMemo(() => {
     return draftForm !== null && JSON.stringify(draftForm) !== JSON.stringify(originalForm)
@@ -1204,6 +1231,41 @@ export default function SettingsPage() {
                   placeholder="We are currently upgrading our thrift inventory servers. We will be back online shortly!"
                   disabled={!form.maintenanceEnabled}
                 />
+              </div>
+
+              <Separator />
+
+              <div className="flex flex-col gap-3 rounded-lg border border-border bg-background/80 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold">Developer Preview Access</p>
+                  <p className="text-xs text-muted-foreground">
+                    Unlock the live storefront on this browser with a signed 12-hour HttpOnly bypass cookie while Maintenance Mode stays active for the public.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={previewBusy}
+                    onClick={() => handleDeveloperPreview(true)}
+                  >
+                    <Copy className="mr-1.5 size-3.5" /> Copy Preview Link
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={previewBusy}
+                    onClick={() => handleDeveloperPreview(false)}
+                  >
+                    {previewBusy ? (
+                      <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                    ) : (
+                      <ExternalLink className="mr-1.5 size-3.5" />
+                    )}
+                    Open Live Preview
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>

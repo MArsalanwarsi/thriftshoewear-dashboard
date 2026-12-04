@@ -9,6 +9,7 @@ export const siteApi = {
   getFeatures: (token) => dedupedGet(siteClient, "/features", { token }),
   updateFeatures: ({ password, key, active, features }, token) =>
     siteClient.patch("/features", { password, key, active, features }, { token }),
+  mintPreviewToken: (token) => siteClient.post("/preview-token", {}, { token }),
 }
 
 export default siteApi

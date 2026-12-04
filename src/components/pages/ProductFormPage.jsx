@@ -107,10 +107,6 @@ export default function ProductFormPage() {
     weight: 800,
     freeShipping: false,
     shippingClass: "standard",
-    // SEO
-    metaTitle: "",
-    metaDescription: "",
-    keywords: "",
   })
 
   // Images state
@@ -173,9 +169,6 @@ export default function ProductFormPage() {
           weight: product.shipping?.weight || 800,
           freeShipping: Boolean(product.shipping?.freeShipping),
           shippingClass: product.shipping?.shippingClass || "standard",
-          metaTitle: product.seo?.metaTitle || "",
-          metaDescription: product.seo?.metaDescription || "",
-          keywords: Array.isArray(product.seo?.keywords) ? product.seo.keywords.join(", ") : "",
         })
 
         if (product.images?.length) {
@@ -279,6 +272,7 @@ export default function ProductFormPage() {
     if (!form.description.trim()) return toast.error("Full description is required")
     if (!form.category) return toast.error("Please select a category")
     if (!images.length || !images[0].url) return toast.error("At least one product image is required")
+    if (images.length > 3) return toast.error("Maximum 3 photos allowed per product")
     if (!variants.length) return toast.error("At least one variant is required")
 
     for (const v of variants) {
@@ -342,11 +336,6 @@ export default function ProductFormPage() {
         weight: Number(form.weight) || 0,
         freeShipping: Boolean(form.freeShipping),
         shippingClass: form.shippingClass || "standard",
-      },
-      seo: {
-        metaTitle: form.metaTitle?.trim() || undefined,
-        metaDescription: form.metaDescription?.trim() || undefined,
-        keywords: form.keywords ? form.keywords.split(",").map((k) => k.trim().toLowerCase()).filter(Boolean) : [],
       },
       isFeatured: Boolean(form.isFeatured),
       isNewArrival: Boolean(form.isNewArrival),
@@ -425,8 +414,8 @@ export default function ProductFormPage() {
         <TabsList className="grid w-full grid-cols-4 lg:w-[480px]">
           <TabsTrigger value="general">General</TabsTrigger>
           <TabsTrigger value="variants">Variants ({variants.length})</TabsTrigger>
-          <TabsTrigger value="images">Gallery ({images.length})</TabsTrigger>
-          <TabsTrigger value="shipping">Attributes & SEO</TabsTrigger>
+          <TabsTrigger value="images">Gallery ({images.length}/3)</TabsTrigger>
+          <TabsTrigger value="shipping">Shipping & Attributes</TabsTrigger>
         </TabsList>
 
         {/* 1. General Info Tab */}
@@ -858,9 +847,9 @@ export default function ProductFormPage() {
         <TabsContent value="images" className="space-y-4 pt-3">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Product Gallery</CardTitle>
+              <CardTitle className="text-base">Product Gallery (Max 3 Photos)</CardTitle>
               <CardDescription>
-                Upload high resolution photos or select from existing media assets. Photos are compressed to WebP and hosted on Cloudflare R2.
+                Upload up to 3 high-resolution photos or select from existing media assets. Photos are compressed to WebP and hosted on Cloudflare R2; product SEO tags are generated automatically.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -868,15 +857,15 @@ export default function ProductFormPage() {
                 images={images}
                 onChange={setImages}
                 folder="products"
-                maxFiles={12}
+                maxFiles={3}
               />
             </CardContent>
           </Card>
         </TabsContent>
 
-        {/* 4. Attributes & SEO Tab */}
+        {/* 4. Attributes Tab */}
         <TabsContent value="shipping" className="space-y-4 pt-3">
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="max-w-2xl">
             {/* Footwear Attributes */}
             <Card>
               <CardHeader>
@@ -946,48 +935,6 @@ export default function ProductFormPage() {
                   <Switch
                     checked={form.freeShipping}
                     onCheckedChange={(checked) => updateField("freeShipping", checked)}
-                  />
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* SEO & Meta Tags */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Dynamic SEO & Social Metadata</CardTitle>
-                <CardDescription>Custom page titles and meta snippets for search ranking.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="metaTitle">Meta Title</Label>
-                  <Input
-                    id="metaTitle"
-                    placeholder="e.g. Vintage Nike Dunk Low Retro (1999) | Thrift Shoe Wear"
-                    value={form.metaTitle}
-                    onChange={(e) => updateField("metaTitle", e.target.value)}
-                    maxLength={70}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="metaDescription">Meta Description</Label>
-                  <Textarea
-                    id="metaDescription"
-                    rows={3}
-                    placeholder="Brief snippet displayed under Google search results..."
-                    value={form.metaDescription}
-                    onChange={(e) => updateField("metaDescription", e.target.value)}
-                    maxLength={160}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="keywords">SEO Keywords (Comma-separated)</Label>
-                  <Input
-                    id="keywords"
-                    placeholder="vintage sneakers, thrift shoes, collector footwear"
-                    value={form.keywords}
-                    onChange={(e) => updateField("keywords", e.target.value)}
                   />
                 </div>
               </CardContent>
