@@ -1,13 +1,13 @@
 export const THEME_STORAGE_KEY = "tsw-dashboard-theme"
 
 const readSavedTheme = () => {
-  if (typeof window === "undefined") return "light"
+  if (typeof window === "undefined") return "dark"
   try {
     const saved = window.localStorage.getItem(THEME_STORAGE_KEY)
     if (saved === "dark" || saved === "light") return saved
-    return window.matchMedia?.("(prefers-color-scheme: dark)")?.matches ? "dark" : "light"
+    return "dark"
   } catch {
-    return "light"
+    return "dark"
   }
 }
 
@@ -21,7 +21,7 @@ const persistTheme = (mode) => {
 }
 
 export const themeInitialState = {
-  mode: "light",
+  mode: "dark",
   hydrated: false,
 }
 

@@ -24,6 +24,7 @@ import { toast } from "sonner"
 
 import { couponApi } from "@/api/couponApi"
 import { formatCurrency, formatDate } from "@/lib/format"
+import { sanitizePlainText } from "@/lib/sanitize"
 import {
   Table,
   TableBody,
@@ -305,9 +306,9 @@ export default function CouponsPage() {
     setSubmitting(true)
     try {
       const payload = {
-        code: formData.code.trim().toUpperCase(),
-        title: formData.title.trim(),
-        description: formData.description.trim() || null,
+        code: sanitizePlainText(formData.code, { maxLength: 40 }).toUpperCase(),
+        title: sanitizePlainText(formData.title, { maxLength: 100 }),
+        description: sanitizePlainText(formData.description, { multiline: true, maxLength: 300 }) || null,
         discountType: formData.discountType,
         discountValue:
           formData.discountType === "free_shipping" ? 0 : Number(formData.discountValue),

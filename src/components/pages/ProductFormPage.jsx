@@ -16,6 +16,7 @@ import { toast } from "sonner"
 import { categoryApi } from "@/api/categoryApi"
 import { productApi } from "@/api/productApi"
 import { humanize } from "@/lib/format"
+import { isSafeInputUrl, sanitizePlainText } from "@/lib/sanitize"
 import { ImageGalleryUpload } from "@/components/common/ImageGalleryUpload"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -96,7 +97,6 @@ export default function ProductFormPage() {
     gender: "unisex",
     condition: "good",
     status: "active",
-    tags: "",
     isFeatured: false,
     isNewArrival: true,
     onSale: false,
@@ -156,7 +156,6 @@ export default function ProductFormPage() {
           gender: product.gender || "unisex",
           condition: product.condition || "good",
           status: product.status || "draft",
-          tags: Array.isArray(product.tags) ? product.tags.join(", ") : "",
           isFeatured: Boolean(product.isFeatured),
           isNewArrival: Boolean(product.isNewArrival),
           onSale: Boolean(
@@ -266,17 +265,23 @@ export default function ProductFormPage() {
 
   // Submit Handler
   const handleSubmit = async (overrideStatus) => {
-    // 1. Validation
-    if (!form.name.trim()) return toast.error("Product name is required")
-    if (!form.shortDescription.trim()) return toast.error("Short description is required")
-    if (!form.description.trim()) return toast.error("Full description is required")
+    // 1. Validation & Sanitization
+    const cleanName = sanitizePlainText(form.name, { maxLength: 160 })
+    const cleanShortDesc = sanitizePlainText(form.shortDescription, { multiline: true, maxLength: 300 })
+    const cleanDesc = sanitizePlainText(form.description, { multiline: true, maxLength: 5000 })
+    if (!cleanName) return toast.error("Product name is required")
+    if (!cleanShortDesc) return toast.error("Short description is required")
+    if (!cleanDesc) return toast.error("Full description is required")
     if (!form.category) return toast.error("Please select a category")
     if (!images.length || !images[0].url) return toast.error("At least one product image is required")
+    if (images.some((img) => !isSafeInputUrl(img.url, { allowRelative: true }))) {
+      return toast.error("One or more product image URLs are invalid")
+    }
     if (images.length > 3) return toast.error("Maximum 3 photos allowed per product")
     if (!variants.length) return toast.error("At least one variant is required")
 
     for (const v of variants) {
-      if (!v.sku.trim()) return toast.error("All variants must have a SKU")
+      if (!sanitizePlainText(v.sku, { maxLength: 60 })) return toast.error("All variants must have a SKU")
       if (v.price === "" || Number(v.price) < 0) return toast.error("Variant prices must be non-negative")
       if (v.salePrice !== "" && Number(v.salePrice) > Number(v.price)) {
         return toast.error(`Sale price cannot exceed regular price for SKU: ${v.sku}`)
@@ -296,29 +301,28 @@ export default function ProductFormPage() {
 
     // Build Payload conforming directly to thriftshoewear_backend
     const payload = {
-      name: form.name.trim(),
-      slug: form.slug.trim() || undefined,
-      shortDescription: form.shortDescription.trim(),
-      description: form.description.trim(),
-      brand: form.brand.trim() || "Thrift Shoe Wear",
+      name: cleanName,
+      slug: sanitizePlainText(form.slug, { maxLength: 140 }).toLowerCase() || undefined,
+      shortDescription: cleanShortDesc,
+      description: cleanDesc,
+      brand: sanitizePlainText(form.brand, { maxLength: 80 }) || "Thrift Shoe Wear",
       category: form.category,
       subCategory: form.subCategory || undefined,
       productType: form.productType,
       gender: form.gender,
       condition: form.condition,
       status: overrideStatus || form.status,
-      tags: form.tags ? form.tags.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean) : [],
       images: images.map((img) => ({
         url: img.url.trim(),
-        altText: img.altText?.trim() || undefined,
+        altText: sanitizePlainText(img.altText, { maxLength: 140 }) || undefined,
         isPrimary: Boolean(img.isPrimary),
       })),
       variants: variants.map((v) => ({
         ...(v._id ? { _id: v._id } : {}),
-        sku: v.sku.trim().toUpperCase(),
-        size: v.size?.trim() || undefined,
-        color: v.color?.trim() || undefined,
-        material: v.material?.trim() || undefined,
+        sku: sanitizePlainText(v.sku, { maxLength: 60 }).toUpperCase(),
+        size: sanitizePlainText(v.size, { maxLength: 40 }) || undefined,
+        color: sanitizePlainText(v.color, { maxLength: 40 }) || undefined,
+        material: sanitizePlainText(v.material, { maxLength: 60 }) || undefined,
         condition: v.condition || form.condition || "good",
         price: Number(v.price) || 0,
         salePrice: v.salePrice !== "" ? Number(v.salePrice) : null,
@@ -485,16 +489,6 @@ export default function ProductFormPage() {
                       value={form.description}
                       onChange={(e) => updateField("description", e.target.value)}
                       required
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="tags">Tags (Comma-separated)</Label>
-                    <Input
-                      id="tags"
-                      placeholder="retro, leather, streetwear, y2k, deadstock"
-                      value={form.tags}
-                      onChange={(e) => updateField("tags", e.target.value)}
                     />
                   </div>
                 </CardContent>

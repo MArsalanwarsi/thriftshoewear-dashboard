@@ -10,7 +10,7 @@ test("Redux store initializes deterministically in SSR without crashing on local
   assert.equal(state.auth.hydrated, false)
   assert.equal(state.auth.token, null)
   assert.equal(state.auth.user, null)
-  assert.equal(state.theme.mode, "light")
+  assert.equal(state.theme.mode, "dark")
   assert.ok(state.admin.resources.products)
   assert.ok(state.dashboardData, "Store must register dashboardData async-thunk slice")
 })

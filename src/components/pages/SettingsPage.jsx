@@ -9,9 +9,6 @@ import {
   Copy,
   CreditCard,
   ExternalLink,
-  Eye,
-  Globe,
-  Image as ImageIcon,
   LayoutTemplate,
   Loader2,
   Megaphone,
@@ -30,10 +27,12 @@ import {
   useUpdateSettingsMutation,
 } from "@/redux/hooks"
 import { siteApi } from "@/api/siteApi"
+import { isSafeInputUrl, sanitizePlainText } from "@/lib/sanitize"
 import { HeroHeaderSettingsCard } from "@/components/common/HeroHeaderSettingsCard"
 import { SalePopupSettingsCard } from "@/components/common/SalePopupSettingsCard"
 import { FeaturedBrandsSettingsCard } from "@/components/common/FeaturedBrandsSettingsCard"
 import { EditorialBannerSettingsCard } from "@/components/common/EditorialBannerSettingsCard"
+import { CommunityLookbookSettingsCard } from "@/components/common/CommunityLookbookSettingsCard"
 import { ImageUpload } from "@/components/common/ImageUpload"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -166,13 +165,6 @@ const initialFormState = {
   maintenanceEnabled: false,
   maintenanceMessage: "",
 
-  // SEO
-  metaTitle: "",
-  metaDescription: "",
-  keywords: "",
-  ogImageUrl: "",
-  ogImageAltText: "",
-
   // Storefront Hero Header
   heroMediaType: "image",
   heroMediaUrl: "/pixio/campaign-hero-drop04.jpg",
@@ -196,8 +188,9 @@ const initialFormState = {
   salePopupCtaText: "Shop Sale",
   salePopupCtaUrl: "/shop",
 
-  // Storefront Brands Marquee & Dark Editorial Value Banner
+  // Storefront Brands Marquee, Editorial Banner & Community Lookbook
   featuredBrands: [],
+  communityLookbook: [],
   editorialBannerEnabled: true,
   editorialBannerHeadline: "Curated 1-of-1 footwear & vintage, authenticated by hand.",
   editorialBannerCtaText: "Shop now",
@@ -256,13 +249,6 @@ function mapSettingsToForm(settings) {
     announcementUrl: settings.announcement?.url || "",
     maintenanceEnabled: Boolean(settings.maintenanceMode?.isEnabled),
     maintenanceMessage: settings.maintenanceMode?.message || "",
-    metaTitle: settings.seo?.metaTitle || "",
-    metaDescription: settings.seo?.metaDescription || "",
-    keywords: Array.isArray(settings.seo?.keywords)
-      ? settings.seo.keywords.join(", ")
-      : "",
-    ogImageUrl: settings.seo?.ogImage?.url || "",
-    ogImageAltText: settings.seo?.ogImage?.altText || "",
     heroMediaType: settings.heroHeader?.mediaType === "video" ? "video" : "image",
     heroMediaUrl: settings.heroHeader?.mediaUrl ?? "/pixio/campaign-hero-drop04.jpg",
     heroMediaPublicId: settings.heroHeader?.mediaPublicId || "",
@@ -297,6 +283,19 @@ function mapSettingsToForm(settings) {
             sortOrder: brand.sortOrder ?? idx,
           }))
       : [],
+    communityLookbook: Array.isArray(settings.communityLookbook)
+      ? [...settings.communityLookbook]
+          .sort((a, b) => (a?.order ?? 0) - (b?.order ?? 0))
+          .map((item, idx) => ({
+            _id: item._id || `lookbook_${idx}`,
+            image: item.image || "",
+            publicId: item.publicId || "",
+            alt: item.alt || "",
+            postUrl: item.postUrl || "",
+            isActive: item.isActive !== false,
+            order: item.order ?? idx,
+          }))
+      : [],
     editorialBannerEnabled: settings.editorialBanner?.isEnabled !== false,
     editorialBannerHeadline:
       settings.editorialBanner?.headline ??
@@ -309,17 +308,10 @@ function mapSettingsToForm(settings) {
   }
 }
 
-function splitKeywords(val) {
-  return String(val || "")
-    .split(",")
-    .map((k) => k.trim())
-    .filter(Boolean)
-}
-
 function buildPayload(form) {
   return {
-    siteName: form.siteName.trim(),
-    tagline: form.tagline.trim(),
+    siteName: sanitizePlainText(form.siteName, { maxLength: 80 }),
+    tagline: sanitizePlainText(form.tagline, { maxLength: 160 }),
     logo: {
       url: form.logoUrl.trim() || null,
       altText: form.logoAltText.trim() || null,
@@ -364,21 +356,12 @@ function buildPayload(form) {
       })),
     announcement: {
       isEnabled: Boolean(form.announcementEnabled),
-      message: form.announcementMessage.trim() || null,
+      message: sanitizePlainText(form.announcementMessage, { maxLength: 180 }) || null,
       url: form.announcementUrl.trim() || null,
     },
     maintenanceMode: {
       isEnabled: Boolean(form.maintenanceEnabled),
-      message: form.maintenanceMessage.trim() || null,
-    },
-    seo: {
-      metaTitle: form.metaTitle.trim() || null,
-      metaDescription: form.metaDescription.trim() || null,
-      keywords: splitKeywords(form.keywords),
-      ogImage: {
-        url: form.ogImageUrl.trim() || null,
-        altText: form.ogImageAltText.trim() || null,
-      },
+      message: sanitizePlainText(form.maintenanceMessage, { multiline: true, maxLength: 300 }) || null,
     },
     heroHeader: {
       mediaType: form.heroMediaType === "video" ? "video" : "image",
@@ -408,12 +391,23 @@ function buildPayload(form) {
     featuredBrands: (Array.isArray(form.featuredBrands) ? form.featuredBrands : [])
       .filter((brand) => String(brand?.name || "").trim().length > 0)
       .map((brand, idx) => ({
-        name: String(brand.name || "").trim(),
+        name: sanitizePlainText(brand.name, { maxLength: 60 }),
         logoUrl: String(brand.logoUrl || "").trim() || null,
         logoPublicId: String(brand.logoPublicId || "").trim() || null,
         href: String(brand.href || "").trim() || null,
         isActive: brand.isActive !== false,
         sortOrder: idx,
+      })),
+    communityLookbook: (Array.isArray(form.communityLookbook) ? form.communityLookbook : [])
+      .filter((item) => String(item?.image || "").trim().length > 0)
+      .slice(0, 6)
+      .map((item, idx) => ({
+        image: String(item.image || "").trim(),
+        publicId: String(item.publicId || "").trim() || null,
+        alt: sanitizePlainText(item.alt, { maxLength: 160 }),
+        postUrl: String(item.postUrl || "").trim() || null,
+        isActive: item.isActive !== false,
+        order: idx,
       })),
     editorialBanner: {
       isEnabled: form.editorialBannerEnabled !== false,
@@ -496,6 +490,27 @@ export default function SettingsPage() {
 
   const handleSave = async (e) => {
     if (e) e.preventDefault()
+
+    const urlChecks = [
+      ["Announcement link URL", form.announcementUrl, true],
+      ["Hero destination URL", form.heroCtaUrl, true],
+      ["Hero media URL", form.heroMediaUrl, true],
+      ["Hero mobile media URL", form.heroMobileMediaUrl, true],
+      ["Sale popup CTA URL", form.salePopupCtaUrl, true],
+      ["Sale popup image URL", form.salePopupImageUrl, true],
+      ["Editorial banner CTA URL", form.editorialBannerCtaUrl, true],
+      ["Editorial banner image URL", form.editorialBannerImageUrl, true],
+      ...(form.socialLinks || []).map((sl, i) => [`Social link #${i + 1}`, sl.url, false]),
+      ...(form.featuredBrands || []).map((b, i) => [`Brand #${i + 1} link URL`, b.href, true]),
+      ...(form.communityLookbook || []).map((l, i) => [`Lookbook tile #${i + 1} link URL`, l.postUrl, true]),
+    ]
+    for (const [label, candidate, allowRelative] of urlChecks) {
+      if (String(candidate || "").trim() && !isSafeInputUrl(candidate, { allowRelative })) {
+        toast.error(`${label} must use http://, https://, or a safe relative /path`)
+        return
+      }
+    }
+
     setIsSaving(true)
 
     try {
@@ -651,10 +666,6 @@ export default function SettingsPage() {
           <TabsTrigger value="announcements" className="gap-2">
             <Megaphone className="size-4" />
             <span>Alerts</span>
-          </TabsTrigger>
-          <TabsTrigger value="seo" className="gap-2">
-            <Globe className="size-4" />
-            <span>SEO</span>
           </TabsTrigger>
         </TabsList>
 
@@ -1272,147 +1283,6 @@ export default function SettingsPage() {
         </TabsContent>
 
         {/* ============================================================== */}
-        {/* TAB 7: SEO & SOCIAL PREVIEW */}
-        {/* ============================================================== */}
-        <TabsContent value="seo" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Search Engine Optimization (SEO)</CardTitle>
-              <CardDescription>
-                Customize dynamic search engine metadata, Open Graph previews, and social crawler tags.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="metaTitle">Default Meta Title</Label>
-                    <span className="text-xs text-muted-foreground">
-                      {form.metaTitle.length} / 70 characters
-                    </span>
-                  </div>
-                  <Input
-                    id="metaTitle"
-                    maxLength={70}
-                    value={form.metaTitle}
-                    onChange={(e) => handleInputChange("metaTitle", e.target.value)}
-                    placeholder="Thrift Shoe Wear | Vintage Shoes & Curated Bags"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="keywords">Keywords (Comma-separated)</Label>
-                    <span className="text-xs text-muted-foreground">
-                      {splitKeywords(form.keywords).length} tags
-                    </span>
-                  </div>
-                  <Input
-                    id="keywords"
-                    value={form.keywords}
-                    onChange={(e) => handleInputChange("keywords", e.target.value)}
-                    placeholder="thrift, vintage shoes, sneakers, pre-loved bags, pakistan"
-                  />
-                </div>
-
-                <div className="space-y-2 md:col-span-2">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="metaDescription">Default Meta Description</Label>
-                    <span className="text-xs text-muted-foreground">
-                      {form.metaDescription.length} / 160 characters
-                    </span>
-                  </div>
-                  <Textarea
-                    id="metaDescription"
-                    rows={2}
-                    maxLength={160}
-                    value={form.metaDescription}
-                    onChange={(e) =>
-                      handleInputChange("metaDescription", e.target.value)
-                    }
-                    placeholder="Shop authentic pre-loved sneakers, vintage leather shoes, bags and jewelry with nationwide cash on delivery in Pakistan."
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <ImageUpload
-                    value={form.ogImageUrl}
-                    onChange={(url) => handleInputChange("ogImageUrl", url)}
-                    folder="site"
-                    label="Open Graph (Social Share) Image"
-                    aspectRatio="video"
-                    helperText="1200x630 px for optimal Twitter & Facebook preview cards (stored on R2)"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="ogImageAltText">Open Graph Image Alt Text</Label>
-                  <Input
-                    id="ogImageAltText"
-                    value={form.ogImageAltText}
-                    onChange={(e) => handleInputChange("ogImageAltText", e.target.value)}
-                    placeholder="Thrift Shoe Wear Social Card"
-                  />
-                </div>
-              </div>
-
-              <Separator />
-
-              {/* Live Google & Social Preview Card */}
-              <div className="space-y-3">
-                <h4 className="text-sm font-semibold flex items-center gap-1.5">
-                  <Eye className="size-4 text-primary" /> Live Search & Social Snippet Preview
-                </h4>
-                <div className="grid gap-4 md:grid-cols-2">
-                  {/* Google Snippet Simulation */}
-                  <div className="rounded-lg border bg-card p-4 space-y-1">
-                    <span className="text-xs text-muted-foreground">Google Search Result Preview</span>
-                    <div className="text-xs text-emerald-600 dark:text-emerald-400">
-                      https://thriftshoewear.vercel.app
-                    </div>
-                    <div className="text-base font-semibold text-blue-600 hover:underline dark:text-blue-400 truncate">
-                      {form.metaTitle || form.siteName || "Thrift Shoe Wear"}
-                    </div>
-                    <p className="text-xs text-muted-foreground line-clamp-2">
-                      {form.metaDescription || "Curated thrift shoes, bags and jewelry with cash on delivery nationwide."}
-                    </p>
-                  </div>
-
-                  {/* Social Card Simulation */}
-                  <div className="rounded-lg border bg-card overflow-hidden">
-                    <div className="flex h-28 items-center justify-center bg-muted/40 border-b">
-                      {form.ogImageUrl ? (
-                        <img
-                          src={form.ogImageUrl}
-                          alt="Social share preview"
-                          className="h-full w-full object-cover"
-                          onError={(e) => (e.target.style.display = "none")}
-                        />
-                      ) : (
-                        <span className="text-xs text-muted-foreground flex items-center gap-1">
-                          <ImageIcon className="size-4" /> No Open Graph Image Set
-                        </span>
-                      )}
-                    </div>
-                    <div className="p-3 space-y-1">
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                        thriftshoewear.vercel.app
-                      </span>
-                      <h5 className="text-xs font-semibold truncate">
-                        {form.metaTitle || form.siteName || "Thrift Shoe Wear"}
-                      </h5>
-                      <p className="text-[11px] text-muted-foreground line-clamp-1">
-                        {form.metaDescription || "Curated thrift footwear & accessories."}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* ============================================================== */}
         {/* TAB: STOREFRONT HERO HEADER */}
         {/* ============================================================== */}
         <TabsContent value="hero" className="space-y-6">
@@ -1422,6 +1292,10 @@ export default function SettingsPage() {
             onChange={(nextBrands) => handleInputChange("featuredBrands", nextBrands)}
           />
           <EditorialBannerSettingsCard form={form} onChange={handleInputChange} />
+          <CommunityLookbookSettingsCard
+            items={form.communityLookbook}
+            onChange={(nextItems) => handleInputChange("communityLookbook", nextItems)}
+          />
           <SalePopupSettingsCard form={form} onChange={handleInputChange} />
         </TabsContent>
       </Tabs>

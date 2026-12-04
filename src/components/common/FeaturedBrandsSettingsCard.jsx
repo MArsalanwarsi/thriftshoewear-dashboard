@@ -151,7 +151,7 @@ export function FeaturedBrandsSettingsCard({ brands = [], onChange }) {
       <CardContent className="space-y-6">
         {safeBrands.length === 0 ? (
           <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-            No custom brands configured yet. The storefront displays the default archive brand marquee (Nike, Adidas, New Balance, Dr. Martens, Converse, Timberland) until you add custom brands here.
+            No brands added yet. The homepage brand marquee stays hidden on the storefront until you add active brands here.
           </div>
         ) : (
           <div className="space-y-4">

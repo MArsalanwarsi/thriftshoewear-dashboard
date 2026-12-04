@@ -19,5 +19,5 @@ const themeSlice = createSlice({
 
 export { THEME_STORAGE_KEY }
 export const { hydrateTheme, setTheme, toggleTheme } = themeSlice.actions
-export const selectThemeMode = (state) => state.theme?.mode || "light"
+export const selectThemeMode = (state) => state.theme?.mode || "dark"
 export default themeSlice.reducer

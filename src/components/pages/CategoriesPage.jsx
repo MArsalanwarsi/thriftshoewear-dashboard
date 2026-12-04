@@ -31,6 +31,7 @@ import {
   useUpdateCategoryMutation,
 } from "@/redux/hooks"
 import { humanize } from "@/lib/format"
+import { isSafeInputUrl, sanitizePlainText } from "@/lib/sanitize"
 import { ImageUpload } from "@/components/common/ImageUpload"
 import {
   Table,
@@ -107,9 +108,6 @@ const defaultCategoryForm = {
   sortOrder: 0,
   isActive: true,
   isFeatured: false,
-  metaTitle: "",
-  metaDescription: "",
-  keywords: "",
 }
 
 export default function CategoriesPage() {
@@ -253,9 +251,6 @@ export default function CategoriesPage() {
       sortOrder: cat.sortOrder ?? 0,
       isActive: cat.isActive !== false,
       isFeatured: Boolean(cat.isFeatured),
-      metaTitle: cat.seo?.metaTitle || "",
-      metaDescription: cat.seo?.metaDescription || "",
-      keywords: Array.isArray(cat.seo?.keywords) ? cat.seo.keywords.join(", ") : "",
     })
     setFormErrors({})
     setDialogOpen(true)
@@ -278,10 +273,15 @@ export default function CategoriesPage() {
   // Validate form
   const validateForm = () => {
     const errors = {}
-    if (!formData.name.trim()) errors.name = "Category name is required"
-    else if (formData.name.trim().length < 2) errors.name = "Name must be at least 2 characters"
+    const cleanName = sanitizePlainText(formData.name, { maxLength: 80 })
+    if (!cleanName) errors.name = "Category name is required"
+    else if (cleanName.length < 2) errors.name = "Name must be at least 2 characters"
 
     if (!formData.type) errors.type = "Category type is required"
+
+    if (formData.imageUrl.trim() && !isSafeInputUrl(formData.imageUrl, { allowRelative: true })) {
+      errors.imageUrl = "Image URL must be a valid HTTP(S) URL or safe relative path"
+    }
 
     if (editingCategory && formData.parentCategory === editingCategory._id) {
       errors.parentCategory = "Category cannot be its own parent"
@@ -298,10 +298,11 @@ export default function CategoriesPage() {
 
     setSubmitting(true)
     try {
+      const cleanName = sanitizePlainText(formData.name, { maxLength: 80 })
       const payload = {
-        name: formData.name.trim(),
-        slug: formData.slug.trim() ? slugify(formData.slug) : slugify(formData.name),
-        description: formData.description.trim() || null,
+        name: cleanName,
+        slug: formData.slug.trim() ? slugify(formData.slug) : slugify(cleanName),
+        description: sanitizePlainText(formData.description, { multiline: true, maxLength: 500 }) || null,
         parentCategory: formData.parentCategory === "__none" ? null : formData.parentCategory,
         type: formData.type,
         gender: formData.gender,
@@ -312,13 +313,6 @@ export default function CategoriesPage() {
         sortOrder: Number(formData.sortOrder) || 0,
         isActive: Boolean(formData.isActive),
         isFeatured: Boolean(formData.isFeatured),
-        seo: {
-          metaTitle: formData.metaTitle.trim() || undefined,
-          metaDescription: formData.metaDescription.trim() || undefined,
-          keywords: formData.keywords
-            ? formData.keywords.split(",").map((s) => s.trim()).filter(Boolean)
-            : [],
-        },
       }
 
       if (editingCategory) {
@@ -400,7 +394,7 @@ export default function CategoriesPage() {
         <div>
           <h2 className="text-2xl font-bold tracking-tight">Category Taxonomy</h2>
           <p className="text-sm text-muted-foreground">
-            Manage storefront product hierarchy, navigation trees, gender categorization, and SEO metadata.
+            Manage storefront product hierarchy, navigation trees, and gender categorization.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -932,45 +926,6 @@ export default function CategoriesPage() {
                 <Label htmlFor="cat-is-featured" className="text-xs cursor-pointer">
                   Featured on Home
                 </Label>
-              </div>
-            </div>
-
-            {/* SEO Attributes */}
-            <div className="rounded-lg border p-3 space-y-2.5 bg-muted/20">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Search Engine Optimization (SEO)
-              </h4>
-              <div className="space-y-2">
-                <div className="space-y-1">
-                  <Label htmlFor="cat-meta-title" className="text-xs">Meta Title</Label>
-                  <Input
-                    id="cat-meta-title"
-                    className="text-xs"
-                    placeholder="e.g. Vintage Sneakers & Retro Trainers | Thrift Shoe Wear"
-                    value={formData.metaTitle}
-                    onChange={(e) => setFormData({ ...formData, metaTitle: e.target.value })}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="cat-meta-desc" className="text-xs">Meta Description</Label>
-                  <Input
-                    id="cat-meta-desc"
-                    className="text-xs"
-                    placeholder="Brief description for Google search previews..."
-                    value={formData.metaDescription}
-                    onChange={(e) => setFormData({ ...formData, metaDescription: e.target.value })}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="cat-keywords" className="text-xs">Keywords (Comma separated)</Label>
-                  <Input
-                    id="cat-keywords"
-                    className="text-xs"
-                    placeholder="vintage sneakers, retro footwear, pre-loved shoes"
-                    value={formData.keywords}
-                    onChange={(e) => setFormData({ ...formData, keywords: e.target.value })}
-                  />
-                </div>
               </div>
             </div>
 
