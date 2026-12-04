@@ -223,12 +223,16 @@ export default function ProductsPage() {
   const openDeleteConfirm = async (product, { defaultPermanent = false } = {}) => {
     setDeleteTarget(product)
     setDeleteImpact(null)
-    setDeleteUnusedImages(false)
+    setDeleteUnusedImages(defaultPermanent)
     setPermanentDelete(defaultPermanent)
     setImpactLoading(true)
     try {
       const res = await productApi.getDeletionImpact(product._id, token)
-      setDeleteImpact(res.data || null)
+      const impact = res.data || null
+      setDeleteImpact(impact)
+      if (defaultPermanent && impact?.exclusiveCount === 0) {
+        setDeleteUnusedImages(false)
+      }
     } catch {
       setDeleteImpact(null)
     } finally {
@@ -758,7 +762,13 @@ export default function ProductsPage() {
                     <input
                       type="checkbox"
                       checked={permanentDelete}
-                      onChange={(e) => setPermanentDelete(e.target.checked)}
+                      onChange={(e) => {
+                        const checked = e.target.checked
+                        setPermanentDelete(checked)
+                        if (checked && (!deleteImpact || deleteImpact.exclusiveCount > 0)) {
+                          setDeleteUnusedImages(true)
+                        }
+                      }}
                       disabled={actionPending}
                       className="mt-0.5 size-4 accent-destructive rounded border-input cursor-pointer shrink-0"
                     />

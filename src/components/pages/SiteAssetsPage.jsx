@@ -19,26 +19,14 @@ import {
 } from "lucide-react"
 
 import ResourcePage from "@/components/pages/ResourcePage"
-import { MediaUsageNotice } from "@/components/common/MediaUsageNotice"
+import { MediaDeleteAlertDialog } from "@/components/common/MediaDeleteAlertDialog"
 import { compressImageBeforeUpload } from "@/lib/imageCompression"
 import {
-  deleteMedia,
   fetchMedia,
-  fetchMediaUsage,
   fetchStorageStats,
   uploadMultiple,
   uploadSingle,
 } from "@/api/uploadApi"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -106,10 +94,6 @@ export function SiteAssetsPage() {
 
   // Protected delete state
   const [deletingItem, setDeletingItem] = React.useState(null)
-  const [isDeleting, setIsDeleting] = React.useState(false)
-  const [usageChecking, setUsageChecking] = React.useState(false)
-  const [deletingUsages, setDeletingUsages] = React.useState([])
-  const [usageError, setUsageError] = React.useState("")
 
   const loadLibrary = React.useCallback(
     async (pageToLoad = 1) => {
@@ -206,46 +190,6 @@ export function SiteAssetsPage() {
       setTimeout(() => setCopiedKey(""), 1800)
     } catch {
       toast.error("Failed to copy URL")
-    }
-  }
-
-  const handleOpenDelete = async (item) => {
-    setDeletingItem(item)
-    setDeletingUsages([])
-    setUsageError("")
-    setUsageChecking(true)
-    try {
-      const res = await fetchMediaUsage(item.key || item.url)
-      setDeletingUsages(res.usages || [])
-    } catch (err) {
-      setUsageError(err.message || "Unable to verify references")
-    } finally {
-      setUsageChecking(false)
-    }
-  }
-
-  const closeDeleteDialog = () => {
-    setDeletingItem(null)
-    setDeletingUsages([])
-    setUsageError("")
-    setUsageChecking(false)
-  }
-
-  const handleConfirmDelete = async () => {
-    if (!deletingItem || deletingUsages.length > 0) return
-    setIsDeleting(true)
-    try {
-      await deleteMedia(deletingItem.key || deletingItem.url)
-      toast.success("Image permanently deleted from Cloudflare R2")
-      closeDeleteDialog()
-      await loadLibrary(page)
-    } catch (err) {
-      if (Array.isArray(err.usages) && err.usages.length > 0) {
-        setDeletingUsages(err.usages)
-      }
-      toast.error(err.message || "Failed to delete image")
-    } finally {
-      setIsDeleting(false)
     }
   }
 
@@ -537,7 +481,7 @@ export function SiteAssetsPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleOpenDelete(item)}
+                          onClick={() => setDeletingItem(item)}
                           title="Verify usage & delete from R2"
                           className="rounded-md p-1.5 bg-background/90 text-destructive hover:bg-destructive hover:text-destructive-foreground shadow-xs cursor-pointer"
                         >
@@ -598,61 +542,27 @@ export function SiteAssetsPage() {
         </div>
       )}
 
-      {/* Protected Deletion Dialog */}
-      <AlertDialog
+      {/* Protected Deletion Dialog (shared fail-closed MediaDeleteAlertDialog) */}
+      <MediaDeleteAlertDialog
         open={Boolean(deletingItem)}
+        target={deletingItem}
+        title="Delete Image from Cloudflare R2?"
+        confirmLabel="Delete Permanently"
+        extraDescription={
+          deletingItem ? (
+            <p>
+              File:{" "}
+              <strong className="text-foreground break-all">
+                {deletingItem.key || deletingItem.originalName}
+              </strong>
+            </p>
+          ) : null
+        }
         onOpenChange={(isOpen) => {
-          if (!isOpen && !isDeleting) closeDeleteDialog()
+          if (!isOpen) setDeletingItem(null)
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-destructive flex items-center gap-2">
-              <Trash2 className="size-5" />
-              Delete Image from Cloudflare R2?
-            </AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              <div className="space-y-3 text-xs text-muted-foreground">
-                <p>
-                  File:{" "}
-                  <strong className="text-foreground break-all">
-                    {deletingItem?.key || deletingItem?.originalName}
-                  </strong>
-                </p>
-                <MediaUsageNotice
-                  checking={usageChecking}
-                  usages={deletingUsages}
-                  error={usageError}
-                />
-                <p>
-                  Only unused images can be permanently deleted from Cloudflare R2.
-                </p>
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={(e) => {
-                e.preventDefault()
-                handleConfirmDelete()
-              }}
-              disabled={isDeleting || usageChecking || deletingUsages.length > 0}
-              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
-            >
-              {isDeleting ? (
-                <>
-                  <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-                  Deleting...
-                </>
-              ) : (
-                "Delete Permanently"
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        onDeleted={() => loadLibrary(page)}
+      />
     </div>
   )
 }

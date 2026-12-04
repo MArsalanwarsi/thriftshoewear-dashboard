@@ -104,7 +104,7 @@ function MediaDeleteDialogBody({
         {extraFooter}
         <AlertDialogAction
           onClick={handleConfirm}
-          disabled={deleting || checking || lookup.usages.length > 0}
+          disabled={deleting || checking || Boolean(lookup.error) || lookup.usages.length > 0}
           className="bg-destructive text-destructive-foreground hover:bg-destructive/90 text-xs"
         >
           {deleting ? (
