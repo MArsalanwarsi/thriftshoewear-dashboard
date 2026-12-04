@@ -139,7 +139,8 @@ export function ImageGalleryUpload({
 
   // Alt text change
   const handleAltChange = (index, val) => {
-    const updated = imageList.map((img, i) => (i === index ? { ...img, altText: val } : img))
+    const clean = String(val ?? "").replace(/[<>]/g, "").slice(0, 140)
+    const updated = imageList.map((img, i) => (i === index ? { ...img, altText: clean } : img))
     onChange?.(updated)
   }
 
@@ -349,7 +350,7 @@ export function ImageGalleryUpload({
                   placeholder="Alt text / description..."
                   value={img.altText || ""}
                   onChange={(e) => handleAltChange(index, e.target.value)}
-                  title="SEO & accessibility alt text"
+                  title="Accessibility image alt text"
                 />
               </div>
             </div>

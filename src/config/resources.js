@@ -1,4 +1,4 @@
-import { formatCurrency, formatDate, humanize, readPath, shortId, splitCsv, toDateInput } from "../lib/format"
+import { formatCurrency, formatDate, humanize, readPath, shortId, toDateInput } from "../lib/format"
 
 export const productTypes = ["shoes", "bags", "jewelry", "accessories"]
 export const categoryTypes = [...productTypes, "clothing", "other"]
@@ -81,7 +81,6 @@ export const RESOURCE_CONFIG = {
       { name: "gender", label: "Gender", type: "select", options: optionList(genders), defaultValue: "none" },
       { name: "condition", label: "Condition", type: "select", options: optionList(conditions), required: true },
       { name: "status", label: "Status", type: "select", options: optionList(productStatuses), defaultValue: "draft" },
-      { name: "tags", label: "Tags", placeholder: "comma, separated", from: (item) => item.tags?.join(", ") || "" },
       { name: "imageUrl", label: "Primary image URL", type: "url", required: true, from: (item) => firstImage(item).url || "" },
       {
         name: "variants",
@@ -161,7 +160,6 @@ export const RESOURCE_CONFIG = {
         gender: form.gender || "none",
         condition: form.condition,
         status: form.status || "draft",
-        tags: splitCsv(form.tags),
         images: [createImage(form.imageUrl, form.name)].filter(Boolean),
         variants: variantsList,
         isFeatured: booleanValue(form.isFeatured),

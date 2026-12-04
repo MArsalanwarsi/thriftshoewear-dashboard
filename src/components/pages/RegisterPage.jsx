@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { clearAuthError, registerDashboardUser } from "@/redux/slices/authSlice"
+import { isValidEmailInput, sanitizePlainText } from "@/lib/sanitize"
 
 export default function RegisterPage() {
   const dispatch = useDispatch()
@@ -30,11 +31,40 @@ export default function RegisterPage() {
     requestedRole: "admin",
   })
 
+  const [localError, setLocalError] = useState("")
+
   useEffect(() => () => dispatch(clearAuthError()), [dispatch])
 
   const submit = (event) => {
     event.preventDefault()
-    dispatch(registerDashboardUser(form))
+    setLocalError("")
+    const cleanFirst = sanitizePlainText(form.firstName, { maxLength: 60 })
+    const cleanLast = sanitizePlainText(form.lastName, { maxLength: 60 })
+    const cleanEmail = sanitizePlainText(form.email, { maxLength: 254 }).toLowerCase()
+    const cleanPhone = sanitizePlainText(form.primaryPhone, { maxLength: 30 })
+
+    if (!cleanFirst) {
+      setLocalError("Please enter your first name.")
+      return
+    }
+    if (!isValidEmailInput(cleanEmail)) {
+      setLocalError("Please enter a valid email address.")
+      return
+    }
+    if (!form.password || form.password.length < 8) {
+      setLocalError("Password must be at least 8 characters.")
+      return
+    }
+
+    dispatch(
+      registerDashboardUser({
+        ...form,
+        firstName: cleanFirst,
+        lastName: cleanLast,
+        email: cleanEmail,
+        primaryPhone: cleanPhone,
+      })
+    )
   }
 
   return (
@@ -107,7 +137,7 @@ export default function RegisterPage() {
           />
         </div>
         {message && <InlineAlertBanner variant="success">{message}</InlineAlertBanner>}
-        {error && <InlineAlertBanner variant="error">{error}</InlineAlertBanner>}
+        {(localError || error) && <InlineAlertBanner variant="error">{localError || error}</InlineAlertBanner>}
         <Button type="submit" className="w-full" disabled={status === "loading"}>
           <UserPlus className="size-4" />
           {status === "loading" ? "Submitting..." : "Submit request"}

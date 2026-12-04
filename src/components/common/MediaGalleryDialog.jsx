@@ -33,6 +33,7 @@ import {
   validateRasterImages,
 } from "@/api/uploadApi"
 import { compressImageBeforeUpload } from "@/lib/imageCompression"
+import { sanitizePlainText } from "@/lib/sanitize"
 import { SearchInput } from "./AdminFilterBar"
 import { MediaDeleteAlertDialog } from "./MediaDeleteAlertDialog"
 import { AdminEmptyState } from "./TableStates"
@@ -104,7 +105,7 @@ export function MediaGalleryDialog({
         const res = await fetchMedia({
           page: pageToLoad,
           limit: 20,
-          search,
+          search: sanitizePlainText(search, { maxLength: 100 }),
           folder: folder === "all" ? "" : folder,
           sync: true,
         })

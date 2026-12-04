@@ -21,6 +21,7 @@ import { toast } from "sonner"
 
 import { userApi } from "@/api/userApi"
 import { formatDate } from "@/lib/format"
+import { sanitizePlainText } from "@/lib/sanitize"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -86,7 +87,8 @@ export default function AccessRequestsPage() {
           sort: "-createdAt",
         }
 
-        if (debouncedSearch.trim()) params.search = debouncedSearch.trim()
+        const cleanSearch = sanitizePlainText(debouncedSearch, { maxLength: 100 })
+        if (cleanSearch) params.search = cleanSearch
 
         // Tab to status mapping
         if (tab !== "all") {

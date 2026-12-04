@@ -778,7 +778,7 @@ export default function CategoriesPage() {
               {editingCategory ? `Edit Category: ${editingCategory.name}` : "Create Category"}
             </DialogTitle>
             <DialogDescription>
-              Configure taxonomy attributes, parent hierarchy, media banner, and SEO discoverability.
+              Configure taxonomy attributes, parent hierarchy, and media banner.
             </DialogDescription>
           </DialogHeader>
 
@@ -888,7 +888,7 @@ export default function CategoriesPage() {
               <Label htmlFor="cat-desc">Description</Label>
               <Textarea
                 id="cat-desc"
-                placeholder="Category summary for navigation headers and SEO cards..."
+                placeholder="Category summary for navigation headers and archive banners..."
                 rows={2}
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}

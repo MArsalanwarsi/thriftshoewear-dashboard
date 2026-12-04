@@ -13,6 +13,7 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { ModuleSelectorGrid } from "@/components/AssignModulesModal"
 import { StaffActionDialog } from "@/components/StaffActionDialog"
+import { sanitizePlainText } from "@/lib/sanitize"
 
 function ApproveAccessForm({ user, open, onOpenChange, onConfirm, loading, isSuperAdmin }) {
   const [role, setRole] = React.useState(
@@ -25,7 +26,7 @@ function ApproveAccessForm({ user, open, onOpenChange, onConfirm, loading, isSup
     e.preventDefault()
     onConfirm({
       role,
-      reviewNotes,
+      reviewNotes: sanitizePlainText(reviewNotes, { multiline: true, maxLength: 500 }),
       assignedModules: role === "admin" ? assignedModules : null,
     })
   }

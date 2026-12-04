@@ -21,6 +21,7 @@ import {
 import ResourcePage from "@/components/pages/ResourcePage"
 import { MediaDeleteAlertDialog } from "@/components/common/MediaDeleteAlertDialog"
 import { compressImageBeforeUpload } from "@/lib/imageCompression"
+import { sanitizePlainText } from "@/lib/sanitize"
 import {
   fetchMedia,
   fetchStorageStats,
@@ -103,7 +104,7 @@ export function SiteAssetsPage() {
           fetchMedia({
             page: pageToLoad,
             limit: 24,
-            search,
+            search: sanitizePlainText(search, { maxLength: 100 }),
             folder: folder === "all" ? "" : folder,
             sync: true,
           }),

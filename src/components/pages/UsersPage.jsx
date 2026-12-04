@@ -25,6 +25,7 @@ import { toast } from "sonner"
 
 import { userApi } from "@/api/userApi"
 import { formatDate } from "@/lib/format"
+import { sanitizePlainText } from "@/lib/sanitize"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
   AlertDialog,
@@ -124,7 +125,8 @@ export default function UsersPage() {
           sort: "-createdAt",
         }
 
-        if (debouncedSearch.trim()) params.search = debouncedSearch.trim()
+        const cleanSearch = sanitizePlainText(debouncedSearch, { maxLength: 100 })
+        if (cleanSearch) params.search = cleanSearch
         if (roleFilter !== "__all") params.role = roleFilter
         if (statusFilter !== "__all") params.status = statusFilter
         if (accessFilter !== "__all") params.dashboardAccessStatus = accessFilter

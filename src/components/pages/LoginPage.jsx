@@ -10,12 +10,15 @@ import { clearAuthError, loginUser } from "@/redux/slices/authSlice"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { isValidEmailInput, sanitizePlainText } from "@/lib/sanitize"
 
 export default function LoginPage() {
   const dispatch = useDispatch()
   const router = useRouter()
   const { token, user, hydrated, status, error } = useSelector((state) => state.auth)
   const [form, setForm] = useState({ email: "", password: "" })
+
+  const [localError, setLocalError] = useState("")
 
   useEffect(() => () => dispatch(clearAuthError()), [dispatch])
 
@@ -27,7 +30,17 @@ export default function LoginPage() {
 
   const submit = (event) => {
     event.preventDefault()
-    dispatch(loginUser(form))
+    setLocalError("")
+    const cleanEmail = sanitizePlainText(form.email, { maxLength: 254 }).toLowerCase()
+    if (!isValidEmailInput(cleanEmail)) {
+      setLocalError("Please enter a valid email address.")
+      return
+    }
+    if (!form.password) {
+      setLocalError("Please enter your password.")
+      return
+    }
+    dispatch(loginUser({ email: cleanEmail, password: form.password }))
   }
 
   return (
@@ -53,9 +66,9 @@ export default function LoginPage() {
             required
           />
         </div>
-        {error && (
+        {(localError || error) && (
           <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            {error}
+            {localError || error}
           </div>
         )}
         <Button type="submit" className="w-full" disabled={status === "loading"}>

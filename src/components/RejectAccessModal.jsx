@@ -6,13 +6,14 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { InlineAlertBanner } from "@/components/common/FeedbackBanners"
 import { StaffActionDialog } from "@/components/StaffActionDialog"
+import { sanitizePlainText } from "@/lib/sanitize"
 
 function RejectAccessForm({ user, open, onOpenChange, onConfirm, loading, isSuperAdmin }) {
   const [reviewNotes, setReviewNotes] = React.useState("")
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    onConfirm({ reviewNotes })
+    onConfirm({ reviewNotes: sanitizePlainText(reviewNotes, { multiline: true, maxLength: 500 }) })
   }
 
   return (

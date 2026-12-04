@@ -25,6 +25,7 @@ import {
 import { RESOURCE_CONFIG, courierNames, getInitialFormValues } from "@/config/resources"
 import { formatCurrency, formatDate, humanize, shortId } from "@/lib/format"
 import { sanitizeSafeUrl } from "@/lib/url"
+import { isSafeInputUrl, sanitizeObjectStrings, sanitizePlainText } from "@/lib/sanitize"
 import { ImageUpload } from "@/components/common/ImageUpload"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -481,7 +482,7 @@ function OrderDetailsDialog({
 
   const handleShipSubmit = (e) => {
     e.preventDefault()
-    onFulfillTransition(order, "shipped", { courierName, trackingNumber, trackingUrl })
+    const cleanTracking = sanitizePlainText(trackingNumber, { maxLength: 80 }); const cleanUrl = sanitizePlainText(trackingUrl, { maxLength: 500 }); if (!cleanTracking) return; if (cleanUrl && !isSafeInputUrl(cleanUrl, { allowRelative: false })) return; onFulfillTransition(order, "shipped", { courierName, trackingNumber: cleanTracking, trackingUrl: cleanUrl })
     setShowShipForm(false)
   }
 
@@ -847,12 +848,12 @@ function PaymentProofDialog({
     payment.method
 
   const handleVerifySubmit = () => {
-    onVerify(payment, { notes: notes || "Verified by admin" })
+    onVerify(payment, { notes: sanitizePlainText(notes, { multiline: true, maxLength: 500 }) || "Verified by admin" })
   }
 
   const handleRejectSubmit = (e) => {
     e.preventDefault()
-    onReject(payment, { reason: rejectReason, notes })
+    const cleanReason = sanitizePlainText(rejectReason, { maxLength: 200 }); if (!cleanReason) return; onReject(payment, { reason: cleanReason, notes: sanitizePlainText(notes, { multiline: true, maxLength: 500 }) })
     setShowRejectForm(false)
   }
 
@@ -1159,7 +1160,7 @@ export default function ResourcePage({ resource }) {
 
   const listParams = useMemo(() => {
     const next = { ...params }
-    if (search && !config.searchDisabled) next.search = search
+    const cleanSearch = sanitizePlainText(search, { maxLength: 100 }); if (cleanSearch && !config.searchDisabled) next.search = cleanSearch
     return next
   }, [config.searchDisabled, params, search])
 
@@ -1196,7 +1197,8 @@ export default function ResourcePage({ resource }) {
     setFormError(null)
 
     try {
-      const payload = config.buildPayload(form, formMode, selected)
+      const invalidUrl = (config.fields || []).find((f) => f.type === "url" && String(form?.[f.name] ?? "").trim() && !isSafeInputUrl(form[f.name], { allowRelative: true })); if (invalidUrl) { setFormError(`${invalidUrl.label || invalidUrl.name} must be a valid http(s) URL or relative path.`); return }
+      const payload = sanitizeObjectStrings(config.buildPayload(form, formMode, selected), { multilineKeys: ["description", "shortDescription", "subtitle", "notes", "reviewNotes", "message"] })
       if (formMode === "create") {
         await dispatch(createRecord({ resource, body: payload })).unwrap()
       } else {
@@ -1269,7 +1271,8 @@ export default function ResourcePage({ resource }) {
   const submitAction = (event) => {
     event.preventDefault()
     if (!actionState) return
-    runActionNow(actionState.item, actionState.action, actionState.form)
+    const invalidUrl = (actionState.action?.fields || []).find((f) => f.type === "url" && String(actionState.form?.[f.name] ?? "").trim() && !isSafeInputUrl(actionState.form[f.name], { allowRelative: true })); if (invalidUrl) { setActionError(`${invalidUrl.label || invalidUrl.name} must be a valid http(s) URL or relative path.`); return }
+    runActionNow(actionState.item, actionState.action, sanitizeObjectStrings(actionState.form || {}, { multilineKeys: ["notes", "reviewNotes", "message", "description"] }))
   }
 
   const changePage = (direction) => {

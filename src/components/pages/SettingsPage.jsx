@@ -603,7 +603,7 @@ export default function SettingsPage() {
             )}
           </div>
           <p className="text-sm text-muted-foreground">
-            Configure global store parameters, payment gateways, fulfillment policies, and SEO metadata.
+            Configure global store parameters, payment gateways, fulfillment policies, and storefront appearance.
           </p>
         </div>
 

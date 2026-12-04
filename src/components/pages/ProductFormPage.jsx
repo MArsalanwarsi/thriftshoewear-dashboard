@@ -843,7 +843,7 @@ export default function ProductFormPage() {
             <CardHeader>
               <CardTitle className="text-base">Product Gallery (Max 3 Photos)</CardTitle>
               <CardDescription>
-                Upload up to 3 high-resolution photos or select from existing media assets. Photos are compressed to WebP and hosted on Cloudflare R2; product SEO tags are generated automatically.
+                Upload up to 3 high-resolution photos or select from existing media assets. Photos are compressed to WebP and hosted on Cloudflare R2.
               </CardDescription>
             </CardHeader>
             <CardContent>

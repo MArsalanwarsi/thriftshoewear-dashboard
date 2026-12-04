@@ -19,6 +19,7 @@ import {
   useUpdateFeedbackMutation,
 } from "@/redux/hooks"
 import { formatDate } from "@/lib/format"
+import { sanitizePlainText } from "@/lib/sanitize"
 import { AdminPageHeader } from "@/components/common/AdminPageHeader"
 import { AdminEmptyState, TableSkeleton } from "@/components/common/TableStates"
 import { Badge } from "@/components/ui/badge"
@@ -88,7 +89,8 @@ export default function FeedbackPage() {
 
   const queryParams = React.useMemo(() => {
     const params = { page, limit: 20 }
-    if (debouncedSearch.trim()) params.search = debouncedSearch.trim()
+    const cleanSearch = sanitizePlainText(debouncedSearch, { maxLength: 100 })
+    if (cleanSearch) params.search = cleanSearch
     if (sentimentFilter !== "__all") params.sentiment = sentimentFilter
     if (statusFilter !== "__all") params.status = statusFilter
     return params
@@ -130,7 +132,10 @@ export default function FeedbackPage() {
     try {
       await updateFeedbackMutation({
         id: selectedItem._id,
-        body: { status: nextStatus, adminNote },
+        body: {
+          status: nextStatus,
+          adminNote: sanitizePlainText(adminNote, { multiline: true, maxLength: 500 }),
+        },
       }).unwrap()
       toast.success("Feedback updated")
       setSelectedItem(null)

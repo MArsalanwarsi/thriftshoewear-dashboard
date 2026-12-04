@@ -62,7 +62,7 @@ export const ADMIN_MODULES = [
   {
     key: "settings",
     label: "Settings",
-    description: "Configure store branding, contact details, shipping rates, and SEO.",
+    description: "Configure store branding, contact details, shipping rates, and hero banners.",
     href: "/settings",
   },
 ]
