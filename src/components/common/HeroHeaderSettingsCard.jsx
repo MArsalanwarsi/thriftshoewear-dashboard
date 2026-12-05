@@ -289,7 +289,7 @@ export function HeroHeaderSettingsCard({ form, onChange }) {
             imageHelper="Recommended wide landscape 1920x1080 or higher (stored on R2)"
             videoHelper="Strictly <= 100 MB (MP4 / WebM / MOV) uploaded directly to R2"
             urlInputId="heroImageDirectUrl"
-            urlPlaceholder="/pixio/campaign-hero-drop04.jpg"
+            urlPlaceholder="https://cdn.thriftshoewear.com/hero.jpg or uploaded URL"
             uploadLabel="Uploading Desktop Video to Cloudflare R2..."
           />
 

@@ -167,7 +167,7 @@ const initialFormState = {
 
   // Storefront Hero Header
   heroMediaType: "image",
-  heroMediaUrl: "/pixio/campaign-hero-drop04.jpg",
+  heroMediaUrl: "",
   heroMediaPublicId: "",
   heroMobileMediaType: "image",
   heroMobileMediaUrl: "",
@@ -195,7 +195,7 @@ const initialFormState = {
   editorialBannerHeadline: "Curated 1-of-1 footwear & vintage, authenticated by hand.",
   editorialBannerCtaText: "Shop now",
   editorialBannerCtaUrl: "/shop",
-  editorialBannerImageUrl: "/pixio/campaign-hero-drop04.jpg",
+  editorialBannerImageUrl: "",
   editorialBannerImagePublicId: "",
 }
 
@@ -250,7 +250,7 @@ function mapSettingsToForm(settings) {
     maintenanceEnabled: Boolean(settings.maintenanceMode?.isEnabled),
     maintenanceMessage: settings.maintenanceMode?.message || "",
     heroMediaType: settings.heroHeader?.mediaType === "video" ? "video" : "image",
-    heroMediaUrl: settings.heroHeader?.mediaUrl ?? "/pixio/campaign-hero-drop04.jpg",
+    heroMediaUrl: settings.heroHeader?.mediaUrl ?? "",
     heroMediaPublicId: settings.heroHeader?.mediaPublicId || "",
     heroMobileMediaType: settings.heroHeader?.mobileMediaType === "video" ? "video" : "image",
     heroMobileMediaUrl: settings.heroHeader?.mobileMediaUrl || "",
@@ -303,7 +303,7 @@ function mapSettingsToForm(settings) {
     editorialBannerCtaText: settings.editorialBanner?.ctaText || "Shop now",
     editorialBannerCtaUrl: settings.editorialBanner?.ctaUrl || "/shop",
     editorialBannerImageUrl:
-      settings.editorialBanner?.image?.url ?? "/pixio/campaign-hero-drop04.jpg",
+      settings.editorialBanner?.image?.url ?? "",
     editorialBannerImagePublicId: settings.editorialBanner?.image?.publicId || "",
   }
 }

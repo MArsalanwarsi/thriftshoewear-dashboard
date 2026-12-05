@@ -38,8 +38,7 @@ export function EditorialBannerSettingsCard({ form, onChange }) {
     form.editorialBannerHeadline ||
     "Curated 1-of-1 footwear & vintage, authenticated by hand."
   const ctaText = form.editorialBannerCtaText || "Shop now"
-  const previewImageUrl =
-    (form.editorialBannerImageUrl || "").trim() || "/pixio/campaign-hero-drop04.jpg"
+  const previewImageUrl = (form.editorialBannerImageUrl || "").trim()
 
   return (
     <Card>
@@ -111,7 +110,7 @@ export function EditorialBannerSettingsCard({ form, onChange }) {
                 id="editorialBannerImageUrl"
                 value={form.editorialBannerImageUrl || ""}
                 onChange={(e) => onChange("editorialBannerImageUrl", e.target.value)}
-                placeholder="/pixio/campaign-hero-drop04.jpg or uploaded URL"
+                placeholder="https://cdn.thriftshoewear.com/... or uploaded URL"
               />
             </div>
           </div>
