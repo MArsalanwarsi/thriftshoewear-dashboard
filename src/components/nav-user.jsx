@@ -3,6 +3,7 @@
 import {
   ChevronsUpDown,
   LogOut,
+  MonitorSmartphone,
   Settings,
   UserCheck,
   Users,
@@ -109,6 +110,12 @@ export function NavUser({ user: propUser }) {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
+              <DropdownMenuItem asChild>
+                <Link href="/sessions" className="flex items-center gap-2 cursor-pointer">
+                  <MonitorSmartphone className="size-4" />
+                  <span>Active Sessions</span>
+                </Link>
+              </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link href="/settings" className="flex items-center gap-2 cursor-pointer">
                   <Settings className="size-4" />

@@ -8,6 +8,10 @@ export const userApi = {
   login: (credentials) => authClient.post("/login", credentials),
   getMe: (token) => dedupedGet(authClient, "/me", { token }),
   logout: () => authClient.post("/logout"),
+  getSessions: (token) => authClient.get("/sessions", { token }),
+  revokeSession: (sessionId, token) =>
+    authClient.delete(`/sessions/${encodeSegment(sessionId)}`, { token }),
+  revokeOtherSessions: (token) => authClient.post("/sessions/revoke-others", {}, { token }),
   registerDashboardUser: (payload) => authClient.post("/dashboard-register", payload),
   forgotPassword: (payload) => authClient.post("/forgot-password", payload),
   resetPassword: ({ token, password }) =>

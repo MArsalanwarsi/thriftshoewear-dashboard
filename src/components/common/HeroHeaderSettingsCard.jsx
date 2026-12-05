@@ -27,7 +27,73 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { Textarea } from "@/components/ui/textarea"
-import { uploadVideo, validateHeroVideo } from "@/api/uploadApi"
+import { uploadSingle, uploadVideo, validateHeroVideo } from "@/api/uploadApi"
+
+async function captureVideoPosterFile(file) {
+  if (typeof document === "undefined" || !file) return null
+  return new Promise((resolve) => {
+    const objectUrl = URL.createObjectURL(file)
+    const video = document.createElement("video")
+    let settled = false
+    const done = (result) => {
+      if (settled) return
+      settled = true
+      URL.revokeObjectURL(objectUrl)
+      resolve(result)
+    }
+    const timer = setTimeout(() => done(null), 5000)
+    video.muted = true
+    video.playsInline = true
+    video.preload = "metadata"
+    video.src = objectUrl
+
+    video.onloadedmetadata = () => {
+      const targetTime = video.duration && video.duration > 0.2 ? 0.15 : 0
+      try {
+        video.currentTime = targetTime
+      } catch {
+        clearTimeout(timer)
+        done(null)
+      }
+    }
+    video.onseeked = () => {
+      try {
+        const vw = video.videoWidth || 0
+        const vh = video.videoHeight || 0
+        if (!vw || !vh) {
+          clearTimeout(timer)
+          done(null)
+          return
+        }
+        const scale = Math.min(1, 1440 / vw)
+        const canvas = document.createElement("canvas")
+        canvas.width = Math.max(1, Math.round(vw * scale))
+        canvas.height = Math.max(1, Math.round(vh * scale))
+        const ctx = canvas.getContext("2d")
+        ctx?.drawImage(video, 0, 0, canvas.width, canvas.height)
+        canvas.toBlob(
+          (blob) => {
+            clearTimeout(timer)
+            if (!blob) {
+              done(null)
+              return
+            }
+            done(new File([blob], "hero-poster.webp", { type: "image/webp" }))
+          },
+          "image/webp",
+          0.82
+        )
+      } catch {
+        clearTimeout(timer)
+        done(null)
+      }
+    }
+    video.onerror = () => {
+      clearTimeout(timer)
+      done(null)
+    }
+  })
+}
 
 const HEX_COLOR_RE = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i
 
@@ -66,9 +132,12 @@ function HeroViewportMediaPanel({
   icon: Icon,
   mediaType,
   mediaUrl,
+  posterUrl,
   onTypeChange,
   onUrlChange,
   onPublicIdChange,
+  onPosterUrlChange,
+  onPosterPublicIdChange,
   imageLabel,
   imageAspectRatio,
   imageHelper,
@@ -96,12 +165,26 @@ function HeroViewportMediaPanel({
     setVideoUploading(true)
     setVideoProgress(2)
     try {
-      const result = await uploadVideo(file, (pct) => setVideoProgress(pct), {
-        folder: "hero-videos",
-      })
+      const [posterFile, result] = await Promise.all([
+        captureVideoPosterFile(file).catch(() => null),
+        uploadVideo(file, (pct) => setVideoProgress(pct), {
+          folder: "hero-videos",
+        }),
+      ])
       onTypeChange("video")
       onUrlChange(result.url)
       onPublicIdChange(result.key || "")
+      if (posterFile && onPosterUrlChange) {
+        try {
+          const posterUpload = await uploadSingle(posterFile, { folder: "hero" })
+          if (posterUpload?.url) {
+            onPosterUrlChange(posterUpload.url)
+            onPosterPublicIdChange?.(posterUpload.key || "")
+          }
+        } catch {
+          // Non-fatal: video still uploaded even if poster fails
+        }
+      }
       toast.success(`${title} video uploaded to Cloudflare R2`)
     } catch (err) {
       toast.error(err.message || `Failed to upload ${title.toLowerCase()} video`)
@@ -166,6 +249,7 @@ function HeroViewportMediaPanel({
             <div className="relative overflow-hidden rounded-lg border bg-black">
               <video
                 src={trimmedUrl}
+                poster={posterUrl || undefined}
                 controls
                 muted
                 loop
@@ -216,6 +300,19 @@ function HeroViewportMediaPanel({
               </div>
             )}
           </UploadDropzone>
+          <div className="pt-1">
+            <ImageUpload
+              value={posterUrl || ""}
+              onChange={(url, result) => {
+                onPosterUrlChange?.(url || "")
+                onPosterPublicIdChange?.(result?.key || result?.publicId || "")
+              }}
+              folder="hero"
+              label="Video Poster Frame (Optional — auto-captured on upload)"
+              aspectRatio={imageAspectRatio}
+              helperText="Fast WebP frame shown cleanly while the video buffers"
+            />
+          </div>
         </div>
       )}
 
@@ -281,9 +378,12 @@ export function HeroHeaderSettingsCard({ form, onChange }) {
             icon={Monitor}
             mediaType={desktopType}
             mediaUrl={form.heroMediaUrl}
+            posterUrl={form.heroPosterUrl}
             onTypeChange={(val) => onChange("heroMediaType", val)}
             onUrlChange={(val) => onChange("heroMediaUrl", val)}
             onPublicIdChange={(val) => onChange("heroMediaPublicId", val)}
+            onPosterUrlChange={(val) => onChange("heroPosterUrl", val)}
+            onPosterPublicIdChange={(val) => onChange("heroPosterPublicId", val)}
             imageLabel="Desktop Hero Image"
             imageAspectRatio="video"
             imageHelper="Recommended wide landscape 1920x1080 or higher (stored on R2)"
@@ -299,9 +399,12 @@ export function HeroHeaderSettingsCard({ form, onChange }) {
             icon={Smartphone}
             mediaType={mobileType}
             mediaUrl={form.heroMobileMediaUrl}
+            posterUrl={form.heroMobilePosterUrl}
             onTypeChange={(val) => onChange("heroMobileMediaType", val)}
             onUrlChange={(val) => onChange("heroMobileMediaUrl", val)}
             onPublicIdChange={(val) => onChange("heroMobileMediaPublicId", val)}
+            onPosterUrlChange={(val) => onChange("heroMobilePosterUrl", val)}
+            onPosterPublicIdChange={(val) => onChange("heroMobilePosterPublicId", val)}
             imageLabel="Mobile Hero Image"
             imageAspectRatio="square"
             imageHelper="Recommended vertical crop (e.g. 1080x1440). Falls back to Desktop if empty."
