@@ -3,12 +3,15 @@ import assert from "node:assert/strict"
 import { apiRequest, API_BASE_URL, sanitizeApiBaseUrl, getClientApiBaseUrl, setInMemoryCsrfToken } from "../../src/api/client.js"
 import { GET as proxyGet, POST as proxyPost } from "../../src/app/api/v1/[...path]/route.js"
 
-test("api.js uses Next.js NEXT_PUBLIC_API_BASE_URL or canonical primary domain with Vercel fallback", () => {
+test("api.js uses server BACKEND_API_URL config while browserApiConfig hides upstream URLs behind /api/v1", async () => {
   assert.match(API_BASE_URL, /^https?:\/\/.+\/api\/v1$/)
   assert.equal(
     sanitizeApiBaseUrl("https://backend.thriftshoewear.com/api/v1)"),
     "https://backend.thriftshoewear.com/api/v1",
   )
+  const browserCfg = await import("../../src/lib/browserApiConfig.js")
+  assert.equal(browserCfg.getServerApiBaseUrl(), "/api/v1")
+  assert.equal(browserCfg.PRIMARY_BACKEND_API_URL, "/api/v1")
 })
 
 test("apiRequest serializes query params, sends credentials + CSRF header, and purges legacy keys on 401", async () => {

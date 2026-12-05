@@ -1,4 +1,10 @@
+import path from "node:path"
+import { fileURLToPath } from "node:url"
 import withSerwistInit from "@serwist/next"
+
+const configDir = path.dirname(fileURLToPath(import.meta.url))
+const serverApiConfigPath = path.resolve(configDir, "src/lib/serverApiConfig.js")
+const browserApiConfigPath = path.resolve(configDir, "src/lib/browserApiConfig.js")
 
 const withSerwist = withSerwistInit({
   swSrc: "src/app/sw.js",
@@ -49,6 +55,22 @@ const nextConfig = {
   },
   webpack(config, options = {}) {
     if (!options.isServer) {
+      config.resolve = config.resolve || {}
+      config.resolve.alias = {
+        ...(config.resolve.alias || {}),
+        "@/lib/serverApiConfig": browserApiConfigPath,
+        [serverApiConfigPath]: browserApiConfigPath,
+      }
+      if (typeof options?.webpack?.NormalModuleReplacementPlugin === "function") {
+        config.plugins = config.plugins || []
+        config.plugins.push(
+          new options.webpack.NormalModuleReplacementPlugin(
+            /[\\/]src[\\/]lib[\\/]serverApiConfig(?:\.js)?$/,
+            browserApiConfigPath,
+          ),
+        )
+      }
+
       config.optimization = config.optimization || {}
       config.optimization.splitChunks = {
         chunks: "all",
