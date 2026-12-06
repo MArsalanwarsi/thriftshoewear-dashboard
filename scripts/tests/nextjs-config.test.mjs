@@ -12,8 +12,13 @@ test("Next.js Config: next.config.mjs enforces webpack splitChunks & image forma
   const config = configMod.default
 
   assert.equal(config.reactStrictMode, true)
+  assert.equal(config.poweredByHeader, false)
   assert.ok(config.images?.formats?.includes("image/avif"))
   assert.ok(config.images?.formats?.includes("image/webp"))
+  assert.equal(
+    config.images?.remotePatterns?.some((p) => p.hostname === "**"),
+    false,
+  )
   assert.ok(config.experimental?.optimizePackageImports?.includes("lucide-react"))
   assert.ok(config.experimental?.optimizePackageImports?.includes("recharts"))
 

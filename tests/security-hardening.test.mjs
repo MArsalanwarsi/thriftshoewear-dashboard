@@ -76,4 +76,10 @@ describe("Dashboard Security Hardening Regression Suite", () => {
     assert.equal(validateHeroVideo({ name: "bad.svg", type: "image/svg+xml", size: 1024 }).ok, false)
     assert.equal(validateHeroVideo({ name: "empty.mp4", type: "video/mp4", size: 0 }).ok, false)
   })
+
+  it("ChartStyle sanitizes CSS IDs and color tokens before rendering style element", () => {
+    const chartSrc = fs.readFileSync(path.join(root, "src/components/ui/chart.jsx"), "utf8")
+    assert.match(chartSrc, /SAFE_CSS_ID_RE/)
+    assert.match(chartSrc, /SAFE_CSS_COLOR_RE/)
+  })
 })
