@@ -1,4 +1,5 @@
 import crypto from "crypto"
+import { bumpCacheVersions, checkDashboardRateLimit } from "@/lib/redis"
 import {
   PRIMARY_BACKEND_API_URL,
   FALLBACK_BACKEND_API_URL,
@@ -167,6 +168,40 @@ async function handleProxy(req, context) {
   }
   attachClientTelemetryHeaders(req.headers, headers)
 
+  if (
+    req.method.toUpperCase() === "POST" &&
+    (encodedPath === "auth/login" ||
+      encodedPath === "auth/dashboard-register" ||
+      encodedPath === "auth/forgot-password" ||
+      encodedPath.startsWith("auth/reset-password"))
+  ) {
+    const rl = await checkDashboardRateLimit({
+      scope: "dash-auth",
+      identifier: headers.get("x-tsw-client-ip") || "anonymous",
+      limit: 20,
+      windowSeconds: 600,
+    })
+    if (!rl.allowed) {
+      const retryAfter = Math.max(1, Math.ceil((rl.reset - Date.now()) / 1000))
+      return new Response(
+        JSON.stringify({
+          success: false,
+          message: "Too many authentication requests. Please wait before trying again.",
+          retryAfterSeconds: retryAfter,
+        }),
+        {
+          status: 429,
+          headers: {
+            "content-type": "application/json",
+            "Retry-After": String(retryAfter),
+            "X-RateLimit-Limit": String(rl.limit),
+            "X-RateLimit-Remaining": String(rl.remaining),
+          },
+        },
+      )
+    }
+  }
+
   const requestOrigin = req.headers.get("origin")
   if (requestOrigin && !(isLoopbackOrigin(requestOrigin) && requestOrigin === incomingUrl.origin)) {
     headers.set("origin", requestOrigin)
@@ -254,6 +289,19 @@ async function handleProxy(req, context) {
   }
 
   const payload = await upstream.arrayBuffer()
+  if (req.method.toUpperCase() !== "GET" && upstream.status < 400) {
+    const namespaces = []
+    if (encodedPath.startsWith("products")) namespaces.push("products", "product-detail", "site", "sitemap", "dashboard")
+    else if (encodedPath.startsWith("categories")) namespaces.push("categories", "products", "product-detail", "site", "sitemap", "dashboard")
+    else if (encodedPath.startsWith("site")) namespaces.push("site", "features", "sitemap", "products", "product-detail", "coupons", "dashboard")
+    else if (encodedPath.startsWith("coupons")) namespaces.push("coupons", "orders", "dashboard")
+    else if (encodedPath.startsWith("reviews")) namespaces.push("reviews", "products", "product-detail", "dashboard")
+    else if (encodedPath.startsWith("orders")) namespaces.push("orders", "products", "product-detail", "payments", "shipments", "coupons", "sitemap", "dashboard")
+
+    if (namespaces.length > 0) {
+      await bumpCacheVersions(...namespaces)
+    }
+  }
   return new Response(payload, {
     status: upstream.status,
     statusText: upstream.statusText,

@@ -172,3 +172,15 @@ test("Same-origin BFF proxy forwards cookies, rewrites Set-Cookie, and fails ove
     globalThis.fetch = originalFetch
   }
 })
+
+test("Dashboard lib/redis.js stays server-only and safely degrades when offline/unconfigured", async () => {
+  const { getUpstashRedis, checkDashboardRateLimit } = await import("../../src/lib/redis.js")
+  const prevWin = globalThis.window
+  globalThis.window = {}
+  assert.equal(getUpstashRedis(), null, "Upstash client must return null in browser context")
+  if (prevWin === undefined) delete globalThis.window
+  else globalThis.window = prevWin
+
+  const rl = await checkDashboardRateLimit({ scope: "dash-auth", identifier: "127.0.0.1" })
+  assert.equal(rl.allowed, true)
+})
