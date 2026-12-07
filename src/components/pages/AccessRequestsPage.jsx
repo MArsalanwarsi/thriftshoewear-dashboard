@@ -233,7 +233,7 @@ export default function AccessRequestsPage() {
       {/* Tabs & Search Filter */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <Tabs value={tab} onValueChange={(val) => { setTab(val); setPage(1); }} className="w-full sm:w-auto">
-          <TabsList className="grid grid-cols-4 w-full sm:w-auto">
+          <TabsList className="inline-flex h-auto w-full flex-wrap justify-start gap-1 sm:w-auto">
             <TabsTrigger value="pending" className="text-xs">
               Pending
             </TabsTrigger>

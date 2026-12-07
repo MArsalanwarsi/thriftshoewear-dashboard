@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { clearAuthError, forgotPassword } from "@/redux/slices/authSlice"
+import TurnstileWidget, { TURNSTILE_SITE_KEY } from "@/components/common/TurnstileWidget"
 import { isValidEmailInput, sanitizePlainText } from "@/lib/sanitize"
 
 export default function ForgotPasswordPage() {
@@ -18,6 +19,8 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("")
 
   const [localError, setLocalError] = useState("")
+  const [turnstileToken, setTurnstileToken] = useState("")
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0)
 
   useEffect(() => () => dispatch(clearAuthError()), [dispatch])
 
@@ -29,7 +32,19 @@ export default function ForgotPasswordPage() {
       setLocalError("Please enter a valid email address.")
       return
     }
-    dispatch(forgotPassword({ email: cleanEmail }))
+    if (TURNSTILE_SITE_KEY && !turnstileToken) {
+      setLocalError("Please complete the security check before submitting.")
+      return
+    }
+    dispatch(
+      forgotPassword({
+        email: cleanEmail,
+        ...(turnstileToken ? { "cf-turnstile-response": turnstileToken } : {}),
+      })
+    ).finally(() => {
+      setTurnstileToken("")
+      setTurnstileResetKey((n) => n + 1)
+    })
   }
 
   return (
@@ -47,6 +62,14 @@ export default function ForgotPasswordPage() {
         </div>
         {message && <InlineAlertBanner variant="success">{message}</InlineAlertBanner>}
         {(localError || error) && <InlineAlertBanner variant="error">{localError || error}</InlineAlertBanner>}
+        {TURNSTILE_SITE_KEY && (
+          <TurnstileWidget
+            action="dashboard_forgot_password"
+            resetSignal={turnstileResetKey}
+            onTokenChange={setTurnstileToken}
+            onLoadError={() => setLocalError("Security check could not load. Please disable script blockers and refresh.")}
+          />
+        )}
         <Button type="submit" className="w-full" disabled={status === "loading"}>
           <Mail className="size-4" />
           {status === "loading" ? "Sending..." : "Send reset link"}

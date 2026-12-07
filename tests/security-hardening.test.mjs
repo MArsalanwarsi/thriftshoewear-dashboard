@@ -68,6 +68,13 @@ describe("Dashboard Security Hardening Regression Suite", () => {
     assert.ok(keys.get("Content-Security-Policy")?.includes("frame-ancestors 'none'"))
     assert.ok(keys.get("Content-Security-Policy")?.includes("media-src 'self' data: blob: https:"))
     assert.ok(keys.get("Content-Security-Policy")?.includes("https://*.r2.cloudflarestorage.com"))
+    assert.ok(keys.get("Content-Security-Policy")?.includes("https://challenges.cloudflare.com"))
+    assert.ok(keys.get("Content-Security-Policy")?.includes("frame-src 'self' https://challenges.cloudflare.com"))
+  })
+
+  it("ProductFormPage TabsList uses wrapping intrinsic layout instead of cramped equal-column grid", () => {
+    const src = fs.readFileSync(path.join(root, "src/components/pages/ProductFormPage.jsx"), "utf8")
+    assert.match(src, /<TabsList className="inline-flex h-auto w-full flex-wrap justify-start gap-1 sm:w-fit">/)
   })
 
   it("validateHeroVideo strictly allows MP4/WebM/MOV at <= 100 MB", () => {

@@ -462,7 +462,7 @@ async function runInteractiveSuite(browser, featureStateRef) {
   const guestCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   const guestPage = await guestCtx.newPage()
   guestPage.on("pageerror", (err) => runtimeErrors.push(err.message))
-  await guestPage.goto(`${BASE_URL}/login`, { waitUntil: "networkidle" })
+  await guestPage.goto(`${BASE_URL}/login`, { waitUntil: "domcontentloaded" })
   await guestPage.getByText("Admin login").waitFor()
 
   const [robotsRes, sitemapRes, llmsRes, llmsFullRes, ogRes, manifestRes, swRes, offlineRes, loginHtmlRes] =
@@ -583,6 +583,23 @@ async function runInteractiveSuite(browser, featureStateRef) {
   await superPage.getByRole("button", { name: /Confirm Deactivate/i }).click()
   await superPage.getByText("Password-Locked (8/9 Active)").waitFor()
   console.log("PASS  Super Admin /features enforces password re-entry")
+
+  await superPage.goto(`${BASE_URL}/products/new`, { waitUntil: "domcontentloaded" })
+  await superPage.getByRole("tab", { name: /Shipping & Attributes/i }).waitFor()
+  const tabsLayout = await superPage.evaluate(() => {
+    const list = document.querySelector('[role="tablist"]')
+    const tabs = [...document.querySelectorAll('[role="tablist"] [role="tab"]')]
+    if (!list || tabs.length < 4) return { ok: false, reason: "missing tabs" }
+    const listRect = list.getBoundingClientRect()
+    const rects = tabs.map((t) => t.getBoundingClientRect())
+    const overflows = rects.some((r) => r.right > listRect.right + 1 || r.left < listRect.left - 1)
+    const overlaps = rects.some((r, i) => i > 0 && rects[i - 1].right > r.left + 1 && Math.abs(rects[i - 1].top - r.top) < 4)
+    return { ok: !overflows && !overlaps, overflows, overlaps, count: tabs.length }
+  })
+  if (!tabsLayout.ok) {
+    throw new Error(`ProductFormPage TabsList layout broken: ${JSON.stringify(tabsLayout)}`)
+  }
+  console.log(`PASS  ProductFormPage tabs render cleanly without overlap/overflow: ${JSON.stringify(tabsLayout)}`)
 
   await superCtx.close()
   if (runtimeErrors.length > 0) {

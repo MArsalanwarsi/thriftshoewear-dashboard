@@ -290,7 +290,7 @@ export default function PaymentsPage() {
               }}
               className="w-full md:w-auto"
             >
-              <TabsList className="grid grid-cols-3 sm:grid-cols-6 h-9">
+              <TabsList className="inline-flex h-auto w-full flex-wrap justify-start gap-1 sm:w-auto">
                 <TabsTrigger value="all" className="text-xs">
                   All
                 </TabsTrigger>

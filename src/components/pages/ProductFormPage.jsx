@@ -415,7 +415,7 @@ export default function ProductFormPage() {
 
       {/* Main Tabs Container */}
       <Tabs defaultValue="general" className="w-full">
-        <TabsList className="grid w-full grid-cols-4 lg:w-[480px]">
+        <TabsList className="inline-flex h-auto w-full flex-wrap justify-start gap-1 sm:w-fit">
           <TabsTrigger value="general">General</TabsTrigger>
           <TabsTrigger value="variants">Variants ({variants.length})</TabsTrigger>
           <TabsTrigger value="images">Gallery ({images.length}/3)</TabsTrigger>

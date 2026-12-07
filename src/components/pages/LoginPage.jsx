@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation"
 import { LockKeyhole } from "lucide-react"
 import AuthFrame from "@/components/AuthFrame"
 import { clearAuthError, loginUser } from "@/redux/slices/authSlice"
+import TurnstileWidget, { TURNSTILE_SITE_KEY } from "@/components/common/TurnstileWidget"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -19,6 +20,8 @@ export default function LoginPage() {
   const [form, setForm] = useState({ email: "", password: "" })
 
   const [localError, setLocalError] = useState("")
+  const [turnstileToken, setTurnstileToken] = useState("")
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0)
 
   useEffect(() => () => dispatch(clearAuthError()), [dispatch])
 
@@ -40,7 +43,20 @@ export default function LoginPage() {
       setLocalError("Please enter your password.")
       return
     }
-    dispatch(loginUser({ email: cleanEmail, password: form.password }))
+    if (TURNSTILE_SITE_KEY && !turnstileToken) {
+      setLocalError("Please complete the security check before signing in.")
+      return
+    }
+    dispatch(
+      loginUser({
+        email: cleanEmail,
+        password: form.password,
+        ...(turnstileToken ? { "cf-turnstile-response": turnstileToken } : {}),
+      })
+    ).finally(() => {
+      setTurnstileToken("")
+      setTurnstileResetKey((n) => n + 1)
+    })
   }
 
   return (
@@ -70,6 +86,14 @@ export default function LoginPage() {
           <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {localError || error}
           </div>
+        )}
+        {TURNSTILE_SITE_KEY && (
+          <TurnstileWidget
+            action="dashboard_login"
+            resetSignal={turnstileResetKey}
+            onTokenChange={setTurnstileToken}
+            onLoadError={() => setLocalError("Security check could not load. Please disable script blockers and refresh.")}
+          />
         )}
         <Button type="submit" className="w-full" disabled={status === "loading"}>
           <LockKeyhole className="size-4" />
