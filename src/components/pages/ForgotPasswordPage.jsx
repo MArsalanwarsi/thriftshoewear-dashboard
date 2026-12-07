@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useDispatch, useSelector } from "react-redux"
-import { Loader2, Mail } from "lucide-react"
+import { ExternalLink, Loader2, Mail, MailCheck } from "lucide-react"
 import AuthFrame from "@/components/AuthFrame"
 import { InlineAlertBanner } from "@/components/common/FeedbackBanners"
 import { Button } from "@/components/ui/button"
@@ -19,6 +19,7 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("")
 
   const [localError, setLocalError] = useState("")
+  const [sentEmail, setSentEmail] = useState("")
   const [submitting, setSubmitting] = useState(false)
   const submittingRef = useRef(false)
   const [turnstileToken, setTurnstileToken] = useState("")
@@ -47,12 +48,79 @@ export default function ForgotPasswordPage() {
         email: cleanEmail,
         ...(turnstileToken ? { "cf-turnstile-response": turnstileToken } : {}),
       })
-    ).finally(() => {
-      submittingRef.current = false
-      setSubmitting(false)
-      setTurnstileToken("")
-      setTurnstileResetKey((n) => n + 1)
-    })
+    )
+      .unwrap()
+      .then(() => {
+        setSentEmail(cleanEmail)
+      })
+      .catch(() => {
+        // Error state is managed in authReducer
+      })
+      .finally(() => {
+        submittingRef.current = false
+        setSubmitting(false)
+        setTurnstileToken("")
+        setTurnstileResetKey((n) => n + 1)
+      })
+  }
+
+  const handleUseAnotherEmail = () => {
+    setSentEmail("")
+    setEmail("")
+    setLocalError("")
+    setTurnstileToken("")
+    setTurnstileResetKey((n) => n + 1)
+    dispatch(clearAuthError())
+  }
+
+  if (sentEmail) {
+    return (
+      <AuthFrame
+        title="Check your email"
+        description="A password reset link has been dispatched if the email is registered."
+      >
+        <div className="space-y-4">
+          <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">
+            <div className="flex items-start gap-2.5">
+              <MailCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <div className="space-y-1">
+                <p className="font-medium">Reset link is sent to your email</p>
+                <p className="text-xs opacity-90">
+                  {message || "If that email exists, a password reset link has been sent."}
+                </p>
+                <p className="text-xs font-mono break-all">{sentEmail}</p>
+              </div>
+            </div>
+          </div>
+
+          <Button asChild className="w-full">
+            <a
+              href="https://mail.google.com"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <ExternalLink className="size-4" aria-hidden="true" />
+              Open Gmail
+            </a>
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            onClick={handleUseAnotherEmail}
+          >
+            Try another email
+          </Button>
+
+          <p className="text-center text-sm text-muted-foreground">
+            <Link className="font-medium text-foreground underline-offset-4 hover:underline" href="/login">
+              Back to login
+            </Link>
+          </p>
+        </div>
+      </AuthFrame>
+    )
   }
 
   return (

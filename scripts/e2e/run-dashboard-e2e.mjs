@@ -548,12 +548,19 @@ async function runInteractiveSuite(browser, featureStateRef) {
   ) {
     throw new Error(`ForgotPassword loading/double-click guard failed: ${JSON.stringify({ forgotLoading, forgotCallCount })}`)
   }
+  await guestPage.getByText("Reset link is sent to your email").waitFor()
   await guestPage.getByText("If that email exists, a password reset link has been sent.").waitFor()
+  const gmailHref = await guestPage.getByRole("link", { name: /Open Gmail/i }).getAttribute("href")
+  if (gmailHref !== "https://mail.google.com") {
+    throw new Error(`Expected Open Gmail link to point to https://mail.google.com, got ${gmailHref}`)
+  }
+  await guestPage.getByRole("button", { name: /Try another email/i }).click()
+  await guestPage.locator("#email").waitFor()
   if (forgotCallCount !== 1) {
     throw new Error(`ForgotPassword permitted duplicate submit calls: ${forgotCallCount}`)
   }
   await guestCtx.close()
-  console.log("PASS  ForgotPassword shows spinner/Sending... state and prevents rapid double-click submissions")
+  console.log("PASS  ForgotPassword shows spinner/Sending... state, transitions to sent confirmation with Open Gmail button, and prevents double-click")
   console.log("PASS  SEO/GEO (/robots.txt, /sitemap.xml, /llms.txt, /api/og PNG, JSON-LD) + PWA (/sw.js, /manifest.webmanifest, /~offline)")
 
   // 2. Regular Admin isolation
