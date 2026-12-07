@@ -39,6 +39,7 @@ export const logoutReducer = (state) => {
 }
 
 export const clearAuthErrorReducer = (state) => {
+  state.status = "idle"
   state.error = null
   state.message = null
 }

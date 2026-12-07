@@ -460,6 +460,13 @@ async function runInteractiveSuite(browser, featureStateRef) {
 
   // 1. SEO, GEO & PWA endpoints
   const guestCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  await guestCtx.route("**/challenges.cloudflare.com/**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/javascript",
+      body: "window.turnstile = { render: (el, opts) => { window.__mockTurnstileReady = false; setTimeout(() => { opts.callback('mock-turnstile-token'); window.__mockTurnstileReady = true; }, 20); return 'w1'; }, reset: () => {}, remove: () => {} };",
+    })
+  )
   const guestPage = await guestCtx.newPage()
   guestPage.on("pageerror", (err) => runtimeErrors.push(err.message))
   await guestPage.goto(`${BASE_URL}/login`, { waitUntil: "domcontentloaded" })
@@ -494,7 +501,59 @@ async function runInteractiveSuite(browser, featureStateRef) {
   ) {
     throw new Error("SEO/GEO/PWA endpoint verification failed")
   }
+
+  let forgotCallCount = 0
+  await guestCtx.route("**/api/v1/auth/forgot-password", async (route) => {
+    forgotCallCount += 1
+    await new Promise((r) => setTimeout(r, 600))
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        status: "success",
+        message: "If that email exists, a password reset link has been sent.",
+      }),
+    })
+  })
+  await guestPage.goto(`${BASE_URL}/forgot-password`, { waitUntil: "domcontentloaded" })
+  await guestPage.waitForFunction(
+    () => !document.querySelector('[data-turnstile-action]') || window.__mockTurnstileReady === true,
+    { timeout: 5000 }
+  )
+  await guestPage.fill("#email", "admin@thrift.com")
+  await guestPage.evaluate(() => {
+    const btn = document.querySelector('button[type="submit"]')
+    btn?.click()
+    btn?.click()
+  })
+  await guestPage.waitForTimeout(80)
+  const forgotLoading = await guestPage.evaluate(() => {
+    const btn = document.querySelector('button[type="submit"]')
+    const input = document.querySelector("#email")
+    return {
+      disabled: Boolean(btn?.disabled),
+      busy: btn?.getAttribute("aria-busy"),
+      text: (btn?.innerText || "").trim(),
+      hasSpinner: Boolean(btn?.querySelector("svg.animate-spin")),
+      inputDisabled: Boolean(input?.disabled),
+    }
+  })
+  if (
+    !forgotLoading.disabled ||
+    forgotLoading.busy !== "true" ||
+    !forgotLoading.text.includes("Sending...") ||
+    !forgotLoading.hasSpinner ||
+    !forgotLoading.inputDisabled ||
+    forgotCallCount !== 1
+  ) {
+    throw new Error(`ForgotPassword loading/double-click guard failed: ${JSON.stringify({ forgotLoading, forgotCallCount })}`)
+  }
+  await guestPage.getByText("If that email exists, a password reset link has been sent.").waitFor()
+  if (forgotCallCount !== 1) {
+    throw new Error(`ForgotPassword permitted duplicate submit calls: ${forgotCallCount}`)
+  }
   await guestCtx.close()
+  console.log("PASS  ForgotPassword shows spinner/Sending... state and prevents rapid double-click submissions")
   console.log("PASS  SEO/GEO (/robots.txt, /sitemap.xml, /llms.txt, /api/og PNG, JSON-LD) + PWA (/sw.js, /manifest.webmanifest, /~offline)")
 
   // 2. Regular Admin isolation

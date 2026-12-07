@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { store } from "../../src/redux/store.js"
-import { hydrateAuth, fetchMe, loginUser, logout, clearAuthError } from "../../src/redux/slices/authSlice.js"
+import { hydrateAuth, fetchMe, loginUser, logout, clearAuthError, forgotPassword } from "../../src/redux/slices/authSlice.js"
 import { hydrateTheme, setTheme, toggleTheme } from "../../src/redux/slices/themeSlice.js"
 import { clearMutation } from "../../src/redux/slices/adminSlice.js"
 
@@ -77,6 +77,19 @@ test("authSlice keeps session strictly in memory, purges legacy storage, and enf
     store.dispatch(clearAuthError())
     store.dispatch(clearMutation())
     assert.equal(store.getState().auth.error, null)
+    assert.equal(store.getState().auth.status, "idle")
+
+    store.dispatch({ type: forgotPassword.pending.type })
+    assert.equal(store.getState().auth.status, "loading")
+    store.dispatch({
+      type: forgotPassword.fulfilled.type,
+      payload: { message: "If that email exists, a password reset link has been sent." },
+    })
+    assert.equal(store.getState().auth.status, "succeeded")
+    assert.equal(store.getState().auth.message, "If that email exists, a password reset link has been sent.")
+    store.dispatch(clearAuthError())
+    assert.equal(store.getState().auth.status, "idle")
+    assert.equal(store.getState().auth.message, null)
   } finally {
     globalThis.fetch = originalFetch
   }

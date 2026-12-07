@@ -1,9 +1,9 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useDispatch, useSelector } from "react-redux"
-import { Mail } from "lucide-react"
+import { Loader2, Mail } from "lucide-react"
 import AuthFrame from "@/components/AuthFrame"
 import { InlineAlertBanner } from "@/components/common/FeedbackBanners"
 import { Button } from "@/components/ui/button"
@@ -19,13 +19,17 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("")
 
   const [localError, setLocalError] = useState("")
+  const [submitting, setSubmitting] = useState(false)
+  const submittingRef = useRef(false)
   const [turnstileToken, setTurnstileToken] = useState("")
   const [turnstileResetKey, setTurnstileResetKey] = useState(0)
+  const isSending = submitting || status === "loading"
 
   useEffect(() => () => dispatch(clearAuthError()), [dispatch])
 
   const submit = (event) => {
     event.preventDefault()
+    if (submittingRef.current || status === "loading") return
     setLocalError("")
     const cleanEmail = sanitizePlainText(email, { maxLength: 254 }).toLowerCase()
     if (!isValidEmailInput(cleanEmail)) {
@@ -36,12 +40,16 @@ export default function ForgotPasswordPage() {
       setLocalError("Please complete the security check before submitting.")
       return
     }
+    submittingRef.current = true
+    setSubmitting(true)
     dispatch(
       forgotPassword({
         email: cleanEmail,
         ...(turnstileToken ? { "cf-turnstile-response": turnstileToken } : {}),
       })
     ).finally(() => {
+      submittingRef.current = false
+      setSubmitting(false)
       setTurnstileToken("")
       setTurnstileResetKey((n) => n + 1)
     })
@@ -57,6 +65,7 @@ export default function ForgotPasswordPage() {
             type="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
+            disabled={isSending}
             required
           />
         </div>
@@ -70,9 +79,18 @@ export default function ForgotPasswordPage() {
             onLoadError={() => setLocalError("Security check could not load. Please disable script blockers and refresh.")}
           />
         )}
-        <Button type="submit" className="w-full" disabled={status === "loading"}>
-          <Mail className="size-4" />
-          {status === "loading" ? "Sending..." : "Send reset link"}
+        <Button type="submit" className="w-full" disabled={isSending} aria-busy={isSending}>
+          {isSending ? (
+            <>
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              Sending...
+            </>
+          ) : (
+            <>
+              <Mail className="size-4" aria-hidden="true" />
+              Send reset link
+            </>
+          )}
         </Button>
         <p className="text-center text-sm text-muted-foreground">
           <Link className="font-medium text-foreground underline-offset-4 hover:underline" href="/login">
