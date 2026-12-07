@@ -559,8 +559,58 @@ async function runInteractiveSuite(browser, featureStateRef) {
   if (forgotCallCount !== 1) {
     throw new Error(`ForgotPassword permitted duplicate submit calls: ${forgotCallCount}`)
   }
+
+  let resetCallCount = 0
+  await guestCtx.route("**/api/v1/auth/reset-password/**", async (route) => {
+    resetCallCount += 1
+    await new Promise((r) => setTimeout(r, 450))
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        status: "success",
+        message: "Password reset successfully. You can login now.",
+      }),
+    })
+  })
+  await guestPage.goto(`${BASE_URL}/reset-password/test-reset-token`, { waitUntil: "domcontentloaded" })
+  await guestPage.locator("#password").waitFor()
+  await guestPage.waitForTimeout(80)
+  await guestPage.fill("#password", "StrongPassword#2026")
+  await guestPage.evaluate(() => {
+    const btn = document.querySelector('button[type="submit"]')
+    btn?.click()
+    btn?.click()
+  })
+  await guestPage.waitForTimeout(80)
+  const resetLoading = await guestPage.evaluate(() => {
+    const btn = document.querySelector('button[type="submit"]')
+    const input = document.querySelector("#password")
+    return {
+      disabled: Boolean(btn?.disabled),
+      busy: btn?.getAttribute("aria-busy"),
+      text: (btn?.innerText || "").trim(),
+      hasSpinner: Boolean(btn?.querySelector("svg.animate-spin")),
+      inputDisabled: Boolean(input?.disabled),
+    }
+  })
+  if (
+    !resetLoading.disabled ||
+    resetLoading.busy !== "true" ||
+    !resetLoading.text.includes("Saving...") ||
+    !resetLoading.hasSpinner ||
+    !resetLoading.inputDisabled ||
+    resetCallCount !== 1
+  ) {
+    throw new Error(`ResetPassword loading/double-click guard failed: ${JSON.stringify({ resetLoading, resetCallCount })}`)
+  }
+  await guestPage.getByText("Password reset successfully. You can login now.").waitFor()
+  await guestPage.getByRole("link", { name: /Go to login/i }).waitFor()
+  if (resetCallCount !== 1) {
+    throw new Error(`ResetPassword permitted duplicate PATCH calls: ${resetCallCount}`)
+  }
   await guestCtx.close()
-  console.log("PASS  ForgotPassword shows spinner/Sending... state, transitions to sent confirmation with Open Gmail button, and prevents double-click")
+  console.log("PASS  ForgotPassword & ResetPassword show spinners and prevent duplicate submissions")
   console.log("PASS  SEO/GEO (/robots.txt, /sitemap.xml, /llms.txt, /api/og PNG, JSON-LD) + PWA (/sw.js, /manifest.webmanifest, /~offline)")
 
   // 2. Regular Admin isolation
