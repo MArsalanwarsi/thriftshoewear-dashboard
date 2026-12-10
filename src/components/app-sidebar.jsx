@@ -73,7 +73,7 @@ export const navData = {
       icon: Tags,
     },
     {
-      moduleKey: "products",
+      moduleKey: "brands",
       platform: "Operations",
       title: "Brands",
       url: "/brands",

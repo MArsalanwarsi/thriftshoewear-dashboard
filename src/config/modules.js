@@ -24,6 +24,12 @@ export const ADMIN_MODULES = [
     href: "/orders",
   },
   {
+    key: "brands",
+    label: "Brands",
+    description: "Create, edit, and manage brands for products and the homepage marquee.",
+    href: "/brands",
+  },
+  {
     key: "payments",
     label: "Payments",
     description: "Verify bank transfer / wallet payment proofs and payment statuses.",
