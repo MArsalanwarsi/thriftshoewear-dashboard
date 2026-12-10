@@ -30,7 +30,6 @@ import { siteApi } from "@/api/siteApi"
 import { isSafeInputUrl, sanitizePlainText } from "@/lib/sanitize"
 import { HeroHeaderSettingsCard } from "@/components/common/HeroHeaderSettingsCard"
 import { SalePopupSettingsCard } from "@/components/common/SalePopupSettingsCard"
-import { FeaturedBrandsSettingsCard } from "@/components/common/FeaturedBrandsSettingsCard"
 import { EditorialBannerSettingsCard } from "@/components/common/EditorialBannerSettingsCard"
 import { CommunityLookbookSettingsCard } from "@/components/common/CommunityLookbookSettingsCard"
 import { ImageUpload } from "@/components/common/ImageUpload"
@@ -192,8 +191,7 @@ const initialFormState = {
   salePopupCtaText: "Shop Sale",
   salePopupCtaUrl: "/shop",
 
-  // Storefront Brands Marquee, Editorial Banner & Community Lookbook
-  featuredBrands: [],
+  // Storefront Editorial Banner & Community Lookbook
   communityLookbook: [],
   editorialBannerEnabled: true,
   editorialBannerHeadline: "Curated 1-of-1 footwear & vintage, authenticated by hand.",
@@ -278,19 +276,6 @@ function mapSettingsToForm(settings) {
       settings.salePopup?.subtitle ?? "Limited-time 1-of-1 markdowns now live.",
     salePopupCtaText: settings.salePopup?.ctaText || "Shop Sale",
     salePopupCtaUrl: settings.salePopup?.ctaUrl || "/shop",
-    featuredBrands: Array.isArray(settings.featuredBrands)
-      ? [...settings.featuredBrands]
-          .sort((a, b) => (a?.sortOrder ?? 0) - (b?.sortOrder ?? 0))
-          .map((brand, idx) => ({
-            _id: brand._id || `brand_${idx}`,
-            name: brand.name || "",
-            logoUrl: brand.logoUrl || "",
-            logoPublicId: brand.logoPublicId || "",
-            href: brand.href || "",
-            isActive: brand.isActive !== false,
-            sortOrder: brand.sortOrder ?? idx,
-          }))
-      : [],
     communityLookbook: Array.isArray(settings.communityLookbook)
       ? [...settings.communityLookbook]
           .sort((a, b) => (a?.order ?? 0) - (b?.order ?? 0))
@@ -400,16 +385,6 @@ function buildPayload(form) {
       ctaText: form.salePopupCtaText.trim() || "Shop Sale",
       ctaUrl: form.salePopupCtaUrl.trim() || "/shop",
     },
-    featuredBrands: (Array.isArray(form.featuredBrands) ? form.featuredBrands : [])
-      .filter((brand) => String(brand?.name || "").trim().length > 0)
-      .map((brand, idx) => ({
-        name: sanitizePlainText(brand.name, { maxLength: 60 }),
-        logoUrl: String(brand.logoUrl || "").trim() || null,
-        logoPublicId: String(brand.logoPublicId || "").trim() || null,
-        href: String(brand.href || "").trim() || null,
-        isActive: brand.isActive !== false,
-        sortOrder: idx,
-      })),
     communityLookbook: (Array.isArray(form.communityLookbook) ? form.communityLookbook : [])
       .filter((item) => String(item?.image || "").trim().length > 0)
       .slice(0, 6)
@@ -513,7 +488,6 @@ export default function SettingsPage() {
       ["Editorial banner CTA URL", form.editorialBannerCtaUrl, true],
       ["Editorial banner image URL", form.editorialBannerImageUrl, true],
       ...(form.socialLinks || []).map((sl, i) => [`Social link #${i + 1}`, sl.url, false]),
-      ...(form.featuredBrands || []).map((b, i) => [`Brand #${i + 1} link URL`, b.href, true]),
       ...(form.communityLookbook || []).map((l, i) => [`Lookbook tile #${i + 1} link URL`, l.postUrl, true]),
     ]
     for (const [label, candidate, allowRelative] of urlChecks) {
@@ -1299,10 +1273,6 @@ export default function SettingsPage() {
         {/* ============================================================== */}
         <TabsContent value="hero" className="space-y-6">
           <HeroHeaderSettingsCard form={form} onChange={handleInputChange} />
-          <FeaturedBrandsSettingsCard
-            brands={form.featuredBrands}
-            onChange={(nextBrands) => handleInputChange("featuredBrands", nextBrands)}
-          />
           <EditorialBannerSettingsCard form={form} onChange={handleInputChange} />
           <CommunityLookbookSettingsCard
             items={form.communityLookbook}
