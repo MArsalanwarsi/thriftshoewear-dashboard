@@ -14,6 +14,7 @@ import {
 import { toast } from "sonner"
 
 import { categoryApi } from "@/api/categoryApi"
+import { brandApi } from "@/api/brandApi"
 import { productApi } from "@/api/productApi"
 import { humanize } from "@/lib/format"
 import { isSafeInputUrl, sanitizePlainText } from "@/lib/sanitize"
@@ -83,6 +84,7 @@ export default function ProductFormPage() {
 
   // Live Categories list
   const [categories, setCategories] = React.useState([])
+  const [brands, setBrands] = React.useState([])
 
   // Core Product Form State
   const [form, setForm] = React.useState({
@@ -119,7 +121,13 @@ export default function ProductFormPage() {
   React.useEffect(() => {
     async function fetchCategories() {
       try {
-        const res = await categoryApi.getCategories({ limit: 100 }, token)
+        const [res, brandRes] = await Promise.all([
+          categoryApi.getCategories({ limit: 100 }, token),
+          brandApi.getBrands({ activeOnly: "true" }, token),
+        ])
+        if (brandRes?.data?.brands) {
+          setBrands(brandRes.data.brands)
+        }
         if (res.data?.categories) {
           setCategories(res.data.categories)
           if (!isEditMode && res.data.categories.length > 0) {
@@ -447,12 +455,24 @@ export default function ProductFormPage() {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label htmlFor="brand">Brand</Label>
-                      <Input
-                        id="brand"
-                        placeholder="Nike, Adidas, Jordan, Puma..."
-                        value={form.brand}
-                        onChange={(e) => updateField("brand", e.target.value)}
-                      />
+                      <Select
+                        value={form.brand || ""}
+                        onValueChange={(value) => updateField("brand", value)}
+                      >
+                        <SelectTrigger id="brand">
+                          <SelectValue placeholder="Select brand" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {form.brand && !brands.some((b) => b.name === form.brand) && (
+                            <SelectItem value={form.brand}>{form.brand}</SelectItem>
+                          )}
+                          {brands.map((b) => (
+                            <SelectItem key={b._id || b.slug} value={b.name}>
+                              {b.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="slug">URL Slug</Label>
