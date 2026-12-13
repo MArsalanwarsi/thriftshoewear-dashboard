@@ -1,42 +1,38 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { ArrowDown, ArrowUp, Camera, Plus, Trash2 } from "lucide-react"
+import * as React from "react";
+import { ArrowDown, ArrowUp, Camera, Plus, Trash2 } from "lucide-react";
 
-import { ImageUpload } from "@/components/common/ImageUpload"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
+import { ImageUpload } from "@/components/common/ImageUpload";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 
-const MAX_LOOKBOOK_POSTS = 6
+const MAX_LOOKBOOK_POSTS = 6;
 
 function reindexLookbook(list) {
   return list.map((item, idx) => ({
     ...item,
     order: idx,
-  }))
+  }));
 }
 
 export function CommunityLookbookSettingsCard({ items = [], onChange }) {
-  const safeItems = Array.isArray(items) ? items : []
-  const activeCount = safeItems.filter((item) => item?.isActive !== false && String(item?.image || "").trim()).length
+  const safeItems = Array.isArray(items) ? items : [];
+  const activeCount = safeItems.filter(
+    (item) => item?.isActive !== false && String(item?.image || "").trim(),
+  ).length;
 
   const updateItems = (updater) => {
-    const next = typeof updater === "function" ? updater(safeItems) : updater
-    onChange?.(reindexLookbook(next))
-  }
+    const next = typeof updater === "function" ? updater(safeItems) : updater;
+    onChange?.(reindexLookbook(next));
+  };
 
   const handleAddPost = () => {
-    if (safeItems.length >= MAX_LOOKBOOK_POSTS) return
+    if (safeItems.length >= MAX_LOOKBOOK_POSTS) return;
     updateItems((prev) => [
       ...prev,
       {
@@ -48,39 +44,39 @@ export function CommunityLookbookSettingsCard({ items = [], onChange }) {
         isActive: true,
         order: prev.length,
       },
-    ])
-  }
+    ]);
+  };
 
   const handleFieldChange = (index, field, value) => {
     updateItems((prev) => {
-      const copy = [...prev]
-      copy[index] = { ...copy[index], [field]: value }
-      return copy
-    })
-  }
+      const copy = [...prev];
+      copy[index] = { ...copy[index], [field]: value };
+      return copy;
+    });
+  };
 
   const handleImageUpload = (index, url, result) => {
     updateItems((prev) => {
-      const copy = [...prev]
+      const copy = [...prev];
       copy[index] = {
         ...copy[index],
         image: url || "",
         publicId: result?.key || result?.publicId || "",
-      }
-      return copy
-    })
-  }
+      };
+      return copy;
+    });
+  };
 
   const handleMove = (index, direction) => {
-    const target = index + direction
-    if (target < 0 || target >= safeItems.length) return
+    const target = index + direction;
+    if (target < 0 || target >= safeItems.length) return;
     updateItems((prev) => {
-      const copy = [...prev]
-      const [moved] = copy.splice(index, 1)
-      copy.splice(target, 0, moved)
-      return copy
-    })
-  }
+      const copy = [...prev];
+      const [moved] = copy.splice(index, 1);
+      copy.splice(target, 0, moved);
+      return copy;
+    });
+  };
 
   return (
     <Card>
@@ -92,7 +88,9 @@ export function CommunityLookbookSettingsCard({ items = [], onChange }) {
               Community Lookbook (#THRIFTSHOEWEAR)
             </CardTitle>
             <CardDescription>
-              Upload up to 6 square lookbook photos linked to Instagram posts. Displayed last on the homepage right above the footer; hidden automatically until at least one active photo is configured.
+              Upload up to 6 square lookbook photos linked to Instagram posts. Displayed last on the
+              homepage right above the footer; hidden automatically until at least one active photo
+              is configured.
             </CardDescription>
           </div>
           <div className="flex items-center gap-2">
@@ -114,7 +112,8 @@ export function CommunityLookbookSettingsCard({ items = [], onChange }) {
       <CardContent className="space-y-4">
         {safeItems.length === 0 ? (
           <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-            No community lookbook photos uploaded yet. The #THRIFTSHOEWEAR Instagram section stays hidden on the storefront until you add photos here.
+            No community lookbook photos uploaded yet. The #THRIFTSHOEWEAR Instagram section stays
+            hidden on the storefront until you add photos here.
           </div>
         ) : (
           safeItems.map((post, idx) => (
@@ -134,7 +133,10 @@ export function CommunityLookbookSettingsCard({ items = [], onChange }) {
 
                 <div className="flex items-center gap-2">
                   <div className="flex items-center gap-2 pr-2">
-                    <Label htmlFor={`lookbook-active-${idx}`} className="text-xs text-muted-foreground">
+                    <Label
+                      htmlFor={`lookbook-active-${idx}`}
+                      className="text-xs text-muted-foreground"
+                    >
                       Active
                     </Label>
                     <Switch
@@ -213,5 +215,5 @@ export function CommunityLookbookSettingsCard({ items = [], onChange }) {
         )}
       </CardContent>
     </Card>
-  )
+  );
 }

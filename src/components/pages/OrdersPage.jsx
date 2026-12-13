@@ -1,9 +1,9 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { useSelector } from "react-redux"
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useSelector } from "react-redux";
 import {
   Boxes,
   CheckCircle2,
@@ -15,26 +15,22 @@ import {
   Truck,
   X,
   XCircle,
-} from "lucide-react"
-import { toast } from "sonner"
+} from "lucide-react";
+import { toast } from "sonner";
 
-import { orderApi } from "@/api/orderApi"
-import { formatCurrency, formatDate, humanize } from "@/lib/format"
-import { PAYMENT_METHODS, PAYMENT_STATUSES } from "@/config/orderConstants"
-import StatusBadge from "@/components/StatusBadge"
-import { SearchInput } from "@/components/common/AdminFilterBar"
-import { AdminPageHeader } from "@/components/common/AdminPageHeader"
-import { DataTablePagination } from "@/components/common/DataTablePagination"
-import { KpiStatCard } from "@/components/common/KpiStatCard"
-import { CancelOrderDialog, CourierDispatchDialog } from "@/components/common/OrderActionDialogs"
-import { AdminEmptyState, TableSkeleton } from "@/components/common/TableStates"
+import { orderApi } from "@/api/orderApi";
+import { formatCurrency, formatDate, humanize } from "@/lib/format";
+import { PAYMENT_METHODS, PAYMENT_STATUSES } from "@/config/orderConstants";
+import StatusBadge from "@/components/StatusBadge";
+import { SearchInput } from "@/components/common/AdminFilterBar";
+import { AdminPageHeader } from "@/components/common/AdminPageHeader";
+import { DataTablePagination } from "@/components/common/DataTablePagination";
+import { KpiStatCard } from "@/components/common/KpiStatCard";
+import { CancelOrderDialog, CourierDispatchDialog } from "@/components/common/OrderActionDialogs";
+import { AdminEmptyState, TableSkeleton } from "@/components/common/TableStates";
 
-import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-} from "@/components/ui/card"
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -42,14 +38,14 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
+} from "@/components/ui/table";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "@/components/ui/select";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -57,128 +53,134 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+} from "@/components/ui/dropdown-menu";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function OrdersPage() {
-  const router = useRouter()
-  const token = useSelector((state) => state.auth?.token)
+  const router = useRouter();
+  const token = useSelector((state) => state.auth?.token);
 
   // Data states
-  const [orders, setOrders] = React.useState([])
-  const [pagination, setPagination] = React.useState({ total: 0, page: 1, limit: 20, pages: 1 })
-  const [loading, setLoading] = React.useState(true)
-  const [refreshing, setRefreshing] = React.useState(false)
+  const [orders, setOrders] = React.useState([]);
+  const [pagination, setPagination] = React.useState({ total: 0, page: 1, limit: 20, pages: 1 });
+  const [loading, setLoading] = React.useState(true);
+  const [refreshing, setRefreshing] = React.useState(false);
 
   // Filter states
-  const [search, setSearch] = React.useState("")
-  const [debouncedSearch, setDebouncedSearch] = React.useState("")
-  const [statusTab, setStatusTab] = React.useState("__all")
-  const [paymentStatusFilter, setPaymentStatusFilter] = React.useState("__all")
-  const [paymentMethodFilter, setPaymentMethodFilter] = React.useState("__all")
-  const [page, setPage] = React.useState(1)
+  const [search, setSearch] = React.useState("");
+  const [debouncedSearch, setDebouncedSearch] = React.useState("");
+  const [statusTab, setStatusTab] = React.useState("__all");
+  const [paymentStatusFilter, setPaymentStatusFilter] = React.useState("__all");
+  const [paymentMethodFilter, setPaymentMethodFilter] = React.useState("__all");
+  const [page, setPage] = React.useState(1);
 
   // Dialog states for Quick Actions
-  const [dispatchOrder, setDispatchOrder] = React.useState(null)
-  const [dispatchSubmitting, setDispatchSubmitting] = React.useState(false)
+  const [dispatchOrder, setDispatchOrder] = React.useState(null);
+  const [dispatchSubmitting, setDispatchSubmitting] = React.useState(false);
 
-  const [cancelOrderTarget, setCancelOrderTarget] = React.useState(null)
-  const [cancelSubmitting, setCancelSubmitting] = React.useState(false)
+  const [cancelOrderTarget, setCancelOrderTarget] = React.useState(null);
+  const [cancelSubmitting, setCancelSubmitting] = React.useState(false);
 
   // Metric summaries
   const metrics = React.useMemo(() => {
-    const total = pagination.total || orders.length
-    const placed = orders.filter((o) => o.orderStatus === "placed").length
-    const inFulfillment = orders.filter((o) => ["confirmed", "processing", "packed"].includes(o.orderStatus)).length
-    const inTransit = orders.filter((o) => o.orderStatus === "shipped").length
-    const delivered = orders.filter((o) => o.orderStatus === "delivered").length
-    return { total, placed, inFulfillment, inTransit, delivered }
-  }, [orders, pagination.total])
+    const total = pagination.total || orders.length;
+    const placed = orders.filter((o) => o.orderStatus === "placed").length;
+    const inFulfillment = orders.filter((o) =>
+      ["confirmed", "processing", "packed"].includes(o.orderStatus),
+    ).length;
+    const inTransit = orders.filter((o) => o.orderStatus === "shipped").length;
+    const delivered = orders.filter((o) => o.orderStatus === "delivered").length;
+    return { total, placed, inFulfillment, inTransit, delivered };
+  }, [orders, pagination.total]);
 
   // Debounce search input
   React.useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedSearch(search)
-      setPage(1)
-    }, 350)
-    return () => clearTimeout(timer)
-  }, [search])
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   // Fetch orders
-  const fetchOrders = React.useCallback(async (isRefresh = false) => {
-    if (!token) return
-    try {
-      if (isRefresh) setRefreshing(true)
-      else setLoading(true)
+  const fetchOrders = React.useCallback(
+    async (isRefresh = false) => {
+      if (!token) return;
+      try {
+        if (isRefresh) setRefreshing(true);
+        else setLoading(true);
 
-      const params = {
-        page,
-        limit: 20,
-        sort: "-createdAt",
-        includeDeleted: "true",
+        const params = {
+          page,
+          limit: 20,
+          sort: "-createdAt",
+          includeDeleted: "true",
+        };
+
+        if (statusTab !== "__all") params.orderStatus = statusTab;
+        if (paymentStatusFilter !== "__all") params.paymentStatus = paymentStatusFilter;
+        if (paymentMethodFilter !== "__all") params.paymentMethod = paymentMethodFilter;
+        if (debouncedSearch.trim()) params.q = debouncedSearch.trim();
+
+        const res = await orderApi.getOrders(params, token);
+
+        const fetchedList =
+          res?.data?.orders ||
+          res?.data?.data?.orders ||
+          res?.orders ||
+          (Array.isArray(res?.data) ? res.data : []);
+
+        const meta = res?.meta ||
+          res?.data?.meta || {
+            total: fetchedList.length,
+            page,
+            limit: 20,
+            pages: Math.ceil(fetchedList.length / 20) || 1,
+          };
+
+        setOrders(fetchedList);
+        setPagination(meta);
+      } catch (err) {
+        toast.error(err.message || "Failed to load orders");
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
       }
-
-      if (statusTab !== "__all") params.orderStatus = statusTab
-      if (paymentStatusFilter !== "__all") params.paymentStatus = paymentStatusFilter
-      if (paymentMethodFilter !== "__all") params.paymentMethod = paymentMethodFilter
-      if (debouncedSearch.trim()) params.q = debouncedSearch.trim()
-
-      const res = await orderApi.getOrders(params, token)
-
-      const fetchedList =
-        res?.data?.orders ||
-        res?.data?.data?.orders ||
-        res?.orders ||
-        (Array.isArray(res?.data) ? res.data : [])
-
-      const meta = res?.meta || res?.data?.meta || {
-        total: fetchedList.length,
-        page,
-        limit: 20,
-        pages: Math.ceil(fetchedList.length / 20) || 1,
-      }
-
-      setOrders(fetchedList)
-      setPagination(meta)
-    } catch (err) {
-      toast.error(err.message || "Failed to load orders")
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
-    }
-  }, [token, page, statusTab, paymentStatusFilter, paymentMethodFilter, debouncedSearch])
+    },
+    [token, page, statusTab, paymentStatusFilter, paymentMethodFilter, debouncedSearch],
+  );
 
   React.useEffect(() => {
-    let active = true
+    let active = true;
     Promise.resolve().then(() => {
-      if (active) fetchOrders()
-    })
+      if (active) fetchOrders();
+    });
     return () => {
-      active = false
-    }
-  }, [fetchOrders])
+      active = false;
+    };
+  }, [fetchOrders]);
 
   // Handle Quick Advance Status
   const handleAdvanceStatus = async (order, targetStatus) => {
     try {
-      await orderApi.updateOrderStatus(order._id, { status: targetStatus }, token)
-      toast.success(`Order #${order.orderNumber} updated to ${humanize(targetStatus)}`)
-      fetchOrders(true)
+      await orderApi.updateOrderStatus(order._id, { status: targetStatus }, token);
+      toast.success(`Order #${order.orderNumber} updated to ${humanize(targetStatus)}`);
+      fetchOrders(true);
     } catch (err) {
-      toast.error(err.message || "Failed to update order status")
+      toast.error(err.message || "Failed to update order status");
     }
-  }
+  };
 
   // Handle Dispatch / Shipped Submission
   const handleDispatchSubmit = async ({ courier, trackingNumber, trackingUrl }) => {
-    if (!dispatchOrder) return
+    if (!dispatchOrder) return;
     if (!trackingNumber.trim()) {
-      toast.error("Tracking number is required to mark order as shipped")
-      return
+      toast.error("Tracking number is required to mark order as shipped");
+      return;
     }
 
     try {
-      setDispatchSubmitting(true)
+      setDispatchSubmitting(true);
       await orderApi.updateOrderStatus(
         dispatchOrder._id,
         {
@@ -187,23 +189,25 @@ export default function OrdersPage() {
           trackingNumber: trackingNumber.trim(),
           trackingUrl: trackingUrl.trim() || undefined,
         },
-        token
-      )
-      toast.success(`Order #${dispatchOrder.orderNumber} marked as shipped via ${humanize(courier)}`)
-      setDispatchOrder(null)
-      fetchOrders(true)
+        token,
+      );
+      toast.success(
+        `Order #${dispatchOrder.orderNumber} marked as shipped via ${humanize(courier)}`,
+      );
+      setDispatchOrder(null);
+      fetchOrders(true);
     } catch (err) {
-      toast.error(err.message || "Failed to dispatch order")
+      toast.error(err.message || "Failed to dispatch order");
     } finally {
-      setDispatchSubmitting(false)
+      setDispatchSubmitting(false);
     }
-  }
+  };
 
   // Handle Cancel Submission
   const handleCancelSubmit = async ({ reason, notes }) => {
-    if (!cancelOrderTarget) return
+    if (!cancelOrderTarget) return;
     try {
-      setCancelSubmitting(true)
+      setCancelSubmitting(true);
       await orderApi.updateOrderStatus(
         cancelOrderTarget._id,
         {
@@ -211,31 +215,33 @@ export default function OrdersPage() {
           reason,
           notes: notes?.trim() || undefined,
         },
-        token
-      )
-      toast.success(`Order #${cancelOrderTarget.orderNumber} has been cancelled and stock released`)
-      setCancelOrderTarget(null)
-      fetchOrders(true)
+        token,
+      );
+      toast.success(
+        `Order #${cancelOrderTarget.orderNumber} has been cancelled and stock released`,
+      );
+      setCancelOrderTarget(null);
+      fetchOrders(true);
     } catch (err) {
-      toast.error(err.message || "Failed to cancel order")
+      toast.error(err.message || "Failed to cancel order");
     } finally {
-      setCancelSubmitting(false)
+      setCancelSubmitting(false);
     }
-  }
+  };
 
   const hasActiveFilters =
     statusTab !== "__all" ||
     paymentStatusFilter !== "__all" ||
     paymentMethodFilter !== "__all" ||
-    search !== ""
+    search !== "";
 
   const resetFilters = () => {
-    setStatusTab("__all")
-    setPaymentStatusFilter("__all")
-    setPaymentMethodFilter("__all")
-    setSearch("")
-    setPage(1)
-  }
+    setStatusTab("__all");
+    setPaymentStatusFilter("__all");
+    setPaymentMethodFilter("__all");
+    setSearch("");
+    setPage(1);
+  };
 
   return (
     <div className="space-y-6">
@@ -257,10 +263,34 @@ export default function OrdersPage() {
 
       {/* Metric Summary Cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
-        <KpiStatCard variant="right-icon" label="Total Orders" value={metrics.total} icon={Receipt} iconClassName="text-primary" />
-        <KpiStatCard variant="right-icon" label="Placed / Pending" value={metrics.placed} icon={Clock} tone="warning" />
-        <KpiStatCard variant="right-icon" label="In Fulfillment" value={metrics.inFulfillment} icon={Boxes} tone="info" />
-        <KpiStatCard variant="right-icon" label="In Transit" value={metrics.inTransit} icon={Truck} tone="accent" />
+        <KpiStatCard
+          variant="right-icon"
+          label="Total Orders"
+          value={metrics.total}
+          icon={Receipt}
+          iconClassName="text-primary"
+        />
+        <KpiStatCard
+          variant="right-icon"
+          label="Placed / Pending"
+          value={metrics.placed}
+          icon={Clock}
+          tone="warning"
+        />
+        <KpiStatCard
+          variant="right-icon"
+          label="In Fulfillment"
+          value={metrics.inFulfillment}
+          icon={Boxes}
+          tone="info"
+        />
+        <KpiStatCard
+          variant="right-icon"
+          label="In Transit"
+          value={metrics.inTransit}
+          icon={Truck}
+          tone="accent"
+        />
         <KpiStatCard
           variant="right-icon"
           label="Delivered"
@@ -276,15 +306,35 @@ export default function OrdersPage() {
         <CardHeader className="p-4 pb-3">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             {/* Status Tabs */}
-            <Tabs value={statusTab} onValueChange={(val) => { setStatusTab(val); setPage(1) }}>
+            <Tabs
+              value={statusTab}
+              onValueChange={(val) => {
+                setStatusTab(val);
+                setPage(1);
+              }}
+            >
               <TabsList className="h-9 w-full justify-start overflow-x-auto p-1 lg:w-auto">
-                <TabsTrigger value="__all" className="text-xs">All Orders</TabsTrigger>
-                <TabsTrigger value="placed" className="text-xs">Placed</TabsTrigger>
-                <TabsTrigger value="confirmed" className="text-xs">Confirmed</TabsTrigger>
-                <TabsTrigger value="packed" className="text-xs">Packed</TabsTrigger>
-                <TabsTrigger value="shipped" className="text-xs">Shipped</TabsTrigger>
-                <TabsTrigger value="delivered" className="text-xs">Delivered</TabsTrigger>
-                <TabsTrigger value="cancelled" className="text-xs">Cancelled</TabsTrigger>
+                <TabsTrigger value="__all" className="text-xs">
+                  All Orders
+                </TabsTrigger>
+                <TabsTrigger value="placed" className="text-xs">
+                  Placed
+                </TabsTrigger>
+                <TabsTrigger value="confirmed" className="text-xs">
+                  Confirmed
+                </TabsTrigger>
+                <TabsTrigger value="packed" className="text-xs">
+                  Packed
+                </TabsTrigger>
+                <TabsTrigger value="shipped" className="text-xs">
+                  Shipped
+                </TabsTrigger>
+                <TabsTrigger value="delivered" className="text-xs">
+                  Delivered
+                </TabsTrigger>
+                <TabsTrigger value="cancelled" className="text-xs">
+                  Cancelled
+                </TabsTrigger>
               </TabsList>
             </Tabs>
 
@@ -303,13 +353,18 @@ export default function OrdersPage() {
             {/* Payment Status Filter */}
             <Select
               value={paymentStatusFilter}
-              onValueChange={(val) => { setPaymentStatusFilter(val); setPage(1) }}
+              onValueChange={(val) => {
+                setPaymentStatusFilter(val);
+                setPage(1);
+              }}
             >
               <SelectTrigger className="h-8 w-40 text-xs">
                 <SelectValue placeholder="Payment Status" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="__all" className="text-xs">All Payments</SelectItem>
+                <SelectItem value="__all" className="text-xs">
+                  All Payments
+                </SelectItem>
                 {PAYMENT_STATUSES.map((ps) => (
                   <SelectItem key={ps.value} value={ps.value} className="text-xs">
                     {ps.label}
@@ -321,13 +376,18 @@ export default function OrdersPage() {
             {/* Payment Method Filter */}
             <Select
               value={paymentMethodFilter}
-              onValueChange={(val) => { setPaymentMethodFilter(val); setPage(1) }}
+              onValueChange={(val) => {
+                setPaymentMethodFilter(val);
+                setPage(1);
+              }}
             >
               <SelectTrigger className="h-8 w-44 text-xs">
                 <SelectValue placeholder="Payment Method" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="__all" className="text-xs">All Methods</SelectItem>
+                <SelectItem value="__all" className="text-xs">
+                  All Methods
+                </SelectItem>
                 {PAYMENT_METHODS.map((pm) => (
                   <SelectItem key={pm.value} value={pm.value} className="text-xs">
                     {pm.label}
@@ -384,7 +444,12 @@ export default function OrdersPage() {
                   }
                   action={
                     hasActiveFilters ? (
-                      <Button variant="outline" size="sm" onClick={resetFilters} className="text-xs">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={resetFilters}
+                        className="text-xs"
+                      >
                         Clear Filters
                       </Button>
                     ) : null
@@ -392,11 +457,11 @@ export default function OrdersPage() {
                 />
               ) : (
                 orders.map((order) => {
-                  const customer = order.customerSnapshot || order.user || {}
-                  const items = order.items || []
-                  const totals = order.totals || {}
-                  const status = order.orderStatus
-                  const firstItem = items[0]
+                  const customer = order.customerSnapshot || order.user || {};
+                  const items = order.items || [];
+                  const totals = order.totals || {};
+                  const status = order.orderStatus;
+                  const firstItem = items[0];
 
                   return (
                     <TableRow key={order._id} className="cursor-pointer group">
@@ -435,7 +500,9 @@ export default function OrdersPage() {
                             </div>
                           )}
                           <div className="text-xs">
-                            <span className="line-clamp-1 font-medium">{firstItem?.productName || "Items"}</span>
+                            <span className="line-clamp-1 font-medium">
+                              {firstItem?.productName || "Items"}
+                            </span>
                             <span className="text-[11px] text-muted-foreground">
                               {items.length} item{items.length > 1 ? "s" : ""}
                               {firstItem?.condition && ` · Grade: ${humanize(firstItem.condition)}`}
@@ -468,7 +535,12 @@ export default function OrdersPage() {
                       <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Order actions for ${order.orderNumber || order._id}`}>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
+                              aria-label={`Order actions for ${order.orderNumber || order._id}`}
+                            >
                               <MoreHorizontal className="size-4" />
                             </Button>
                           </DropdownMenuTrigger>
@@ -481,7 +553,9 @@ export default function OrdersPage() {
 
                             {/* Contextual Status Progression */}
                             {status === "placed" && (
-                              <DropdownMenuItem onClick={() => handleAdvanceStatus(order, "confirmed")}>
+                              <DropdownMenuItem
+                                onClick={() => handleAdvanceStatus(order, "confirmed")}
+                              >
                                 <CheckCircle2 className="mr-2 size-3.5 text-emerald-500" />
                                 Confirm Order
                               </DropdownMenuItem>
@@ -489,11 +563,15 @@ export default function OrdersPage() {
 
                             {status === "confirmed" && (
                               <>
-                                <DropdownMenuItem onClick={() => handleAdvanceStatus(order, "processing")}>
+                                <DropdownMenuItem
+                                  onClick={() => handleAdvanceStatus(order, "processing")}
+                                >
                                   <Clock className="mr-2 size-3.5 text-sky-500" />
                                   Set Processing
                                 </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleAdvanceStatus(order, "packed")}>
+                                <DropdownMenuItem
+                                  onClick={() => handleAdvanceStatus(order, "packed")}
+                                >
                                   <Boxes className="mr-2 size-3.5 text-indigo-500" />
                                   Set Packed
                                 </DropdownMenuItem>
@@ -501,13 +579,17 @@ export default function OrdersPage() {
                             )}
 
                             {status === "processing" && (
-                              <DropdownMenuItem onClick={() => handleAdvanceStatus(order, "packed")}>
+                              <DropdownMenuItem
+                                onClick={() => handleAdvanceStatus(order, "packed")}
+                              >
                                 <Boxes className="mr-2 size-3.5 text-indigo-500" />
                                 Set Packed
                               </DropdownMenuItem>
                             )}
 
-                            {(status === "packed" || status === "confirmed" || status === "processing") && (
+                            {(status === "packed" ||
+                              status === "confirmed" ||
+                              status === "processing") && (
                               <DropdownMenuItem onClick={() => setDispatchOrder(order)}>
                                 <Truck className="mr-2 size-3.5 text-sky-500" />
                                 Mark Shipped...
@@ -515,7 +597,9 @@ export default function OrdersPage() {
                             )}
 
                             {status === "shipped" && (
-                              <DropdownMenuItem onClick={() => handleAdvanceStatus(order, "delivered")}>
+                              <DropdownMenuItem
+                                onClick={() => handleAdvanceStatus(order, "delivered")}
+                              >
                                 <CheckCircle2 className="mr-2 size-3.5 text-emerald-500" />
                                 Mark Delivered
                               </DropdownMenuItem>
@@ -537,7 +621,7 @@ export default function OrdersPage() {
                         </DropdownMenu>
                       </TableCell>
                     </TableRow>
-                  )
+                  );
                 })
               )}
             </TableBody>
@@ -575,5 +659,5 @@ export default function OrdersPage() {
         onConfirm={handleCancelSubmit}
       />
     </div>
-  )
+  );
 }

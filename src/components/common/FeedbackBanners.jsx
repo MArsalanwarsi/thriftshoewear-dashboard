@@ -1,6 +1,6 @@
-import { AlertCircle, CheckCircle2, Info, ShieldAlert } from "lucide-react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { cn } from "@/lib/utils"
+import { AlertCircle, CheckCircle2, Info, ShieldAlert } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 const ALERT_VARIANTS = {
   error: {
@@ -8,31 +8,28 @@ const ALERT_VARIANTS = {
     icon: AlertCircle,
   },
   warning: {
-    container: "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200",
+    container:
+      "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200",
     icon: ShieldAlert,
   },
   success: {
-    container: "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200",
+    container:
+      "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200",
     icon: CheckCircle2,
   },
   info: {
-    container: "border-blue-300 bg-blue-50 text-blue-900 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-200",
+    container:
+      "border-blue-300 bg-blue-50 text-blue-900 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-200",
     icon: Info,
   },
-}
+};
 
 /**
  * InlineAlertBanner provides dark-mode aware status and validation banners.
  */
-export function InlineAlertBanner({
-  variant = "error",
-  title,
-  action,
-  className,
-  children,
-}) {
-  const cfg = ALERT_VARIANTS[variant] || ALERT_VARIANTS.error
-  const IconComp = cfg.icon
+export function InlineAlertBanner({ variant = "error", title, action, className, children }) {
+  const cfg = ALERT_VARIANTS[variant] || ALERT_VARIANTS.error;
+  const IconComp = cfg.icon;
 
   return (
     <div
@@ -40,7 +37,7 @@ export function InlineAlertBanner({
       className={cn(
         "flex items-start justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-sm",
         cfg.container,
-        className
+        className,
       )}
     >
       <div className="flex items-start gap-2.5">
@@ -52,7 +49,7 @@ export function InlineAlertBanner({
       </div>
       {action && <div className="shrink-0">{action}</div>}
     </div>
-  )
+  );
 }
 
 /**
@@ -73,5 +70,5 @@ export function AccessDeniedCard({
       </CardHeader>
       <CardContent className="text-sm text-muted-foreground">{message}</CardContent>
     </Card>
-  )
+  );
 }

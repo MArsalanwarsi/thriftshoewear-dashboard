@@ -1,139 +1,135 @@
-import axios from "axios"
-import { sanitizeApiBaseUrl, getServerApiBaseUrl } from "../lib/serverApiConfig.js"
+import axios from "axios";
+import { sanitizeApiBaseUrl, getServerApiBaseUrl } from "../lib/serverApiConfig.js";
 
-const DEFAULT_REQUEST_TIMEOUT_MS = 10_000
+const DEFAULT_REQUEST_TIMEOUT_MS = 10_000;
 
-export { sanitizeApiBaseUrl }
+export { sanitizeApiBaseUrl };
 
-export const API_BASE_URL = getServerApiBaseUrl()
+export const API_BASE_URL = getServerApiBaseUrl();
 
 export function getClientApiBaseUrl() {
   if (typeof window !== "undefined" && window.location?.origin) {
-    return `${window.location.origin}/api/v1`
+    return `${window.location.origin}/api/v1`;
   }
-  return getServerApiBaseUrl()
+  return getServerApiBaseUrl();
 }
 
-export const encodeSegment = (value) => encodeURIComponent(String(value ?? "").trim())
+export const encodeSegment = (value) => encodeURIComponent(String(value ?? "").trim());
 
-const AUTH_CHANNEL_NAME = "tsw-dashboard-auth"
-let inMemoryCsrfToken = ""
+const AUTH_CHANNEL_NAME = "tsw-dashboard-auth";
+let inMemoryCsrfToken = "";
 
 export function setInMemoryCsrfToken(token) {
-  inMemoryCsrfToken = typeof token === "string" ? token : ""
+  inMemoryCsrfToken = typeof token === "string" ? token : "";
 }
 
 export function readCookieValue(name) {
-  if (typeof document === "undefined" || !document.cookie) return ""
-  const target = `${name}=`
+  if (typeof document === "undefined" || !document.cookie) return "";
+  const target = `${name}=`;
   for (const part of document.cookie.split(";")) {
-    const trimmed = part.trim()
+    const trimmed = part.trim();
     if (trimmed.startsWith(target)) {
       try {
-        return decodeURIComponent(trimmed.slice(target.length))
+        return decodeURIComponent(trimmed.slice(target.length));
       } catch {
-        return trimmed.slice(target.length)
+        return trimmed.slice(target.length);
       }
     }
   }
-  return ""
+  return "";
 }
 
 export function getActiveCsrfToken() {
-  return readCookieValue("tsw_csrf") || inMemoryCsrfToken || ""
+  return readCookieValue("tsw_csrf") || inMemoryCsrfToken || "";
 }
 
 export function purgeLegacyAuthStorage() {
-  if (typeof window === "undefined") return
+  if (typeof window === "undefined") return;
   try {
-    window.localStorage?.removeItem("dashboardToken")
-    window.localStorage?.removeItem("dashboardUser")
-    window.sessionStorage?.removeItem("dashboardToken")
-    window.sessionStorage?.removeItem("dashboardUser")
+    window.localStorage?.removeItem("dashboardToken");
+    window.localStorage?.removeItem("dashboardUser");
+    window.sessionStorage?.removeItem("dashboardToken");
+    window.sessionStorage?.removeItem("dashboardUser");
   } catch {
     // Ignore storage access errors in restricted contexts
   }
 }
 
 export function broadcastAuthEvent(type) {
-  if (typeof window === "undefined" || typeof BroadcastChannel === "undefined") return
+  if (typeof window === "undefined" || typeof BroadcastChannel === "undefined") return;
   try {
-    const channel = new BroadcastChannel(AUTH_CHANNEL_NAME)
-    channel.postMessage({ type })
-    channel.close()
+    const channel = new BroadcastChannel(AUTH_CHANNEL_NAME);
+    channel.postMessage({ type });
+    channel.close();
   } catch {
     // Ignore BroadcastChannel errors
   }
 }
 
 function cleanQueryParams(params) {
-  if (!params || typeof params !== "object") return undefined
-  const cleaned = {}
+  if (!params || typeof params !== "object") return undefined;
+  const cleaned = {};
   for (const [key, value] of Object.entries(params)) {
-    if (value === undefined || value === null || value === "") continue
-    cleaned[key] = Array.isArray(value) ? value : String(value)
+    if (value === undefined || value === null || value === "") continue;
+    cleaned[key] = Array.isArray(value) ? value : String(value);
   }
-  return cleaned
+  return cleaned;
 }
 
 function buildDedupeUrl(baseURL = "", url = "", params) {
-  const base = String(baseURL).replace(/\/+$/, "")
-  const suffix = url ? (url.startsWith("/") ? url : `/${url}`) : ""
-  const qs = params ? new URLSearchParams(params).toString() : ""
-  return `${base}${suffix}${qs ? `?${qs}` : ""}`
+  const base = String(baseURL).replace(/\/+$/, "");
+  const suffix = url ? (url.startsWith("/") ? url : `/${url}`) : "";
+  const qs = params ? new URLSearchParams(params).toString() : "";
+  return `${base}${suffix}${qs ? `?${qs}` : ""}`;
 }
 
 function createOfflineError() {
   const offlineErr = new Error(
-    "You are offline. Cached views remain browsable, while changes are paused until connection returns."
-  )
-  offlineErr.status = 503
-  offlineErr.code = "OFFLINE_MUTATION_BLOCKED"
-  return offlineErr
+    "You are offline. Cached views remain browsable, while changes are paused until connection returns.",
+  );
+  offlineErr.status = 503;
+  offlineErr.code = "OFFLINE_MUTATION_BLOCKED";
+  return offlineErr;
 }
 
 function normalizeAxiosError(error, fullPath, upperMethod) {
   if (error?.code === "OFFLINE_MUTATION_BLOCKED") {
-    return error
+    return error;
   }
   if (axios.isCancel(error) || error?.name === "AbortError" || error?.name === "CanceledError") {
-    const cancelErr = new Error("Request aborted")
-    cancelErr.name = "AbortError"
-    cancelErr.code = error?.code || "ERR_CANCELED"
-    return cancelErr
+    const cancelErr = new Error("Request aborted");
+    cancelErr.name = "AbortError";
+    cancelErr.code = error?.code || "ERR_CANCELED";
+    return cancelErr;
   }
 
-  const status = error?.response?.status ?? error?.status ?? 0
-  const rawData = error?.response?.data
+  const status = error?.response?.status ?? error?.status ?? 0;
+  const rawData = error?.response?.data;
   const payload =
-    rawData && typeof rawData === "object"
-      ? rawData
-      : rawData
-        ? { message: String(rawData) }
-        : {}
+    rawData && typeof rawData === "object" ? rawData : rawData ? { message: String(rawData) } : {};
 
   if (status === 401 && typeof window !== "undefined") {
-    purgeLegacyAuthStorage()
-    inMemoryCsrfToken = ""
+    purgeLegacyAuthStorage();
+    inMemoryCsrfToken = "";
     if (
       window.location?.pathname !== "/login" &&
       !fullPath.startsWith("/auth/login") &&
       fullPath !== "/auth/me"
     ) {
-      window.location.href = "/login"
+      window.location.href = "/login";
     }
   }
 
   const message =
     payload.message ||
-    (status ? `Request failed with ${status}` : error?.message || "Network request failed")
+    (status ? `Request failed with ${status}` : error?.message || "Network request failed");
 
-  const err = new Error(message)
-  err.status = status
-  err.details = payload.details || null
-  err.payload = payload
-  if (payload.code || error?.code) err.code = payload.code || error.code
-  if (Array.isArray(payload.usages)) err.usages = payload.usages
+  const err = new Error(message);
+  err.status = status;
+  err.details = payload.details || null;
+  err.payload = payload;
+  if (payload.code || error?.code) err.code = payload.code || error.code;
+  if (Array.isArray(payload.usages)) err.usages = payload.usages;
 
   if (typeof window !== "undefined" && !fullPath.startsWith("/logs") && status >= 500) {
     import("../lib/telemetry.js")
@@ -145,22 +141,23 @@ function normalizeAxiosError(error, fullPath, upperMethod) {
           action: `DASHBOARD_API_${upperMethod}_${fullPath.split("?")[0]}`,
           statusCode: status,
           message: err.message,
-        })
+        });
       })
-      .catch(() => {})
+      .catch(() => {});
   }
 
-  return err
+  return err;
 }
 
 /**
  * Create a domain-scoped Axios client wired to .env API_BASE_URL (SSR/Node)
  * and Next.js /api/v1 BFF proxy (browser) with HttpOnly credentials & CSRF headers.
  */
-export function createApiClient(resourcePrefix = "", { useXhr = false, timeout = DEFAULT_REQUEST_TIMEOUT_MS } = {}) {
-  const cleanPrefix = resourcePrefix
-    ? `/${String(resourcePrefix).replace(/^\/+|\/+$/g, "")}`
-    : ""
+export function createApiClient(
+  resourcePrefix = "",
+  { useXhr = false, timeout = DEFAULT_REQUEST_TIMEOUT_MS } = {},
+) {
+  const cleanPrefix = resourcePrefix ? `/${String(resourcePrefix).replace(/^\/+|\/+$/g, "")}` : "";
 
   const instance = axios.create({
     baseURL: `${API_BASE_URL}${cleanPrefix}`,
@@ -170,59 +167,55 @@ export function createApiClient(resourcePrefix = "", { useXhr = false, timeout =
     headers: {
       Accept: "application/json",
     },
-  })
+  });
 
   instance.interceptors.request.use((config) => {
-    const nextConfig = { ...config }
-    const method = String(nextConfig.method || "GET").toUpperCase()
-    const isMutation = !["GET", "HEAD", "OPTIONS"].includes(method)
+    const nextConfig = { ...config };
+    const method = String(nextConfig.method || "GET").toUpperCase();
+    const isMutation = !["GET", "HEAD", "OPTIONS"].includes(method);
 
-    if (
-      isMutation &&
-      typeof navigator !== "undefined" &&
-      navigator.onLine === false
-    ) {
-      return Promise.reject(createOfflineError())
+    if (isMutation && typeof navigator !== "undefined" && navigator.onLine === false) {
+      return Promise.reject(createOfflineError());
     }
 
-    const reqUrl = String(nextConfig.url || "")
-    const suffix = reqUrl && !reqUrl.startsWith("/") ? `/${reqUrl}` : reqUrl
-    const fullPath = `${cleanPrefix}${suffix}` || "/"
+    const reqUrl = String(nextConfig.url || "");
+    const suffix = reqUrl && !reqUrl.startsWith("/") ? `/${reqUrl}` : reqUrl;
+    const fullPath = `${cleanPrefix}${suffix}` || "/";
 
-    nextConfig.baseURL = `${getClientApiBaseUrl()}${cleanPrefix}`
-    nextConfig.url = suffix
-    nextConfig.withCredentials = true
+    nextConfig.baseURL = `${getClientApiBaseUrl()}${cleanPrefix}`;
+    nextConfig.url = suffix;
+    nextConfig.withCredentials = true;
 
     if (nextConfig.params) {
-      nextConfig.params = cleanQueryParams(nextConfig.params)
+      nextConfig.params = cleanQueryParams(nextConfig.params);
     }
 
-    const headers = nextConfig.headers || {}
+    const headers = nextConfig.headers || {};
     if (fullPath.startsWith("/auth/")) {
-      headers["X-Auth-Transport"] = "cookie"
+      headers["X-Auth-Transport"] = "cookie";
     }
 
     if (nextConfig.token && nextConfig.token !== "cookie-session") {
-      headers.Authorization = `Bearer ${nextConfig.token}`
+      headers.Authorization = `Bearer ${nextConfig.token}`;
     }
 
-    const isFormData = typeof FormData !== "undefined" && nextConfig.data instanceof FormData
+    const isFormData = typeof FormData !== "undefined" && nextConfig.data instanceof FormData;
     if (nextConfig.data !== undefined && !isFormData && !headers["Content-Type"]) {
-      headers["Content-Type"] = "application/json"
+      headers["Content-Type"] = "application/json";
     }
 
     if (isMutation) {
-      const csrf = getActiveCsrfToken()
+      const csrf = getActiveCsrfToken();
       if (csrf) {
-        headers["X-CSRF-Token"] = csrf
+        headers["X-CSRF-Token"] = csrf;
       }
     }
 
-    nextConfig.headers = headers
-    nextConfig._fullApiPath = fullPath
-    nextConfig._upperMethod = method
-    return nextConfig
-  })
+    nextConfig.headers = headers;
+    nextConfig._fullApiPath = fullPath;
+    nextConfig._upperMethod = method;
+    return nextConfig;
+  });
 
   instance.interceptors.response.use(
     (response) => {
@@ -231,45 +224,43 @@ export function createApiClient(resourcePrefix = "", { useXhr = false, timeout =
           ? response.data
           : response?.data
             ? { message: String(response.data) }
-            : {}
+            : {};
       if (payload?.data?.csrfToken) {
-        setInMemoryCsrfToken(payload.data.csrfToken)
+        setInMemoryCsrfToken(payload.data.csrfToken);
       }
-      return payload
+      return payload;
     },
     (error) => {
-      const fullPath = error?.config?._fullApiPath || cleanPrefix || "/"
+      const fullPath = error?.config?._fullApiPath || cleanPrefix || "/";
       const upperMethod =
-        error?.config?._upperMethod || String(error?.config?.method || "GET").toUpperCase()
-      return Promise.reject(normalizeAxiosError(error, fullPath, upperMethod))
-    }
-  )
+        error?.config?._upperMethod || String(error?.config?.method || "GET").toUpperCase();
+      return Promise.reject(normalizeAxiosError(error, fullPath, upperMethod));
+    },
+  );
 
-  return instance
+  return instance;
 }
 
-const inFlightGetRequests = new Map()
+const inFlightGetRequests = new Map();
 
 export function dedupedGet(client, path = "", config = {}) {
-  const { noDedupe, ...axiosConfig } = config
+  const { noDedupe, ...axiosConfig } = config;
   if (noDedupe || axiosConfig.signal) {
-    return client.get(path, axiosConfig)
+    return client.get(path, axiosConfig);
   }
-  const cleanParams = cleanQueryParams(axiosConfig.params)
-  const key = buildDedupeUrl(client.defaults?.baseURL || getClientApiBaseUrl(), path, cleanParams)
+  const cleanParams = cleanQueryParams(axiosConfig.params);
+  const key = buildDedupeUrl(client.defaults?.baseURL || getClientApiBaseUrl(), path, cleanParams);
   if (inFlightGetRequests.has(key)) {
-    return inFlightGetRequests.get(key)
+    return inFlightGetRequests.get(key);
   }
-  const promise = client
-    .get(path, { ...axiosConfig, params: cleanParams })
-    .finally(() => {
-      inFlightGetRequests.delete(key)
-    })
-  inFlightGetRequests.set(key, promise)
-  return promise
+  const promise = client.get(path, { ...axiosConfig, params: cleanParams }).finally(() => {
+    inFlightGetRequests.delete(key);
+  });
+  inFlightGetRequests.set(key, promise);
+  return promise;
 }
 
-export const rootClient = createApiClient("")
+export const rootClient = createApiClient("");
 
 export async function apiRequest(path, options = {}) {
   const {
@@ -284,9 +275,9 @@ export async function apiRequest(path, options = {}) {
     signal,
     noDedupe,
     fetchOptions,
-  } = options
-  const upperMethod = String(method).toUpperCase()
-  const normalizedPath = path.startsWith("/") ? path : `/${path}`
+  } = options;
+  const upperMethod = String(method).toUpperCase();
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   const config = {
     params,
     headers,
@@ -294,10 +285,10 @@ export async function apiRequest(path, options = {}) {
     signal,
     fetchOptions,
     timeout: timeout ?? timeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS,
-  }
+  };
 
   if (upperMethod === "GET") {
-    return dedupedGet(rootClient, normalizedPath, { ...config, noDedupe })
+    return dedupedGet(rootClient, normalizedPath, { ...config, noDedupe });
   }
 
   return rootClient.request({
@@ -305,7 +296,7 @@ export async function apiRequest(path, options = {}) {
     url: normalizedPath,
     method: upperMethod,
     data: data !== undefined ? data : body,
-  })
+  });
 }
 
-export default rootClient
+export default rootClient;

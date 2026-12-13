@@ -1,2 +1,2 @@
-export * from "./common/ImageUpload"
-export { default } from "./common/ImageUpload"
+export * from "./common/ImageUpload";
+export { default } from "./common/ImageUpload";

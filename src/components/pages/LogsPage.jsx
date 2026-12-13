@@ -1,8 +1,8 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { useSelector } from "react-redux"
-import { toast } from "sonner"
+import * as React from "react";
+import { useSelector } from "react-redux";
+import { toast } from "sonner";
 import {
   Activity,
   AlertTriangle,
@@ -12,27 +12,27 @@ import {
   ShieldAlert,
   Terminal,
   Trash2,
-} from "lucide-react"
+} from "lucide-react";
 
-import { logApi } from "@/api/logApi"
-import { formatDate } from "@/lib/format"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader } from "@/components/ui/card"
+import { logApi } from "@/api/logApi";
+import { formatDate } from "@/lib/format";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -40,47 +40,47 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
-import { SearchInput } from "@/components/common/AdminFilterBar"
-import { AdminPageHeader } from "@/components/common/AdminPageHeader"
-import { DataTablePagination } from "@/components/common/DataTablePagination"
-import { AccessDeniedCard } from "@/components/common/FeedbackBanners"
-import { KeyValueDetailCard } from "@/components/common/KeyValueDetailCard"
-import { KpiStatCard } from "@/components/common/KpiStatCard"
-import { SuperAdminAuthDialog } from "@/components/common/OrderActionDialogs"
-import { AdminEmptyState, TableSkeleton } from "@/components/common/TableStates"
+} from "@/components/ui/table";
+import { SearchInput } from "@/components/common/AdminFilterBar";
+import { AdminPageHeader } from "@/components/common/AdminPageHeader";
+import { DataTablePagination } from "@/components/common/DataTablePagination";
+import { AccessDeniedCard } from "@/components/common/FeedbackBanners";
+import { KeyValueDetailCard } from "@/components/common/KeyValueDetailCard";
+import { KpiStatCard } from "@/components/common/KpiStatCard";
+import { SuperAdminAuthDialog } from "@/components/common/OrderActionDialogs";
+import { AdminEmptyState, TableSkeleton } from "@/components/common/TableStates";
 
 const LEVEL_BADGE_MAP = {
   error: "border-destructive/40 bg-destructive/10 text-destructive",
   warn: "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400",
   info: "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-}
+};
 
 const CATEGORY_BADGE_MAP = {
   action: "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400",
   error: "border-destructive/40 bg-destructive/10 text-destructive",
   security: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400",
-}
+};
 
 const SOURCE_BADGE_MAP = {
   backend: "border-slate-500/30 bg-slate-500/10 text-slate-700 dark:text-slate-300",
   dashboard: "border-purple-500/30 bg-purple-500/10 text-purple-700 dark:text-purple-300",
   frontend: "border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-300",
-}
+};
 
 function formatLogLocation(entry) {
-  const loc = entry?.location || {}
-  const parts = [loc.city, loc.region, loc.country].filter(Boolean)
-  if (parts.length > 0) return parts.join(", ")
-  if (loc.source === "local-network") return "Localhost / LAN"
-  return "Unknown"
+  const loc = entry?.location || {};
+  const parts = [loc.city, loc.region, loc.country].filter(Boolean);
+  if (parts.length > 0) return parts.join(", ");
+  if (loc.source === "local-network") return "Localhost / LAN";
+  return "Unknown";
 }
 
 function formatLogTime(entry) {
-  const iso = entry?.occurredAt || entry?.createdAt
-  if (!iso) return { date: "N/A", time: "" }
-  const parsed = new Date(iso)
-  if (Number.isNaN(parsed.getTime())) return { date: formatDate(iso), time: "" }
+  const iso = entry?.occurredAt || entry?.createdAt;
+  if (!iso) return { date: "N/A", time: "" };
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return { date: formatDate(iso), time: "" };
   return {
     date: formatDate(iso),
     time: parsed.toLocaleTimeString([], {
@@ -88,21 +88,21 @@ function formatLogTime(entry) {
       minute: "2-digit",
       second: "2-digit",
     }),
-  }
+  };
 }
 
 function formatSystemSummary(entry) {
-  const sys = entry?.systemConfig || {}
-  const client = [sys.os, sys.browser].filter((v) => v && v !== "Unknown").join(" · ")
-  return client || sys.deviceType || "API Client"
+  const sys = entry?.systemConfig || {};
+  const client = [sys.os, sys.browser].filter((v) => v && v !== "Unknown").join(" · ");
+  return client || sys.deviceType || "API Client";
 }
 
 export default function LogsPage() {
-  const token = useSelector((state) => state.auth?.token)
-  const user = useSelector((state) => state.auth?.user)
-  const isSuperAdmin = user?.role === "superAdmin"
+  const token = useSelector((state) => state.auth?.token);
+  const user = useSelector((state) => state.auth?.user);
+  const isSuperAdmin = user?.role === "superAdmin";
 
-  const [logs, setLogs] = React.useState([])
+  const [logs, setLogs] = React.useState([]);
   const [summary, setSummary] = React.useState({
     total: 0,
     actions: 0,
@@ -110,28 +110,32 @@ export default function LogsPage() {
     security: 0,
     resolved: 0,
     sources: { backend: 0, dashboard: 0, frontend: 0 },
-  })
-  const [meta, setMeta] = React.useState({ page: 1, pages: 1, total: 0 })
-  const [loading, setLoading] = React.useState(true)
+  });
+  const [meta, setMeta] = React.useState({ page: 1, pages: 1, total: 0 });
+  const [loading, setLoading] = React.useState(true);
 
-  const [search, setSearch] = React.useState("")
-  const [source, setSource] = React.useState("all")
-  const [status, setStatus] = React.useState("all")
-  const [category, setCategory] = React.useState("all")
-  const [level, setLevel] = React.useState("all")
-  const [page, setPage] = React.useState(1)
-  const [selectedLog, setSelectedLog] = React.useState(null)
+  const [search, setSearch] = React.useState("");
+  const [source, setSource] = React.useState("all");
+  const [status, setStatus] = React.useState("all");
+  const [category, setCategory] = React.useState("all");
+  const [level, setLevel] = React.useState("all");
+  const [page, setPage] = React.useState(1);
+  const [selectedLog, setSelectedLog] = React.useState(null);
 
   // Password confirmation modal state for deleting single log or clearing all logs
-  const [passwordModal, setPasswordModal] = React.useState({ open: false, mode: null, targetLog: null })
-  const [submittingAction, setSubmittingAction] = React.useState(false)
+  const [passwordModal, setPasswordModal] = React.useState({
+    open: false,
+    mode: null,
+    targetLog: null,
+  });
+  const [submittingAction, setSubmittingAction] = React.useState(false);
 
   const fetchLogs = React.useCallback(async () => {
     if (!token || !isSuperAdmin) {
-      setLoading(false)
-      return
+      setLoading(false);
+      return;
     }
-    setLoading(true)
+    setLoading(true);
     try {
       const res = await logApi.getLogs(
         {
@@ -143,9 +147,9 @@ export default function LogsPage() {
           level: level === "all" ? undefined : level,
           search: search.trim() || undefined,
         },
-        token
-      )
-      setLogs(res.data?.logs || [])
+        token,
+      );
+      setLogs(res.data?.logs || []);
       setSummary(
         res.data?.summary || {
           total: 0,
@@ -154,72 +158,70 @@ export default function LogsPage() {
           security: 0,
           resolved: 0,
           sources: { backend: 0, dashboard: 0, frontend: 0 },
-        }
-      )
-      setMeta(res.meta || { page: 1, pages: 1, total: 0 })
+        },
+      );
+      setMeta(res.meta || { page: 1, pages: 1, total: 0 });
     } catch (err) {
-      toast.error(err.message || "Failed to load audit logs")
+      toast.error(err.message || "Failed to load audit logs");
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }, [token, isSuperAdmin, page, source, status, category, level, search])
+  }, [token, isSuperAdmin, page, source, status, category, level, search]);
 
   React.useEffect(() => {
     const timer = setTimeout(() => {
-      fetchLogs()
-    }, 200)
-    return () => clearTimeout(timer)
-  }, [fetchLogs])
+      fetchLogs();
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [fetchLogs]);
 
   const handleToggleResolve = async (entry) => {
-    const nextStatus = entry.status === "resolved" ? "open" : "resolved"
+    const nextStatus = entry.status === "resolved" ? "open" : "resolved";
     try {
-      const res = await logApi.resolveLog(entry._id, { status: nextStatus }, token)
-      const updated = res.data?.log || { ...entry, status: nextStatus }
-      setLogs((prev) => prev.map((item) => (item._id === entry._id ? updated : item)))
-      if (selectedLog?._id === entry._id) setSelectedLog(updated)
-      toast.success(`Log marked as ${nextStatus}`)
+      const res = await logApi.resolveLog(entry._id, { status: nextStatus }, token);
+      const updated = res.data?.log || { ...entry, status: nextStatus };
+      setLogs((prev) => prev.map((item) => (item._id === entry._id ? updated : item)));
+      if (selectedLog?._id === entry._id) setSelectedLog(updated);
+      toast.success(`Log marked as ${nextStatus}`);
     } catch (err) {
-      toast.error(err.message || "Failed to update log status")
+      toast.error(err.message || "Failed to update log status");
     }
-  }
+  };
 
   const openPasswordPrompt = (mode, targetLog = null) => {
-    setPasswordModal({ open: true, mode, targetLog })
-  }
+    setPasswordModal({ open: true, mode, targetLog });
+  };
 
   const handleConfirmProtectedAction = async (password) => {
     if (!password) {
-      toast.error("Please enter your Super Admin password")
-      return
+      toast.error("Please enter your Super Admin password");
+      return;
     }
-    setSubmittingAction(true)
+    setSubmittingAction(true);
     try {
       if (passwordModal.mode === "delete" && passwordModal.targetLog) {
-        await logApi.deleteLog(passwordModal.targetLog._id, { password }, token)
-        toast.success("Audit log entry deleted")
-        if (selectedLog?._id === passwordModal.targetLog._id) setSelectedLog(null)
+        await logApi.deleteLog(passwordModal.targetLog._id, { password }, token);
+        toast.success("Audit log entry deleted");
+        if (selectedLog?._id === passwordModal.targetLog._id) setSelectedLog(null);
       } else if (passwordModal.mode === "clear") {
-        const scope = source !== "all" ? { source } : undefined
-        await logApi.clearLogs({ password, ...scope }, token)
-        toast.success(source !== "all" ? `Cleared ${source} logs` : "Cleared all audit logs")
-        setSelectedLog(null)
+        const scope = source !== "all" ? { source } : undefined;
+        await logApi.clearLogs({ password, ...scope }, token);
+        toast.success(source !== "all" ? `Cleared ${source} logs` : "Cleared all audit logs");
+        setSelectedLog(null);
       }
-      setPasswordModal({ open: false, mode: null, targetLog: null })
-      await fetchLogs()
+      setPasswordModal({ open: false, mode: null, targetLog: null });
+      await fetchLogs();
     } catch (err) {
-      toast.error(err.message || "Password verification failed")
+      toast.error(err.message || "Password verification failed");
     } finally {
-      setSubmittingAction(false)
+      setSubmittingAction(false);
     }
-  }
+  };
 
   if (!isSuperAdmin) {
     return (
-      <AccessDeniedCard
-        message="System action logs, errors, and security audit trails are strictly restricted to Super Admin accounts."
-      />
-    )
+      <AccessDeniedCard message="System action logs, errors, and security audit trails are strictly restricted to Super Admin accounts." />
+    );
   }
 
   return (
@@ -247,10 +249,33 @@ export default function LogsPage() {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiStatCard variant="header-metric" label="Total Events" value={summary.total} icon={Terminal} />
-        <KpiStatCard variant="header-metric" label="Actions Recorded" value={summary.actions} icon={Activity} tone="info" />
-        <KpiStatCard variant="header-metric" label="Errors Caught" value={summary.errors} icon={AlertTriangle} tone="destructive" />
-        <KpiStatCard variant="header-metric" label="Security Alerts" value={summary.security} icon={ShieldAlert} tone="warning" />
+        <KpiStatCard
+          variant="header-metric"
+          label="Total Events"
+          value={summary.total}
+          icon={Terminal}
+        />
+        <KpiStatCard
+          variant="header-metric"
+          label="Actions Recorded"
+          value={summary.actions}
+          icon={Activity}
+          tone="info"
+        />
+        <KpiStatCard
+          variant="header-metric"
+          label="Errors Caught"
+          value={summary.errors}
+          icon={AlertTriangle}
+          tone="destructive"
+        />
+        <KpiStatCard
+          variant="header-metric"
+          label="Security Alerts"
+          value={summary.security}
+          icon={ShieldAlert}
+          tone="warning"
+        />
       </div>
 
       <Card>
@@ -259,8 +284,8 @@ export default function LogsPage() {
             placeholder="Search action, path, source, IP, or message..."
             value={search}
             onChange={(val) => {
-              setSearch(val)
-              setPage(1)
+              setSearch(val);
+              setPage(1);
             }}
             className="flex-1 max-w-sm"
           />
@@ -268,8 +293,8 @@ export default function LogsPage() {
             <Select
               value={source}
               onValueChange={(val) => {
-                setSource(val)
-                setPage(1)
+                setSource(val);
+                setPage(1);
               }}
             >
               <SelectTrigger className="w-[155px]" aria-label="Filter by source">
@@ -285,8 +310,8 @@ export default function LogsPage() {
             <Select
               value={category}
               onValueChange={(val) => {
-                setCategory(val)
-                setPage(1)
+                setCategory(val);
+                setPage(1);
               }}
             >
               <SelectTrigger className="w-[145px]" aria-label="Filter by category">
@@ -302,8 +327,8 @@ export default function LogsPage() {
             <Select
               value={level}
               onValueChange={(val) => {
-                setLevel(val)
-                setPage(1)
+                setLevel(val);
+                setPage(1);
               }}
             >
               <SelectTrigger className="w-[165px]" aria-label="Filter by level">
@@ -318,8 +343,8 @@ export default function LogsPage() {
             <Select
               value={status}
               onValueChange={(val) => {
-                setStatus(val)
-                setPage(1)
+                setStatus(val);
+                setPage(1);
               }}
             >
               <SelectTrigger className="w-[130px]" aria-label="Filter by resolution status">
@@ -359,8 +384,8 @@ export default function LogsPage() {
                 />
               ) : (
                 logs.map((entry) => {
-                  const timeMeta = formatLogTime(entry)
-                  const isResolved = entry.status === "resolved"
+                  const timeMeta = formatLogTime(entry);
+                  const isResolved = entry.status === "resolved";
                   return (
                     <TableRow key={entry._id} className={isResolved ? "opacity-75" : ""}>
                       <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
@@ -369,10 +394,16 @@ export default function LogsPage() {
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-wrap items-center gap-1">
-                          <Badge variant="outline" className={SOURCE_BADGE_MAP[entry.source || "backend"] || ""}>
+                          <Badge
+                            variant="outline"
+                            className={SOURCE_BADGE_MAP[entry.source || "backend"] || ""}
+                          >
                             {entry.source || "backend"}
                           </Badge>
-                          <Badge variant="outline" className={CATEGORY_BADGE_MAP[entry.category] || ""}>
+                          <Badge
+                            variant="outline"
+                            className={CATEGORY_BADGE_MAP[entry.category] || ""}
+                          >
                             {entry.category}
                           </Badge>
                           <Badge variant="outline" className={LEVEL_BADGE_MAP[entry.level] || ""}>
@@ -394,8 +425,12 @@ export default function LogsPage() {
                         </div>
                       </TableCell>
                       <TableCell className="text-xs">
-                        <div className="font-medium">{entry.actor?.displayName || entry.actor?.email || "Guest"}</div>
-                        <div className="text-muted-foreground uppercase text-[10px]">{entry.actor?.role || "guest"}</div>
+                        <div className="font-medium">
+                          {entry.actor?.displayName || entry.actor?.email || "Guest"}
+                        </div>
+                        <div className="text-muted-foreground uppercase text-[10px]">
+                          {entry.actor?.role || "guest"}
+                        </div>
                       </TableCell>
                       <TableCell className="text-xs">
                         <div className="flex flex-col gap-1">
@@ -429,7 +464,9 @@ export default function LogsPage() {
                             title={isResolved ? "Reopen log" : "Mark resolved"}
                             onClick={() => handleToggleResolve(entry)}
                           >
-                            <CheckCircle2 className={`size-4 ${isResolved ? "text-emerald-600" : ""}`} />
+                            <CheckCircle2
+                              className={`size-4 ${isResolved ? "text-emerald-600" : ""}`}
+                            />
                           </Button>
                           <Button
                             variant="ghost"
@@ -444,7 +481,7 @@ export default function LogsPage() {
                         </div>
                       </TableCell>
                     </TableRow>
-                  )
+                  );
                 })
               )}
             </TableBody>
@@ -505,38 +542,67 @@ export default function LogsPage() {
                 variant="bordered-box"
                 columns={2}
                 rows={[
-                  { label: "Exact Timestamp (UTC)", value: selectedLog.occurredAt || selectedLog.createdAt || "N/A", mono: true },
+                  {
+                    label: "Exact Timestamp (UTC)",
+                    value: selectedLog.occurredAt || selectedLog.createdAt || "N/A",
+                    mono: true,
+                  },
                   {
                     label: "Location",
                     value: `${formatLogLocation(selectedLog)}${selectedLog.location?.timezone ? ` (${selectedLog.location.timezone})` : ""}`,
                   },
-                  { label: "Actor", value: selectedLog.actor?.email || selectedLog.actor?.role || "guest" },
+                  {
+                    label: "Actor",
+                    value: selectedLog.actor?.email || selectedLog.actor?.role || "guest",
+                  },
                   { label: "IP Address", value: selectedLog.ip || "N/A", mono: true },
                   {
                     label: "Client System",
                     value:
-                      [selectedLog.systemConfig?.os, selectedLog.systemConfig?.browser, selectedLog.systemConfig?.deviceType]
+                      [
+                        selectedLog.systemConfig?.os,
+                        selectedLog.systemConfig?.browser,
+                        selectedLog.systemConfig?.deviceType,
+                      ]
                         .filter(Boolean)
                         .join(" / ") || "Unknown",
                   },
                   {
                     label: "Server Config",
                     value:
-                      [selectedLog.systemConfig?.nodeVersion, selectedLog.systemConfig?.platform, selectedLog.systemConfig?.serverRegion, selectedLog.systemConfig?.environment]
+                      [
+                        selectedLog.systemConfig?.nodeVersion,
+                        selectedLog.systemConfig?.platform,
+                        selectedLog.systemConfig?.serverRegion,
+                        selectedLog.systemConfig?.environment,
+                      ]
                         .filter(Boolean)
                         .join(" · ") || "N/A",
                     mono: true,
                   },
-                  { label: "Request ID", value: selectedLog.systemConfig?.requestId || "N/A", mono: true },
-                  { label: "Duration", value: selectedLog.durationMs != null ? `${selectedLog.durationMs}ms` : "N/A" },
+                  {
+                    label: "Request ID",
+                    value: selectedLog.systemConfig?.requestId || "N/A",
+                    mono: true,
+                  },
+                  {
+                    label: "Duration",
+                    value: selectedLog.durationMs != null ? `${selectedLog.durationMs}ms` : "N/A",
+                  },
                   { label: "Error Name", value: selectedLog.errorName || "None" },
-                  { label: "Location Source", value: selectedLog.location?.source || "unavailable", mono: true },
+                  {
+                    label: "Location Source",
+                    value: selectedLog.location?.source || "unavailable",
+                    mono: true,
+                  },
                 ]}
               />
               {selectedLog.message && (
                 <div>
                   <p className="mb-1 font-semibold">Message</p>
-                  <p className="rounded-md bg-muted p-2.5 font-mono break-all">{selectedLog.message}</p>
+                  <p className="rounded-md bg-muted p-2.5 font-mono break-all">
+                    {selectedLog.message}
+                  </p>
                 </div>
               )}
               {selectedLog.metadata && Object.keys(selectedLog.metadata).length > 0 && (
@@ -563,7 +629,7 @@ export default function LogsPage() {
       <SuperAdminAuthDialog
         open={passwordModal.open}
         onOpenChange={(open) => {
-          if (!open) setPasswordModal({ open: false, mode: null, targetLog: null })
+          if (!open) setPasswordModal({ open: false, mode: null, targetLog: null });
         }}
         icon="lock"
         inputId="logs-password-confirm"
@@ -580,5 +646,5 @@ export default function LogsPage() {
         onConfirm={handleConfirmProtectedAction}
       />
     </div>
-  )
+  );
 }

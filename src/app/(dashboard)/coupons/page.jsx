@@ -1,9 +1,9 @@
-import PageView from "@/components/pages/CouponsPage"
+import PageView from "@/components/pages/CouponsPage";
 
 export const metadata = {
   title: "Coupons",
-}
+};
 
 export default function Page() {
-  return <PageView />
+  return <PageView />;
 }

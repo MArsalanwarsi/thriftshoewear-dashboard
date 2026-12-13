@@ -1,12 +1,17 @@
-"use client"
+"use client";
 
-import { RotateCcw, Search, X } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader } from "@/components/ui/card"
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group"
-import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
-import { cn } from "@/lib/utils"
+import { RotateCcw, Search, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
 
 /**
  * SearchInput renders a consistent search box with clear icon built on InputGroup.
@@ -46,7 +51,7 @@ export function SearchInput({
         </InputGroupAddon>
       )}
     </InputGroup>
-  )
+  );
 }
 
 /**
@@ -62,11 +67,14 @@ export function ArchivedSwitch({
   return (
     <div className={cn("flex items-center gap-2", className)}>
       <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
-      <Label htmlFor={id} className="cursor-pointer text-xs text-muted-foreground whitespace-nowrap">
+      <Label
+        htmlFor={id}
+        className="cursor-pointer text-xs text-muted-foreground whitespace-nowrap"
+      >
         {label}
       </Label>
     </div>
-  )
+  );
 }
 
 /**
@@ -91,21 +99,32 @@ export function AdminFilterBar({
       )}
       {filtersSlot}
       {onReset && hasActiveFilters && (
-        <Button type="button" variant="ghost" size="sm" onClick={onReset} className="h-9 gap-1.5 text-xs">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={onReset}
+          className="h-9 gap-1.5 text-xs"
+        >
           <RotateCcw className="size-3.5" />
           {resetLabel}
         </Button>
       )}
     </div>
-  )
+  );
 
   if (variant === "cardless") {
     return (
-      <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between", className)}>
+      <div
+        className={cn(
+          "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between",
+          className,
+        )}
+      >
         {tabsSlot}
         {barContent}
       </div>
-    )
+    );
   }
 
   if (variant === "two-row") {
@@ -123,7 +142,13 @@ export function AdminFilterBar({
           <CardContent className="flex flex-wrap items-center gap-3 pt-4">
             {filtersSlot}
             {onReset && hasActiveFilters && (
-              <Button type="button" variant="ghost" size="sm" onClick={onReset} className="h-9 gap-1.5 text-xs">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={onReset}
+                className="h-9 gap-1.5 text-xs"
+              >
                 <RotateCcw className="size-3.5" />
                 {resetLabel}
               </Button>
@@ -131,7 +156,7 @@ export function AdminFilterBar({
           </CardContent>
         )}
       </Card>
-    )
+    );
   }
 
   if (variant === "merged-header") {
@@ -140,7 +165,7 @@ export function AdminFilterBar({
         {tabsSlot && <div>{tabsSlot}</div>}
         {barContent}
       </div>
-    )
+    );
   }
 
   return (
@@ -150,7 +175,7 @@ export function AdminFilterBar({
         {barContent}
       </CardContent>
     </Card>
-  )
+  );
 }
 
-export default AdminFilterBar
+export default AdminFilterBar;

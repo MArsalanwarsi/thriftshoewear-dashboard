@@ -1,39 +1,34 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { Layers } from "lucide-react"
+import * as React from "react";
+import { Layers } from "lucide-react";
 
-import { ADMIN_MODULES, ALL_MODULE_KEYS } from "@/config/modules"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
-import { StaffActionDialog } from "@/components/StaffActionDialog"
-import { userDisplayName } from "@/lib/format"
+import { ADMIN_MODULES, ALL_MODULE_KEYS } from "@/config/modules";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { StaffActionDialog } from "@/components/StaffActionDialog";
+import { userDisplayName } from "@/lib/format";
 
-export function ModuleSelectorGrid({
-  value,
-  onChange,
-  disabled = false,
-  compact = false,
-}) {
-  const isFullAccess = !Array.isArray(value)
+export function ModuleSelectorGrid({ value, onChange, disabled = false, compact = false }) {
+  const isFullAccess = !Array.isArray(value);
   const selectedSet = React.useMemo(
     () => new Set(Array.isArray(value) ? value : ALL_MODULE_KEYS),
-    [value]
-  )
+    [value],
+  );
 
   const handleModeToggle = (checked) => {
-    if (disabled) return
-    onChange?.(checked ? null : [...selectedSet])
-  }
+    if (disabled) return;
+    onChange?.(checked ? null : [...selectedSet]);
+  };
 
   const handleToggleModule = (moduleKey, checked) => {
-    if (disabled) return
-    const next = new Set(Array.isArray(value) ? value : ALL_MODULE_KEYS)
-    if (checked) next.add(moduleKey)
-    else next.delete(moduleKey)
-    onChange?.(Array.from(next))
-  }
+    if (disabled) return;
+    const next = new Set(Array.isArray(value) ? value : ALL_MODULE_KEYS);
+    if (checked) next.add(moduleKey);
+    else next.delete(moduleKey);
+    onChange?.(Array.from(next));
+  };
 
   return (
     <div className="space-y-3">
@@ -74,16 +69,20 @@ export function ModuleSelectorGrid({
 
       <div
         className={`grid gap-2 ${
-          compact ? "grid-cols-1 sm:grid-cols-2 max-h-56 overflow-y-auto pr-1" : "grid-cols-1 sm:grid-cols-2"
+          compact
+            ? "grid-cols-1 sm:grid-cols-2 max-h-56 overflow-y-auto pr-1"
+            : "grid-cols-1 sm:grid-cols-2"
         }`}
       >
         {ADMIN_MODULES.map((mod) => {
-          const checked = selectedSet.has(mod.key)
+          const checked = selectedSet.has(mod.key);
           return (
             <label
               key={mod.key}
               className={`flex items-start gap-2.5 rounded-md border p-2.5 text-left transition-colors cursor-pointer ${
-                checked ? "border-primary/40 bg-primary/5" : "border-border bg-card hover:bg-muted/30"
+                checked
+                  ? "border-primary/40 bg-primary/5"
+                  : "border-border bg-card hover:bg-muted/30"
               } ${isFullAccess || disabled ? "opacity-75" : ""}`}
             >
               <input
@@ -107,27 +106,27 @@ export function ModuleSelectorGrid({
                 )}
               </div>
             </label>
-          )
+          );
         })}
       </div>
     </div>
-  )
+  );
 }
 
 function AssignModulesForm({ user, open, onOpenChange, onConfirm, loading, isSuperAdmin }) {
   const [assignedModules, setAssignedModules] = React.useState(
-    Array.isArray(user?.assignedModules) ? user.assignedModules : null
-  )
+    Array.isArray(user?.assignedModules) ? user.assignedModules : null,
+  );
 
-  const userName = userDisplayName(user)
+  const userName = userDisplayName(user);
   const selectedCount = Array.isArray(assignedModules)
     ? assignedModules.length
-    : ADMIN_MODULES.length
+    : ADMIN_MODULES.length;
 
   const handleSubmit = (e) => {
-    e.preventDefault()
-    onConfirm?.(assignedModules)
-  }
+    e.preventDefault();
+    onConfirm?.(assignedModules);
+  };
 
   return (
     <StaffActionDialog
@@ -166,12 +165,12 @@ function AssignModulesForm({ user, open, onOpenChange, onConfirm, loading, isSup
         />
       </div>
     </StaffActionDialog>
-  )
+  );
 }
 
 export function AssignModulesModal(props) {
-  if (!props.open || !props.user) return null
-  return <AssignModulesForm key={props.user._id || props.user.email} {...props} />
+  if (!props.open || !props.user) return null;
+  return <AssignModulesForm key={props.user._id || props.user.email} {...props} />;
 }
 
-export default AssignModulesModal
+export default AssignModulesModal;

@@ -1,29 +1,23 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { Eye, Sparkles, Tag, X } from "lucide-react"
+import * as React from "react";
+import { Eye, Sparkles, Tag, X } from "lucide-react";
 
-import { ImageUpload } from "@/components/common/ImageUpload"
-import { Badge } from "@/components/ui/badge"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Separator } from "@/components/ui/separator"
-import { Switch } from "@/components/ui/switch"
-import { Textarea } from "@/components/ui/textarea"
+import { ImageUpload } from "@/components/common/ImageUpload";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 
 export function SalePopupSettingsCard({ form, onChange }) {
-  const isEnabled = Boolean(form.salePopupEnabled)
-  const imageUrl = (form.salePopupImageUrl || "").trim()
-  const title = (form.salePopupTitle || "Archive Sale").trim()
-  const subtitle = (form.salePopupSubtitle || "Limited-time 1-of-1 markdowns now live.").trim()
-  const ctaText = (form.salePopupCtaText || "Shop Sale").trim()
+  const isEnabled = Boolean(form.salePopupEnabled);
+  const imageUrl = (form.salePopupImageUrl || "").trim();
+  const title = (form.salePopupTitle || "Archive Sale").trim();
+  const subtitle = (form.salePopupSubtitle || "Limited-time 1-of-1 markdowns now live.").trim();
+  const ctaText = (form.salePopupCtaText || "Shop Sale").trim();
 
   return (
     <Card>
@@ -35,7 +29,8 @@ export function SalePopupSettingsCard({ form, onChange }) {
               <span>Storefront Sale Popup Banner</span>
             </CardTitle>
             <CardDescription>
-              Replaces the storefront newsletter popup. When enabled with a promotional image, shoppers see this Sale Popup automatically on launch.
+              Replaces the storefront newsletter popup. When enabled with a promotional image,
+              shoppers see this Sale Popup automatically on launch.
             </CardDescription>
           </div>
           <Badge variant={isEnabled ? "success" : "secondary"}>
@@ -65,8 +60,8 @@ export function SalePopupSettingsCard({ form, onChange }) {
             <ImageUpload
               value={form.salePopupImageUrl}
               onChange={(url, result) => {
-                onChange("salePopupImageUrl", url || "")
-                onChange("salePopupImagePublicId", result?.key || result?.publicId || "")
+                onChange("salePopupImageUrl", url || "");
+                onChange("salePopupImagePublicId", result?.key || result?.publicId || "");
               }}
               folder="sale-popup"
               label="Sale Popup Image"
@@ -145,11 +140,7 @@ export function SalePopupSettingsCard({ form, onChange }) {
             <div className="grid sm:grid-cols-2">
               <div className="relative aspect-[4/3] sm:aspect-auto sm:min-h-[220px] bg-[#111111]">
                 {imageUrl ? (
-                  <img
-                    src={imageUrl}
-                    alt={title}
-                    className="h-full w-full object-cover"
-                  />
+                  <img src={imageUrl} alt={title} className="h-full w-full object-cover" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center px-4 text-center text-xs text-white/70">
                     Upload a Sale Popup image above
@@ -176,5 +167,5 @@ export function SalePopupSettingsCard({ form, onChange }) {
         </div>
       </CardContent>
     </Card>
-  )
+  );
 }

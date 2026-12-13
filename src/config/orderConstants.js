@@ -10,7 +10,7 @@ export const ORDER_STATUSES = [
   { value: "shipped", label: "Shipped", variant: "warning", step: 4 },
   { value: "delivered", label: "Delivered", variant: "success", step: 5 },
   { value: "cancelled", label: "Cancelled", variant: "destructive", step: -1 },
-]
+];
 
 export const PAYMENT_STATUSES = [
   { value: "pending", label: "Pending", variant: "warning" },
@@ -19,7 +19,7 @@ export const PAYMENT_STATUSES = [
   { value: "paid", label: "Paid", variant: "success" },
   { value: "failed", label: "Failed", variant: "destructive" },
   { value: "cancelled", label: "Cancelled", variant: "destructive" },
-]
+];
 
 export const PAYMENT_METHODS = [
   { value: "cod", label: "Cash on Delivery (COD)" },
@@ -31,7 +31,7 @@ export const PAYMENT_METHODS = [
   { value: "card", label: "Credit/Debit Card" },
   { value: "wallet", label: "Digital Wallet" },
   { value: "manual", label: "Manual" },
-]
+];
 
 export const COURIER_OPTIONS = [
   { value: "trax", label: "Trax Logistics" },
@@ -43,7 +43,7 @@ export const COURIER_OPTIONS = [
   { value: "bykea", label: "Bykea Delivery" },
   { value: "self_delivery", label: "Self / Store Rider" },
   { value: "other", label: "Other Courier" },
-]
+];
 
 export const ALLOWED_TRANSITIONS = {
   placed: ["confirmed", "cancelled"],
@@ -53,7 +53,7 @@ export const ALLOWED_TRANSITIONS = {
   shipped: ["delivered"],
   delivered: [],
   cancelled: [],
-}
+};
 
 export const CANCELLATION_REASONS = [
   "Customer requested cancellation",
@@ -63,4 +63,4 @@ export const CANCELLATION_REASONS = [
   "Delivery address invalid / outside coverage",
   "Duplicate order placed",
   "Other administrative reason",
-]
+];

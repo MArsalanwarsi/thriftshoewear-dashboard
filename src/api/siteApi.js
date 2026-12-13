@@ -1,6 +1,6 @@
-import { createApiClient, dedupedGet } from "./client"
+import { createApiClient, dedupedGet } from "./client";
 
-export const siteClient = createApiClient("/site")
+export const siteClient = createApiClient("/site");
 
 export const siteApi = {
   getDashboard: (token) => dedupedGet(siteClient, "/dashboard", { token }),
@@ -10,6 +10,6 @@ export const siteApi = {
   updateFeatures: ({ password, key, active, features }, token) =>
     siteClient.patch("/features", { password, key, active, features }, { token }),
   mintPreviewToken: (token) => siteClient.post("/preview-token", {}, { token }),
-}
+};
 
-export default siteApi
+export default siteApi;

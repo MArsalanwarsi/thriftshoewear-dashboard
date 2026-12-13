@@ -1,30 +1,22 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { useSelector } from "react-redux"
-import { toast } from "sonner"
-import {
-  CheckCircle2,
-  Eye,
-  Inbox,
-  RefreshCw,
-  Search,
-  SmilePlus,
-  Trash2,
-} from "lucide-react"
+import * as React from "react";
+import { useSelector } from "react-redux";
+import { toast } from "sonner";
+import { CheckCircle2, Eye, Inbox, RefreshCw, Search, SmilePlus, Trash2 } from "lucide-react";
 
 import {
   useDeleteFeedbackMutation,
   useGetFeedbacksQuery,
   useUpdateFeedbackMutation,
-} from "@/redux/hooks"
-import { formatDate } from "@/lib/format"
-import { sanitizePlainText } from "@/lib/sanitize"
-import { AdminPageHeader } from "@/components/common/AdminPageHeader"
-import { AdminEmptyState, TableSkeleton } from "@/components/common/TableStates"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+} from "@/redux/hooks";
+import { formatDate } from "@/lib/format";
+import { sanitizePlainText } from "@/lib/sanitize";
+import { AdminPageHeader } from "@/components/common/AdminPageHeader";
+import { AdminEmptyState, TableSkeleton } from "@/components/common/TableStates";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -32,16 +24,16 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -49,86 +41,88 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
-import { Textarea } from "@/components/ui/textarea"
-import { useVirtualRows } from "@/hooks/useVirtualRows"
+} from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+import { useVirtualRows } from "@/hooks/useVirtualRows";
 
 const SENTIMENT_META = {
   good: { label: "Happy", emoji: "😊", badgeVariant: "success" },
   neutral: { label: "Neutral", emoji: "😳", badgeVariant: "secondary" },
   bad: { label: "Unhappy", emoji: "😞", badgeVariant: "destructive" },
-}
+};
 
 const STATUS_BADGE = {
   new: "warning",
   reviewed: "secondary",
   resolved: "success",
-}
+};
 
 export default function FeedbackPage() {
-  const token = useSelector((state) => state.auth?.token)
+  const token = useSelector((state) => state.auth?.token);
 
-  const [page, setPage] = React.useState(1)
-  const [search, setSearch] = React.useState("")
-  const [debouncedSearch, setDebouncedSearch] = React.useState("")
-  const [sentimentFilter, setSentimentFilter] = React.useState("__all")
-  const [statusFilter, setStatusFilter] = React.useState("__all")
+  const [page, setPage] = React.useState(1);
+  const [search, setSearch] = React.useState("");
+  const [debouncedSearch, setDebouncedSearch] = React.useState("");
+  const [sentimentFilter, setSentimentFilter] = React.useState("__all");
+  const [statusFilter, setStatusFilter] = React.useState("__all");
 
-  const [selectedItem, setSelectedItem] = React.useState(null)
-  const [nextStatus, setNextStatus] = React.useState("reviewed")
-  const [adminNote, setAdminNote] = React.useState("")
-  const [saving, setSaving] = React.useState(false)
+  const [selectedItem, setSelectedItem] = React.useState(null);
+  const [nextStatus, setNextStatus] = React.useState("reviewed");
+  const [adminNote, setAdminNote] = React.useState("");
+  const [saving, setSaving] = React.useState(false);
 
   React.useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedSearch(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [search])
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   const queryParams = React.useMemo(() => {
-    const params = { page, limit: 20 }
-    const cleanSearch = sanitizePlainText(debouncedSearch, { maxLength: 100 })
-    if (cleanSearch) params.search = cleanSearch
-    if (sentimentFilter !== "__all") params.sentiment = sentimentFilter
-    if (statusFilter !== "__all") params.status = statusFilter
-    return params
-  }, [page, debouncedSearch, sentimentFilter, statusFilter])
+    const params = { page, limit: 20 };
+    const cleanSearch = sanitizePlainText(debouncedSearch, { maxLength: 100 });
+    if (cleanSearch) params.search = cleanSearch;
+    if (sentimentFilter !== "__all") params.sentiment = sentimentFilter;
+    if (statusFilter !== "__all") params.status = statusFilter;
+    return params;
+  }, [page, debouncedSearch, sentimentFilter, statusFilter]);
 
   const {
     data: feedbackRes,
     isLoading,
     isFetching,
     refetch,
-  } = useGetFeedbacksQuery(queryParams, { skip: !token })
+  } = useGetFeedbacksQuery(queryParams, { skip: !token });
 
-  const [updateFeedbackMutation] = useUpdateFeedbackMutation()
-  const [deleteFeedbackMutation] = useDeleteFeedbackMutation()
+  const [updateFeedbackMutation] = useUpdateFeedbackMutation();
+  const [deleteFeedbackMutation] = useDeleteFeedbackMutation();
 
-  const feedbacks = React.useMemo(
-    () => feedbackRes?.data?.feedbacks || [],
-    [feedbackRes]
-  )
+  const feedbacks = React.useMemo(() => feedbackRes?.data?.feedbacks || [], [feedbackRes]);
   const summary = feedbackRes?.data?.summary || {
     total: 0,
     good: 0,
     neutral: 0,
     bad: 0,
     newCount: 0,
-  }
-  const pagination = feedbackRes?.meta || { total: feedbacks.length, page: 1, pages: 1 }
-  const virtual = useVirtualRows({ items: feedbacks, rowHeight: 68, containerHeight: 560, virtualizeAbove: 40 })
+  };
+  const pagination = feedbackRes?.meta || { total: feedbacks.length, page: 1, pages: 1 };
+  const virtual = useVirtualRows({
+    items: feedbacks,
+    rowHeight: 68,
+    containerHeight: 560,
+    virtualizeAbove: 40,
+  });
 
   const openDetailModal = (item) => {
-    setSelectedItem(item)
-    setNextStatus(item.status || "reviewed")
-    setAdminNote(item.adminNote || "")
-  }
+    setSelectedItem(item);
+    setNextStatus(item.status || "reviewed");
+    setAdminNote(item.adminNote || "");
+  };
 
   const handleSaveUpdate = async () => {
-    if (!selectedItem) return
-    setSaving(true)
+    if (!selectedItem) return;
+    setSaving(true);
     try {
       await updateFeedbackMutation({
         id: selectedItem._id,
@@ -136,36 +130,36 @@ export default function FeedbackPage() {
           status: nextStatus,
           adminNote: sanitizePlainText(adminNote, { multiline: true, maxLength: 500 }),
         },
-      }).unwrap()
-      toast.success("Feedback updated")
-      setSelectedItem(null)
+      }).unwrap();
+      toast.success("Feedback updated");
+      setSelectedItem(null);
     } catch (err) {
-      toast.error(err.message || "Failed to update feedback")
+      toast.error(err.message || "Failed to update feedback");
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }
+  };
 
   const handleQuickResolve = async (item) => {
     try {
       await updateFeedbackMutation({
         id: item._id,
         body: { status: "resolved" },
-      }).unwrap()
-      toast.success("Marked feedback as resolved")
+      }).unwrap();
+      toast.success("Marked feedback as resolved");
     } catch (err) {
-      toast.error(err.message || "Failed to resolve feedback")
+      toast.error(err.message || "Failed to resolve feedback");
     }
-  }
+  };
 
   const handleDelete = async (item) => {
     try {
-      await deleteFeedbackMutation(item._id).unwrap()
-      toast.success("Feedback archived")
+      await deleteFeedbackMutation(item._id).unwrap();
+      toast.success("Feedback archived");
     } catch (err) {
-      toast.error(err.message || "Failed to delete feedback")
+      toast.error(err.message || "Failed to delete feedback");
     }
-  }
+  };
 
   return (
     <div className="space-y-6">
@@ -174,12 +168,7 @@ export default function FeedbackPage() {
         title="Customer Feedback"
         description="Quick experience ratings and improvement notes submitted from the storefront side tab."
         actions={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => refetch()}
-            disabled={isFetching}
-          >
+          <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
             <RefreshCw className={`mr-2 size-4 ${isFetching ? "animate-spin" : ""}`} />
             Refresh
           </Button>
@@ -229,8 +218,8 @@ export default function FeedbackPage() {
             <Select
               value={sentimentFilter}
               onValueChange={(v) => {
-                setSentimentFilter(v)
-                setPage(1)
+                setSentimentFilter(v);
+                setPage(1);
               }}
             >
               <SelectTrigger className="w-full sm:w-44">
@@ -246,8 +235,8 @@ export default function FeedbackPage() {
             <Select
               value={statusFilter}
               onValueChange={(v) => {
-                setStatusFilter(v)
-                setPage(1)
+                setStatusFilter(v);
+                setPage(1);
               }}
             >
               <SelectTrigger className="w-full sm:w-44">
@@ -293,11 +282,14 @@ export default function FeedbackPage() {
                 <TableBody>
                   {virtual.paddingTop > 0 && (
                     <TableRow aria-hidden="true">
-                      <TableCell colSpan={7} style={{ height: `${virtual.paddingTop}px`, padding: 0 }} />
+                      <TableCell
+                        colSpan={7}
+                        style={{ height: `${virtual.paddingTop}px`, padding: 0 }}
+                      />
                     </TableRow>
                   )}
                   {virtual.visibleItems.map((item) => {
-                    const meta = SENTIMENT_META[item.sentiment] || SENTIMENT_META.neutral
+                    const meta = SENTIMENT_META[item.sentiment] || SENTIMENT_META.neutral;
                     return (
                       <TableRow key={item._id}>
                         <TableCell>
@@ -309,7 +301,9 @@ export default function FeedbackPage() {
                         <TableCell className="max-w-xs">
                           <p className="line-clamp-2 text-sm">
                             {item.comment || (
-                              <span className="italic text-muted-foreground">No comment provided</span>
+                              <span className="italic text-muted-foreground">
+                                No comment provided
+                              </span>
                             )}
                           </p>
                           {item.adminNote && (
@@ -319,15 +313,16 @@ export default function FeedbackPage() {
                           )}
                         </TableCell>
                         <TableCell className="text-xs">
-                          {item.contact || (
-                            <span className="text-muted-foreground">Anonymous</span>
-                          )}
+                          {item.contact || <span className="text-muted-foreground">Anonymous</span>}
                         </TableCell>
                         <TableCell className="font-mono text-xs text-muted-foreground">
                           {item.pageUrl || "/"}
                         </TableCell>
                         <TableCell>
-                          <Badge variant={STATUS_BADGE[item.status] || "secondary"} className="capitalize">
+                          <Badge
+                            variant={STATUS_BADGE[item.status] || "secondary"}
+                            className="capitalize"
+                          >
                             {item.status || "new"}
                           </Badge>
                         </TableCell>
@@ -365,11 +360,14 @@ export default function FeedbackPage() {
                           </div>
                         </TableCell>
                       </TableRow>
-                    )
+                    );
                   })}
                   {virtual.paddingBottom > 0 && (
                     <TableRow aria-hidden="true">
-                      <TableCell colSpan={7} style={{ height: `${virtual.paddingBottom}px`, padding: 0 }} />
+                      <TableCell
+                        colSpan={7}
+                        style={{ height: `${virtual.paddingBottom}px`, padding: 0 }}
+                      />
                     </TableRow>
                   )}
                 </TableBody>
@@ -433,7 +431,10 @@ export default function FeedbackPage() {
 
             {(selectedItem?.location?.city || selectedItem?.location?.country) && (
               <div className="text-xs text-muted-foreground">
-                Location: {[selectedItem.location.city, selectedItem.location.country].filter(Boolean).join(", ")}
+                Location:{" "}
+                {[selectedItem.location.city, selectedItem.location.country]
+                  .filter(Boolean)
+                  .join(", ")}
               </div>
             )}
 
@@ -475,5 +476,5 @@ export default function FeedbackPage() {
         </DialogContent>
       </Dialog>
     </div>
-  )
+  );
 }

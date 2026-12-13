@@ -1,61 +1,61 @@
-"use client"
+"use client";
 
-import { useEffect, useRef, useState } from "react"
-import Link from "next/link"
-import { useParams } from "next/navigation"
-import { useDispatch, useSelector } from "react-redux"
-import { CheckCircle2, KeyRound, Loader2 } from "lucide-react"
-import AuthFrame from "@/components/AuthFrame"
-import { InlineAlertBanner } from "@/components/common/FeedbackBanners"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { clearAuthError, resetPassword } from "@/redux/slices/authSlice"
-import { sanitizePlainText } from "@/lib/sanitize"
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useDispatch, useSelector } from "react-redux";
+import { CheckCircle2, KeyRound, Loader2 } from "lucide-react";
+import AuthFrame from "@/components/AuthFrame";
+import { InlineAlertBanner } from "@/components/common/FeedbackBanners";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { clearAuthError, resetPassword } from "@/redux/slices/authSlice";
+import { sanitizePlainText } from "@/lib/sanitize";
 
 export default function ResetPasswordPage() {
-  const { token } = useParams()
-  const dispatch = useDispatch()
-  const { status, error, message } = useSelector((state) => state.auth)
-  const [password, setPassword] = useState("")
+  const { token } = useParams();
+  const dispatch = useDispatch();
+  const { status, error, message } = useSelector((state) => state.auth);
+  const [password, setPassword] = useState("");
 
-  const [localError, setLocalError] = useState("")
-  const [submitting, setSubmitting] = useState(false)
-  const [resetDone, setResetDone] = useState(false)
-  const submittingRef = useRef(false)
-  const isSaving = submitting || status === "loading"
+  const [localError, setLocalError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
+  const submittingRef = useRef(false);
+  const isSaving = submitting || status === "loading";
 
-  useEffect(() => () => dispatch(clearAuthError()), [dispatch])
+  useEffect(() => () => dispatch(clearAuthError()), [dispatch]);
 
   const submit = (event) => {
-    event.preventDefault()
-    if (submittingRef.current || status === "loading" || resetDone) return
-    setLocalError("")
-    const cleanToken = sanitizePlainText(token, { maxLength: 256 })
+    event.preventDefault();
+    if (submittingRef.current || status === "loading" || resetDone) return;
+    setLocalError("");
+    const cleanToken = sanitizePlainText(token, { maxLength: 256 });
     if (!cleanToken) {
-      setLocalError("Reset token is missing or invalid.")
-      return
+      setLocalError("Reset token is missing or invalid.");
+      return;
     }
     if (!password || password.length < 8) {
-      setLocalError("Password must be at least 8 characters.")
-      return
+      setLocalError("Password must be at least 8 characters.");
+      return;
     }
-    submittingRef.current = true
-    setSubmitting(true)
+    submittingRef.current = true;
+    setSubmitting(true);
     dispatch(resetPassword({ token: cleanToken, password }))
       .unwrap()
       .then(() => {
-        setPassword("")
-        setResetDone(true)
+        setPassword("");
+        setResetDone(true);
       })
       .catch(() => {
         // Error banner state is managed in authReducer
       })
       .finally(() => {
-        submittingRef.current = false
-        setSubmitting(false)
-      })
-  }
+        submittingRef.current = false;
+        setSubmitting(false);
+      });
+  };
 
   if (resetDone) {
     return (
@@ -74,11 +74,14 @@ export default function ResetPasswordPage() {
           </Button>
         </div>
       </AuthFrame>
-    )
+    );
   }
 
   return (
-    <AuthFrame title="Reset password" description="Create a new password for your dashboard account.">
+    <AuthFrame
+      title="Reset password"
+      description="Create a new password for your dashboard account."
+    >
       <form className="space-y-4" onSubmit={submit}>
         <div className="space-y-2">
           <Label htmlFor="password">New password</Label>
@@ -93,7 +96,9 @@ export default function ResetPasswordPage() {
           />
         </div>
         {message && <InlineAlertBanner variant="success">{message}</InlineAlertBanner>}
-        {(localError || error) && <InlineAlertBanner variant="error">{localError || error}</InlineAlertBanner>}
+        {(localError || error) && (
+          <InlineAlertBanner variant="error">{localError || error}</InlineAlertBanner>
+        )}
         <Button type="submit" className="w-full" disabled={isSaving} aria-busy={isSaving}>
           {isSaving ? (
             <>
@@ -108,11 +113,14 @@ export default function ResetPasswordPage() {
           )}
         </Button>
         <p className="text-center text-sm text-muted-foreground">
-          <Link className="font-medium text-foreground underline-offset-4 hover:underline" href="/login">
+          <Link
+            className="font-medium text-foreground underline-offset-4 hover:underline"
+            href="/login"
+          >
             Back to login
           </Link>
         </p>
       </form>
     </AuthFrame>
-  )
+  );
 }

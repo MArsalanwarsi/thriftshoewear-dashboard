@@ -1,32 +1,32 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { Shield } from "lucide-react"
-import { Label } from "@/components/ui/label"
+import * as React from "react";
+import { Shield } from "lucide-react";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
-import { ModuleSelectorGrid } from "@/components/AssignModulesModal"
-import { InlineAlertBanner } from "@/components/common/FeedbackBanners"
-import { StaffActionDialog } from "@/components/StaffActionDialog"
+} from "@/components/ui/select";
+import { ModuleSelectorGrid } from "@/components/AssignModulesModal";
+import { InlineAlertBanner } from "@/components/common/FeedbackBanners";
+import { StaffActionDialog } from "@/components/StaffActionDialog";
 
 function EditRoleForm({ user, open, onOpenChange, onConfirm, loading, isSuperAdmin }) {
-  const [role, setRole] = React.useState(user?.role || "customer")
+  const [role, setRole] = React.useState(user?.role || "customer");
   const [assignedModules, setAssignedModules] = React.useState(
-    Array.isArray(user?.assignedModules) ? user.assignedModules : null
-  )
+    Array.isArray(user?.assignedModules) ? user.assignedModules : null,
+  );
 
   const handleSubmit = (e) => {
-    e.preventDefault()
+    e.preventDefault();
     onConfirm({
       role,
       assignedModules: role === "admin" ? assignedModules : null,
-    })
-  }
+    });
+  };
 
   return (
     <StaffActionDialog
@@ -83,10 +83,10 @@ function EditRoleForm({ user, open, onOpenChange, onConfirm, loading, isSuperAdm
         </InlineAlertBanner>
       )}
     </StaffActionDialog>
-  )
+  );
 }
 
 export function EditRoleModal(props) {
-  if (!props.open || !props.user) return null
-  return <EditRoleForm key={props.user._id || props.user.email} {...props} />
+  if (!props.open || !props.user) return null;
+  return <EditRoleForm key={props.user._id || props.user.email} {...props} />;
 }

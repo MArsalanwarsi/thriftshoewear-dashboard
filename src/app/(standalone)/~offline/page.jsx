@@ -1,11 +1,11 @@
-import Link from "next/link"
-import { WifiOff } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import Link from "next/link";
+import { WifiOff } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export const metadata = {
   title: "Offline Mode",
   description: "Offline fallback view for Thrift Shoe Wear Admin Portal.",
-}
+};
 
 export default function OfflinePage() {
   return (
@@ -16,7 +16,8 @@ export default function OfflinePage() {
         </div>
         <h1 className="text-xl font-bold tracking-tight">You&apos;re currently offline</h1>
         <p className="text-sm text-muted-foreground leading-relaxed">
-          Cached dashboard views remain browsable, while write mutations and order updates are paused until your connection returns.
+          Cached dashboard views remain browsable, while write mutations and order updates are
+          paused until your connection returns.
         </p>
         <div className="flex items-center gap-3 pt-2">
           <Button asChild>
@@ -28,5 +29,5 @@ export default function OfflinePage() {
         </div>
       </div>
     </main>
-  )
+  );
 }

@@ -1,7 +1,7 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { toast } from "sonner"
+import * as React from "react";
+import { toast } from "sonner";
 import {
   Eye,
   Film,
@@ -10,97 +10,89 @@ import {
   Smartphone,
   Trash2,
   UploadCloud,
-} from "lucide-react"
+} from "lucide-react";
 
-import { ImageUpload } from "@/components/common/ImageUpload"
-import { UploadDropzone, UploadProgressBar } from "@/components/common/UploadDropzone"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Separator } from "@/components/ui/separator"
-import { Textarea } from "@/components/ui/textarea"
-import { uploadSingle, uploadVideo, validateHeroVideo } from "@/api/uploadApi"
+import { ImageUpload } from "@/components/common/ImageUpload";
+import { UploadDropzone, UploadProgressBar } from "@/components/common/UploadDropzone";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { Textarea } from "@/components/ui/textarea";
+import { uploadSingle, uploadVideo, validateHeroVideo } from "@/api/uploadApi";
 
 async function captureVideoPosterFile(file) {
-  if (typeof document === "undefined" || !file) return null
+  if (typeof document === "undefined" || !file) return null;
   return new Promise((resolve) => {
-    const objectUrl = URL.createObjectURL(file)
-    const video = document.createElement("video")
-    let settled = false
+    const objectUrl = URL.createObjectURL(file);
+    const video = document.createElement("video");
+    let settled = false;
     const done = (result) => {
-      if (settled) return
-      settled = true
-      URL.revokeObjectURL(objectUrl)
-      resolve(result)
-    }
-    const timer = setTimeout(() => done(null), 5000)
-    video.muted = true
-    video.playsInline = true
-    video.preload = "metadata"
-    video.src = objectUrl
+      if (settled) return;
+      settled = true;
+      URL.revokeObjectURL(objectUrl);
+      resolve(result);
+    };
+    const timer = setTimeout(() => done(null), 5000);
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = "metadata";
+    video.src = objectUrl;
 
     video.onloadedmetadata = () => {
-      const targetTime = video.duration && video.duration > 0.2 ? 0.15 : 0
+      const targetTime = video.duration && video.duration > 0.2 ? 0.15 : 0;
       try {
-        video.currentTime = targetTime
+        video.currentTime = targetTime;
       } catch {
-        clearTimeout(timer)
-        done(null)
+        clearTimeout(timer);
+        done(null);
       }
-    }
+    };
     video.onseeked = () => {
       try {
-        const vw = video.videoWidth || 0
-        const vh = video.videoHeight || 0
+        const vw = video.videoWidth || 0;
+        const vh = video.videoHeight || 0;
         if (!vw || !vh) {
-          clearTimeout(timer)
-          done(null)
-          return
+          clearTimeout(timer);
+          done(null);
+          return;
         }
-        const scale = Math.min(1, 1440 / vw)
-        const canvas = document.createElement("canvas")
-        canvas.width = Math.max(1, Math.round(vw * scale))
-        canvas.height = Math.max(1, Math.round(vh * scale))
-        const ctx = canvas.getContext("2d")
-        ctx?.drawImage(video, 0, 0, canvas.width, canvas.height)
+        const scale = Math.min(1, 1440 / vw);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(vw * scale));
+        canvas.height = Math.max(1, Math.round(vh * scale));
+        const ctx = canvas.getContext("2d");
+        ctx?.drawImage(video, 0, 0, canvas.width, canvas.height);
         canvas.toBlob(
           (blob) => {
-            clearTimeout(timer)
+            clearTimeout(timer);
             if (!blob) {
-              done(null)
-              return
+              done(null);
+              return;
             }
-            done(new File([blob], "hero-poster.webp", { type: "image/webp" }))
+            done(new File([blob], "hero-poster.webp", { type: "image/webp" }));
           },
           "image/webp",
-          0.82
-        )
+          0.82,
+        );
       } catch {
-        clearTimeout(timer)
-        done(null)
+        clearTimeout(timer);
+        done(null);
       }
-    }
+    };
     video.onerror = () => {
-      clearTimeout(timer)
-      done(null)
-    }
-  })
+      clearTimeout(timer);
+      done(null);
+    };
+  });
 }
 
-const HEX_COLOR_RE = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i
+const HEX_COLOR_RE = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 
 function ColorPickerField({ id, label, value, fallback, onChange }) {
-  const safePickerValue = HEX_COLOR_RE.test(String(value || "").trim())
-    ? value.trim()
-    : fallback
+  const safePickerValue = HEX_COLOR_RE.test(String(value || "").trim()) ? value.trim() : fallback;
 
   return (
     <div className="space-y-1.5">
@@ -123,7 +115,7 @@ function ColorPickerField({ id, label, value, fallback, onChange }) {
         />
       </div>
     </div>
-  )
+  );
 }
 
 function HeroViewportMediaPanel({
@@ -146,54 +138,54 @@ function HeroViewportMediaPanel({
   urlPlaceholder,
   uploadLabel,
 }) {
-  const [videoUploading, setVideoUploading] = React.useState(false)
-  const [videoProgress, setVideoProgress] = React.useState(0)
-  const videoInputRef = React.useRef(null)
-  const isVideo = mediaType === "video"
-  const trimmedUrl = (mediaUrl || "").trim()
+  const [videoUploading, setVideoUploading] = React.useState(false);
+  const [videoProgress, setVideoProgress] = React.useState(0);
+  const videoInputRef = React.useRef(null);
+  const isVideo = mediaType === "video";
+  const trimmedUrl = (mediaUrl || "").trim();
 
   const handleVideoFiles = async (fileList) => {
-    const file = fileList?.[0]
-    if (!file) return
+    const file = fileList?.[0];
+    if (!file) return;
 
-    const check = validateHeroVideo(file)
+    const check = validateHeroVideo(file);
     if (!check.ok) {
-      toast.error(check.error)
-      return
+      toast.error(check.error);
+      return;
     }
 
-    setVideoUploading(true)
-    setVideoProgress(2)
+    setVideoUploading(true);
+    setVideoProgress(2);
     try {
       const [posterFile, result] = await Promise.all([
         captureVideoPosterFile(file).catch(() => null),
         uploadVideo(file, (pct) => setVideoProgress(pct), {
           folder: "hero-videos",
         }),
-      ])
-      onTypeChange("video")
-      onUrlChange(result.url)
-      onPublicIdChange(result.key || "")
+      ]);
+      onTypeChange("video");
+      onUrlChange(result.url);
+      onPublicIdChange(result.key || "");
       if (posterFile && onPosterUrlChange) {
         try {
-          const posterUpload = await uploadSingle(posterFile, { folder: "hero" })
+          const posterUpload = await uploadSingle(posterFile, { folder: "hero" });
           if (posterUpload?.url) {
-            onPosterUrlChange(posterUpload.url)
-            onPosterPublicIdChange?.(posterUpload.key || "")
+            onPosterUrlChange(posterUpload.url);
+            onPosterPublicIdChange?.(posterUpload.key || "");
           }
         } catch {
           // Non-fatal: video still uploaded even if poster fails
         }
       }
-      toast.success(`${title} video uploaded to Cloudflare R2`)
+      toast.success(`${title} video uploaded to Cloudflare R2`);
     } catch (err) {
-      toast.error(err.message || `Failed to upload ${title.toLowerCase()} video`)
+      toast.error(err.message || `Failed to upload ${title.toLowerCase()} video`);
     } finally {
-      setVideoUploading(false)
-      setVideoProgress(0)
-      if (videoInputRef.current) videoInputRef.current.value = ""
+      setVideoUploading(false);
+      setVideoProgress(0);
+      if (videoInputRef.current) videoInputRef.current.value = "";
     }
-  }
+  };
 
   return (
     <div className="space-y-3 rounded-lg border p-4">
@@ -235,8 +227,8 @@ function HeroViewportMediaPanel({
         <ImageUpload
           value={mediaUrl}
           onChange={(url, result) => {
-            onUrlChange(url || "")
-            onPublicIdChange(result?.key || result?.publicId || "")
+            onUrlChange(url || "");
+            onPublicIdChange(result?.key || result?.publicId || "");
           }}
           folder="hero"
           label={imageLabel}
@@ -262,8 +254,8 @@ function HeroViewportMediaPanel({
                 size="sm"
                 className="absolute right-2 top-2 bg-background/85 backdrop-blur-xs"
                 onClick={() => {
-                  onUrlChange("")
-                  onPublicIdChange("")
+                  onUrlChange("");
+                  onPublicIdChange("");
                 }}
               >
                 <Trash2 className="mr-1.5 size-3.5" /> Clear Video
@@ -304,8 +296,8 @@ function HeroViewportMediaPanel({
             <ImageUpload
               value={posterUrl || ""}
               onChange={(url, result) => {
-                onPosterUrlChange?.(url || "")
-                onPosterPublicIdChange?.(result?.key || result?.publicId || "")
+                onPosterUrlChange?.(url || "");
+                onPosterPublicIdChange?.(result?.key || result?.publicId || "");
               }}
               folder="hero"
               label="Video Poster Frame (Optional — auto-captured on upload)"
@@ -328,31 +320,31 @@ function HeroViewportMediaPanel({
         />
       </div>
     </div>
-  )
+  );
 }
 
 export function HeroHeaderSettingsCard({ form, onChange }) {
-  const [previewViewport, setPreviewViewport] = React.useState("desktop")
+  const [previewViewport, setPreviewViewport] = React.useState("desktop");
 
-  const desktopUrl = (form.heroMediaUrl || "").trim()
-  const desktopType = form.heroMediaType === "video" ? "video" : "image"
-  const mobileUrl = (form.heroMobileMediaUrl || "").trim()
-  const mobileType = form.heroMobileMediaType === "video" ? "video" : "image"
+  const desktopUrl = (form.heroMediaUrl || "").trim();
+  const desktopType = form.heroMediaType === "video" ? "video" : "image";
+  const mobileUrl = (form.heroMobileMediaUrl || "").trim();
+  const mobileType = form.heroMobileMediaType === "video" ? "video" : "image";
 
-  const ctaText = form.heroCtaText || "Shop Now"
+  const ctaText = form.heroCtaText || "Shop Now";
   const ctaBgColor = HEX_COLOR_RE.test(String(form.heroCtaBgColor || ""))
     ? form.heroCtaBgColor
-    : "#111111"
+    : "#111111";
   const ctaTextColor = HEX_COLOR_RE.test(String(form.heroCtaTextColor || ""))
     ? form.heroCtaTextColor
-    : "#ffffff"
+    : "#ffffff";
   const captionColor = HEX_COLOR_RE.test(String(form.heroCaptionColor || ""))
     ? form.heroCaptionColor
-    : "#faf9f6"
+    : "#faf9f6";
 
-  const useMobileOverride = previewViewport === "mobile" && Boolean(mobileUrl)
-  const previewSrc = useMobileOverride ? mobileUrl : desktopUrl
-  const previewType = useMobileOverride ? mobileType : desktopType
+  const useMobileOverride = previewViewport === "mobile" && Boolean(mobileUrl);
+  const previewSrc = useMobileOverride ? mobileUrl : desktopUrl;
+  const previewType = useMobileOverride ? mobileType : desktopType;
 
   return (
     <Card>
@@ -361,7 +353,8 @@ export function HeroHeaderSettingsCard({ form, onChange }) {
           <div>
             <CardTitle>Storefront Full-Screen Hero Header</CardTitle>
             <CardDescription>
-              Configure Desktop &amp; Mobile view hero images or autoplay campaign videos (&le; 100 MB each), bottom-left Shop Now button, and bottom-right small caption message.
+              Configure Desktop &amp; Mobile view hero images or autoplay campaign videos (&le; 100
+              MB each), bottom-left Shop Now button, and bottom-right small caption message.
             </CardDescription>
           </div>
           <Badge variant="outline">
@@ -581,5 +574,5 @@ export function HeroHeaderSettingsCard({ form, onChange }) {
         </div>
       </CardContent>
     </Card>
-  )
+  );
 }

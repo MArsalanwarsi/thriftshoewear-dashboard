@@ -1,16 +1,16 @@
-"use client"
+"use client";
 
-import { WifiOff } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
-import { SidebarTrigger } from "@/components/ui/sidebar"
-import { ModeToggle } from "@/components/mode-toggle"
-import { DynamicBreadcrumbs } from "@/components/dynamic-breadcrumbs"
-import { useOnlineStatus } from "@/hooks/useOnlineStatus"
+import { WifiOff } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { SidebarTrigger } from "@/components/ui/sidebar";
+import { ModeToggle } from "@/components/mode-toggle";
+import { DynamicBreadcrumbs } from "@/components/dynamic-breadcrumbs";
+import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 
 export function SiteHeader() {
-  const isOnline = useOnlineStatus()
+  const isOnline = useOnlineStatus();
 
   return (
     <header
@@ -19,18 +19,11 @@ export function SiteHeader() {
     >
       <div className="flex w-full items-center gap-1 px-4 lg:gap-2 lg:px-6">
         <SidebarTrigger className="-ml-1" aria-label="Toggle navigation sidebar" />
-        <Separator
-          orientation="vertical"
-          className="mx-2 h-4 data-[orientation=vertical]:h-4"
-        />
+        <Separator orientation="vertical" className="mx-2 h-4 data-[orientation=vertical]:h-4" />
         <DynamicBreadcrumbs />
         <div className="ml-auto flex items-center gap-2">
           {!isOnline && (
-            <Badge
-              role="status"
-              variant="warning"
-              className="gap-1.5 px-2.5 py-0.5 text-[11px]"
-            >
+            <Badge role="status" variant="warning" className="gap-1.5 px-2.5 py-0.5 text-[11px]">
               <WifiOff className="size-3" />
               Offline (Read-Only)
             </Badge>
@@ -49,7 +42,7 @@ export function SiteHeader() {
         </div>
       </div>
     </header>
-  )
+  );
 }
 
-export default SiteHeader
+export default SiteHeader;

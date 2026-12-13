@@ -1,7 +1,7 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import Image from "next/image"
+import * as React from "react";
+import Image from "next/image";
 
 export function SafeImage({
   src,
@@ -13,10 +13,10 @@ export function SafeImage({
   priority = false,
   ...props
 }) {
-  const resolvedSrc = typeof src === "string" ? src : src?.url || src?.src || ""
-  if (!resolvedSrc) return null
+  const resolvedSrc = typeof src === "string" ? src : src?.url || src?.src || "";
+  if (!resolvedSrc) return null;
 
-  const isLocalData = resolvedSrc.startsWith("data:") || resolvedSrc.startsWith("blob:")
+  const isLocalData = resolvedSrc.startsWith("data:") || resolvedSrc.startsWith("blob:");
   if (isLocalData) {
     return (
       <Image
@@ -28,7 +28,7 @@ export function SafeImage({
         className={className}
         {...props}
       />
-    )
+    );
   }
 
   return (
@@ -42,7 +42,7 @@ export function SafeImage({
       className={className}
       {...props}
     />
-  )
+  );
 }
 
-export default SafeImage
+export default SafeImage;

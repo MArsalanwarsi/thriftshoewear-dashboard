@@ -1,7 +1,7 @@
-"use client"
+"use client";
 
-import { useEffect, useMemo, useState } from "react"
-import { useDispatch, useSelector } from "react-redux"
+import { useEffect, useMemo, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import {
   ExternalLink,
   Eye,
@@ -14,21 +14,21 @@ import {
   RotateCcw,
   Search,
   Trash2,
-} from "lucide-react"
+} from "lucide-react";
 import {
   createRecord,
   deleteRecord,
   fetchResource,
   runRecordAction,
   updateRecord,
-} from "@/redux/slices/adminSlice"
-import { RESOURCE_CONFIG, courierNames, getInitialFormValues } from "@/config/resources"
-import { formatCurrency, formatDate, humanize, shortId } from "@/lib/format"
-import { sanitizeSafeUrl } from "@/lib/url"
-import { isSafeInputUrl, sanitizeObjectStrings, sanitizePlainText } from "@/lib/sanitize"
-import { ImageUpload } from "@/components/common/ImageUpload"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+} from "@/redux/slices/adminSlice";
+import { RESOURCE_CONFIG, courierNames, getInitialFormValues } from "@/config/resources";
+import { formatCurrency, formatDate, humanize, shortId } from "@/lib/format";
+import { sanitizeSafeUrl } from "@/lib/url";
+import { isSafeInputUrl, sanitizeObjectStrings, sanitizePlainText } from "@/lib/sanitize";
+import { ImageUpload } from "@/components/common/ImageUpload";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -36,7 +36,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -44,17 +44,17 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
-import { Switch } from "@/components/ui/switch"
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import {
   Table,
   TableBody,
@@ -62,34 +62,46 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
-import { Textarea } from "@/components/ui/textarea"
-import StatusBadge from "@/components/StatusBadge"
+} from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+import StatusBadge from "@/components/StatusBadge";
 
-const ALL_VALUE = "__all"
-const NONE_VALUE = "__none"
+const ALL_VALUE = "__all";
+const NONE_VALUE = "__none";
 
 function valueForSelect(value) {
-  return value === undefined || value === null || value === "" ? NONE_VALUE : String(value)
+  return value === undefined || value === null || value === "" ? NONE_VALUE : String(value);
 }
 
 function valueFromSelect(value) {
-  return value === ALL_VALUE || value === NONE_VALUE ? "" : value
+  return value === ALL_VALUE || value === NONE_VALUE ? "" : value;
 }
 
 function VariantListEditor({ variants = [], onChange, defaultCondition }) {
-  const items = variants && variants.length > 0 ? variants : [
-    { sku: "", size: "", color: "", condition: defaultCondition || "good", price: "", salePrice: "", stock: 1, isActive: true },
-  ]
+  const items =
+    variants && variants.length > 0
+      ? variants
+      : [
+          {
+            sku: "",
+            size: "",
+            color: "",
+            condition: defaultCondition || "good",
+            price: "",
+            salePrice: "",
+            stock: 1,
+            isActive: true,
+          },
+        ];
 
   const updateItem = (index, key, val) => {
-    const updated = items.map((item, i) => (i === index ? { ...item, [key]: val } : item))
-    onChange(updated)
-  }
+    const updated = items.map((item, i) => (i === index ? { ...item, [key]: val } : item));
+    onChange(updated);
+  };
 
   const addVariant = () => {
-    const nextNum = items.length + 1
-    const baseSku = items[0]?.sku ? String(items[0].sku).replace(/-\d+$/, "") : "TSW"
+    const nextNum = items.length + 1;
+    const baseSku = items[0]?.sku ? String(items[0].sku).replace(/-\d+$/, "") : "TSW";
     onChange([
       ...items,
       {
@@ -102,15 +114,15 @@ function VariantListEditor({ variants = [], onChange, defaultCondition }) {
         stock: 1,
         isActive: true,
       },
-    ])
-  }
+    ]);
+  };
 
   const removeVariant = (index) => {
-    if (items.length <= 1) return
-    onChange(items.filter((_, i) => i !== index))
-  }
+    if (items.length <= 1) return;
+    onChange(items.filter((_, i) => i !== index));
+  };
 
-  const conditionOptions = ["new", "like_new", "excellent", "good", "fair"]
+  const conditionOptions = ["new", "like_new", "excellent", "good", "fair"];
 
   return (
     <div className="space-y-3 rounded-lg border border-border p-3 bg-muted/20">
@@ -224,20 +236,14 @@ function VariantListEditor({ variants = [], onChange, defaultCondition }) {
         ))}
       </div>
     </div>
-  )
+  );
 }
 
 function FieldControl({ field, value, onChange, categories = [] }) {
-  const id = `field-${field.name}`
+  const id = `field-${field.name}`;
 
   if (field.type === "variants") {
-    return (
-      <VariantListEditor
-        variants={value}
-        defaultCondition="good"
-        onChange={onChange}
-      />
-    )
+    return <VariantListEditor variants={value} defaultCondition="good" onChange={onChange} />;
   }
 
   if (field.type === "textarea") {
@@ -249,7 +255,7 @@ function FieldControl({ field, value, onChange, categories = [] }) {
         onChange={(event) => onChange(event.target.value)}
         required={field.required}
       />
-    )
+    );
   }
 
   if (field.type === "switch") {
@@ -258,12 +264,15 @@ function FieldControl({ field, value, onChange, categories = [] }) {
         <Switch id={id} checked={Boolean(value)} onCheckedChange={onChange} />
         <span className="text-sm text-muted-foreground">{value ? "Enabled" : "Disabled"}</span>
       </div>
-    )
+    );
   }
 
   if (field.type === "select") {
     return (
-      <Select value={valueForSelect(value)} onValueChange={(next) => onChange(valueFromSelect(next))}>
+      <Select
+        value={valueForSelect(value)}
+        onValueChange={(next) => onChange(valueFromSelect(next))}
+      >
         <SelectTrigger id={id}>
           <SelectValue placeholder={`Select ${field.label.toLowerCase()}`} />
         </SelectTrigger>
@@ -276,12 +285,15 @@ function FieldControl({ field, value, onChange, categories = [] }) {
           ))}
         </SelectContent>
       </Select>
-    )
+    );
   }
 
   if (field.type === "category") {
     return (
-      <Select value={valueForSelect(value)} onValueChange={(next) => onChange(valueFromSelect(next))}>
+      <Select
+        value={valueForSelect(value)}
+        onValueChange={(next) => onChange(valueFromSelect(next))}
+      >
         <SelectTrigger id={id}>
           <SelectValue placeholder="Select category" />
         </SelectTrigger>
@@ -294,18 +306,13 @@ function FieldControl({ field, value, onChange, categories = [] }) {
           ))}
         </SelectContent>
       </Select>
-    )
+    );
   }
 
   if (field.type === "image" || field.name === "imageUrl" || field.name === "image") {
     return (
-      <ImageUpload
-        value={value || ""}
-        onChange={onChange}
-        folder="site"
-        label={field.label}
-      />
-    )
+      <ImageUpload value={value || ""} onChange={onChange} folder="site" label={field.label} />
+    );
   }
 
   return (
@@ -318,12 +325,15 @@ function FieldControl({ field, value, onChange, categories = [] }) {
       onChange={(event) => onChange(event.target.value)}
       required={field.required}
     />
-  )
+  );
 }
 
 function FilterSelect({ filter, value, onChange }) {
   return (
-    <Select value={value || ALL_VALUE} onValueChange={(next) => onChange(next === ALL_VALUE ? "" : next)}>
+    <Select
+      value={value || ALL_VALUE}
+      onValueChange={(next) => onChange(next === ALL_VALUE ? "" : next)}
+    >
       <SelectTrigger className="w-full sm:w-44">
         <SelectValue placeholder={filter.label} />
       </SelectTrigger>
@@ -336,7 +346,7 @@ function FilterSelect({ filter, value, onChange }) {
         ))}
       </SelectContent>
     </Select>
-  )
+  );
 }
 
 function RecordFormDialog({
@@ -352,13 +362,15 @@ function RecordFormDialog({
   pending,
   error,
 }) {
-  const fields = config.fields?.filter((field) => !(field.createOnly && mode === "edit")) || []
+  const fields = config.fields?.filter((field) => !(field.createOnly && mode === "edit")) || [];
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{mode === "create" ? `Add ${config.singular}` : `Edit ${config.singular}`}</DialogTitle>
+          <DialogTitle>
+            {mode === "create" ? `Add ${config.singular}` : `Edit ${config.singular}`}
+          </DialogTitle>
           <DialogDescription>
             Fields match the backend schema for {config.label.toLowerCase()}.
           </DialogDescription>
@@ -368,7 +380,11 @@ function RecordFormDialog({
             {fields.map((field) => (
               <div
                 key={field.name}
-                className={field.type === "textarea" || field.type === "variants" ? "space-y-2 md:col-span-2" : "space-y-2"}
+                className={
+                  field.type === "textarea" || field.type === "variants"
+                    ? "space-y-2 md:col-span-2"
+                    : "space-y-2"
+                }
               >
                 <Label htmlFor={`field-${field.name}`}>
                   {field.label}
@@ -385,7 +401,8 @@ function RecordFormDialog({
           </div>
           {selected?.isDeleted && (
             <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-              This record is currently soft deleted. Restore it before expecting it to appear publicly.
+              This record is currently soft deleted. Restore it before expecting it to appear
+              publicly.
             </div>
           )}
           {error && (
@@ -405,19 +422,21 @@ function RecordFormDialog({
         </form>
       </DialogContent>
     </Dialog>
-  )
+  );
 }
 
 function ActionDialog({ actionState, categories, onClose, onSubmit, pending, error }) {
-  const { action, form } = actionState || {}
-  const fields = action?.fields || []
+  const { action, form } = actionState || {};
+  const fields = action?.fields || [];
 
   return (
     <Dialog open={Boolean(actionState)} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>{action?.label}</DialogTitle>
-          <DialogDescription>Confirm the backend action and provide any required fields.</DialogDescription>
+          <DialogDescription>
+            Confirm the backend action and provide any required fields.
+          </DialogDescription>
         </DialogHeader>
         <form className="grid gap-4" onSubmit={onSubmit}>
           {fields.map((field) => (
@@ -456,35 +475,36 @@ function ActionDialog({ actionState, categories, onClose, onSubmit, pending, err
         </form>
       </DialogContent>
     </Dialog>
-  )
+  );
 }
 
-function OrderDetailsDialog({
-  order,
-  open,
-  onClose,
-  onFulfillTransition,
-  pending,
-  error,
-}) {
-  const [courierName, setCourierName] = useState("trax")
-  const [trackingNumber, setTrackingNumber] = useState("")
-  const [trackingUrl, setTrackingUrl] = useState("")
-  const [showShipForm, setShowShipForm] = useState(false)
+function OrderDetailsDialog({ order, open, onClose, onFulfillTransition, pending, error }) {
+  const [courierName, setCourierName] = useState("trax");
+  const [trackingNumber, setTrackingNumber] = useState("");
+  const [trackingUrl, setTrackingUrl] = useState("");
+  const [showShipForm, setShowShipForm] = useState(false);
 
-  if (!order) return null
+  if (!order) return null;
 
-  const items = order.items || []
-  const shipping = order.shippingAddress || {}
-  const customer = order.customerSnapshot || order.user || {}
-  const totals = order.totals || {}
-  const status = order.orderStatus
+  const items = order.items || [];
+  const shipping = order.shippingAddress || {};
+  const customer = order.customerSnapshot || order.user || {};
+  const totals = order.totals || {};
+  const status = order.orderStatus;
 
   const handleShipSubmit = (e) => {
-    e.preventDefault()
-    const cleanTracking = sanitizePlainText(trackingNumber, { maxLength: 80 }); const cleanUrl = sanitizePlainText(trackingUrl, { maxLength: 500 }); if (!cleanTracking) return; if (cleanUrl && !isSafeInputUrl(cleanUrl, { allowRelative: false })) return; onFulfillTransition(order, "shipped", { courierName, trackingNumber: cleanTracking, trackingUrl: cleanUrl })
-    setShowShipForm(false)
-  }
+    e.preventDefault();
+    const cleanTracking = sanitizePlainText(trackingNumber, { maxLength: 80 });
+    const cleanUrl = sanitizePlainText(trackingUrl, { maxLength: 500 });
+    if (!cleanTracking) return;
+    if (cleanUrl && !isSafeInputUrl(cleanUrl, { allowRelative: false })) return;
+    onFulfillTransition(order, "shipped", {
+      courierName,
+      trackingNumber: cleanTracking,
+      trackingUrl: cleanUrl,
+    });
+    setShowShipForm(false);
+  };
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
@@ -492,9 +512,7 @@ function OrderDetailsDialog({
         <DialogHeader>
           <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
             <div>
-              <DialogTitle className="text-xl">
-                Order {order.orderNumber}
-              </DialogTitle>
+              <DialogTitle className="text-xl">Order {order.orderNumber}</DialogTitle>
               <DialogDescription>
                 Placed on {formatDate(order.createdAt)} · Order ID: {order._id}
               </DialogDescription>
@@ -519,7 +537,8 @@ function OrderDetailsDialog({
               Fulfillment Stage Pipeline
             </span>
             <span className="text-xs text-muted-foreground">
-              Current: <strong className="text-foreground capitalize">{humanize(order.orderStatus)}</strong>
+              Current:{" "}
+              <strong className="text-foreground capitalize">{humanize(order.orderStatus)}</strong>
             </span>
           </div>
 
@@ -600,8 +619,13 @@ function OrderDetailsDialog({
           </div>
 
           {showShipForm && (
-            <form onSubmit={handleShipSubmit} className="mt-3 p-3 bg-background rounded-md border space-y-3">
-              <h5 className="text-xs font-semibold text-foreground">Dispatch Details (Courier & Tracking)</h5>
+            <form
+              onSubmit={handleShipSubmit}
+              className="mt-3 p-3 bg-background rounded-md border space-y-3"
+            >
+              <h5 className="text-xs font-semibold text-foreground">
+                Dispatch Details (Courier & Tracking)
+              </h5>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="space-y-1">
                   <Label className="text-xs">Courier *</Label>
@@ -640,7 +664,12 @@ function OrderDetailsDialog({
                 </div>
               </div>
               <div className="flex justify-end gap-2">
-                <Button type="button" variant="ghost" size="sm" onClick={() => setShowShipForm(false)}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowShipForm(false)}
+                >
                   Cancel
                 </Button>
                 <Button type="submit" size="sm" disabled={pending || !trackingNumber}>
@@ -696,13 +725,16 @@ function OrderDetailsDialog({
                     {formatCurrency(item.finalPrice || item.regularPrice)} × {item.quantity}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Subtotal: {formatCurrency((item.finalPrice || item.regularPrice) * item.quantity)}
+                    Subtotal:{" "}
+                    {formatCurrency((item.finalPrice || item.regularPrice) * item.quantity)}
                   </p>
                 </div>
               </div>
             ))}
             {!items.length && (
-              <p className="text-sm text-muted-foreground text-center py-4">No items found in this order.</p>
+              <p className="text-sm text-muted-foreground text-center py-4">
+                No items found in this order.
+              </p>
             )}
           </div>
         </div>
@@ -735,17 +767,19 @@ function OrderDetailsDialog({
               Shipping Destination
             </h4>
             <div className="text-sm space-y-1 text-muted-foreground">
-              <p className="font-medium text-foreground">{shipping.fullName || customer.fullName}</p>
+              <p className="font-medium text-foreground">
+                {shipping.fullName || customer.fullName}
+              </p>
               <p>{shipping.addressLine1}</p>
               {shipping.addressLine2 && <p>{shipping.addressLine2}</p>}
-              <p>
-                {[shipping.area, shipping.city, shipping.province].filter(Boolean).join(", ")}
-              </p>
+              <p>{[shipping.area, shipping.city, shipping.province].filter(Boolean).join(", ")}</p>
               <p>
                 {[shipping.postalCode, shipping.country || "Pakistan"].filter(Boolean).join(", ")}
               </p>
               {shipping.landmark && (
-                <p className="text-xs italic text-muted-foreground">Landmark: {shipping.landmark}</p>
+                <p className="text-xs italic text-muted-foreground">
+                  Landmark: {shipping.landmark}
+                </p>
               )}
             </div>
           </div>
@@ -755,8 +789,11 @@ function OrderDetailsDialog({
         {order.shipping?.trackingNumber && (
           <div className="rounded-lg border border-border p-3 bg-muted/20 flex flex-wrap items-center justify-between gap-2 text-sm">
             <div>
-              <span className="text-xs text-muted-foreground uppercase font-semibold">Courier Tracking: </span>
-              <strong className="capitalize">{order.shipping.courierName}</strong> — <code>{order.shipping.trackingNumber}</code>
+              <span className="text-xs text-muted-foreground uppercase font-semibold">
+                Courier Tracking:{" "}
+              </span>
+              <strong className="capitalize">{order.shipping.courierName}</strong> —{" "}
+              <code>{order.shipping.trackingNumber}</code>
             </div>
             {sanitizeSafeUrl(order.shipping.trackingUrl) && (
               <a
@@ -783,12 +820,16 @@ function OrderDetailsDialog({
             </div>
             <div className="flex justify-between text-muted-foreground">
               <span>Shipping Fee</span>
-              <span>{formatCurrency(totals.shippingFee || totals.shipping || 0, totals.currency)}</span>
+              <span>
+                {formatCurrency(totals.shippingFee || totals.shipping || 0, totals.currency)}
+              </span>
             </div>
             {(totals.couponDiscount || totals.discount) > 0 && (
               <div className="flex justify-between text-emerald-600 font-medium">
                 <span>Coupon Discount</span>
-                <span>-{formatCurrency(totals.couponDiscount || totals.discount, totals.currency)}</span>
+                <span>
+                  -{formatCurrency(totals.couponDiscount || totals.discount, totals.currency)}
+                </span>
               </div>
             )}
             <div className="flex justify-between font-bold text-base text-foreground pt-1 border-t border-border">
@@ -805,7 +846,7 @@ function OrderDetailsDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
+  );
 }
 
 function PaymentProofDialog({
@@ -818,57 +859,59 @@ function PaymentProofDialog({
   pending,
   error,
 }) {
-  const [rejectReason, setRejectReason] = useState("")
-  const [notes, setNotes] = useState("")
-  const [showRejectForm, setShowRejectForm] = useState(false)
+  const [rejectReason, setRejectReason] = useState("");
+  const [notes, setNotes] = useState("");
+  const [showRejectForm, setShowRejectForm] = useState(false);
 
-  if (!payment) return null
+  if (!payment) return null;
 
-  const proofUrl = payment.proofs?.[0]?.url
+  const proofUrl = payment.proofs?.[0]?.url;
   const txId =
     payment.mobileWallet?.transactionId ||
     payment.bankTransfer?.transactionId ||
     payment.transactionId ||
-    "Not provided"
+    "Not provided";
 
   const senderName =
-    payment.mobileWallet?.senderName ||
-    payment.bankTransfer?.senderAccountTitle ||
-    "N/A"
+    payment.mobileWallet?.senderName || payment.bankTransfer?.senderAccountTitle || "N/A";
 
   const senderPhoneOrAcc =
-    payment.mobileWallet?.senderPhone ||
-    payment.bankTransfer?.senderAccountNumber ||
-    "N/A"
+    payment.mobileWallet?.senderPhone || payment.bankTransfer?.senderAccountNumber || "N/A";
 
   const providerOrBank =
     payment.mobileWallet?.provider ||
     payment.bankTransfer?.senderBankName ||
     payment.bankTransfer?.bankName ||
-    payment.method
+    payment.method;
 
   const handleVerifySubmit = () => {
-    onVerify(payment, { notes: sanitizePlainText(notes, { multiline: true, maxLength: 500 }) || "Verified by admin" })
-  }
+    onVerify(payment, {
+      notes: sanitizePlainText(notes, { multiline: true, maxLength: 500 }) || "Verified by admin",
+    });
+  };
 
   const handleRejectSubmit = (e) => {
-    e.preventDefault()
-    const cleanReason = sanitizePlainText(rejectReason, { maxLength: 200 }); if (!cleanReason) return; onReject(payment, { reason: cleanReason, notes: sanitizePlainText(notes, { multiline: true, maxLength: 500 }) })
-    setShowRejectForm(false)
-  }
+    e.preventDefault();
+    const cleanReason = sanitizePlainText(rejectReason, { maxLength: 200 });
+    if (!cleanReason) return;
+    onReject(payment, {
+      reason: cleanReason,
+      notes: sanitizePlainText(notes, { multiline: true, maxLength: 500 }),
+    });
+    setShowRejectForm(false);
+  };
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <div className="flex items-center justify-between pr-6">
-            <DialogTitle className="text-xl">
-              Payment {payment.paymentNumber}
-            </DialogTitle>
+            <DialogTitle className="text-xl">Payment {payment.paymentNumber}</DialogTitle>
             <StatusBadge value={payment.status} />
           </div>
           <DialogDescription>
-            Order: {payment.order?.orderNumber || shortId(payment.order)} · Date: {formatDate(payment.createdAt)}
+            Order: {payment.order?.orderNumber || shortId(payment.order)} · Date:{" "}
+            {formatDate(payment.createdAt)}
           </DialogDescription>
         </DialogHeader>
 
@@ -957,7 +1000,10 @@ function PaymentProofDialog({
 
         {/* Rejection Form */}
         {showRejectForm && (
-          <form onSubmit={handleRejectSubmit} className="p-3 bg-red-50/50 rounded-md border border-red-200 space-y-2">
+          <form
+            onSubmit={handleRejectSubmit}
+            className="p-3 bg-red-50/50 rounded-md border border-red-200 space-y-2"
+          >
             <h5 className="text-xs font-semibold text-red-800">Reject Payment Reason</h5>
             <Input
               className="text-xs h-8"
@@ -967,10 +1013,20 @@ function PaymentProofDialog({
               required
             />
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="ghost" size="sm" onClick={() => setShowRejectForm(false)}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowRejectForm(false)}
+              >
                 Cancel
               </Button>
-              <Button type="submit" variant="destructive" size="sm" disabled={pending || !rejectReason}>
+              <Button
+                type="submit"
+                variant="destructive"
+                size="sm"
+                disabled={pending || !rejectReason}
+              >
                 Confirm Rejection
               </Button>
             </div>
@@ -1008,12 +1064,7 @@ function PaymentProofDialog({
               </Button>
             )}
             {payment.status !== "verified" && (
-              <Button
-                type="button"
-                size="sm"
-                disabled={pending}
-                onClick={handleVerifySubmit}
-              >
+              <Button type="button" size="sm" disabled={pending} onClick={handleVerifySubmit}>
                 {pending && <Loader2 className="mr-1 size-3.5 animate-spin" />}
                 Verify Payment
               </Button>
@@ -1022,32 +1073,32 @@ function PaymentProofDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
+  );
 }
 
 export default function ResourcePage({ resource }) {
-  const config = RESOURCE_CONFIG[resource]
-  const dispatch = useDispatch()
-  const resourceState = useSelector((state) => state.admin.resources[resource])
-  const categories = useSelector((state) => state.admin.resources.categories.items)
-  const mutation = useSelector((state) => state.admin.mutation)
-  const currentUser = useSelector((state) => state.auth.user)
-  const [params, setParams] = useState(config.defaultParams || { page: 1, limit: 20 })
-  const [search, setSearch] = useState("")
-  const [formOpen, setFormOpen] = useState(false)
-  const [formMode, setFormMode] = useState("create")
-  const [selected, setSelected] = useState(null)
-  const [form, setForm] = useState({})
-  const [formError, setFormError] = useState(null)
-  const [actionState, setActionState] = useState(null)
-  const [actionError, setActionError] = useState(null)
-  const [inspectingOrder, setInspectingOrder] = useState(null)
-  const [inspectingPayment, setInspectingPayment] = useState(null)
+  const config = RESOURCE_CONFIG[resource];
+  const dispatch = useDispatch();
+  const resourceState = useSelector((state) => state.admin.resources[resource]);
+  const categories = useSelector((state) => state.admin.resources.categories.items);
+  const mutation = useSelector((state) => state.admin.mutation);
+  const currentUser = useSelector((state) => state.auth.user);
+  const [params, setParams] = useState(config.defaultParams || { page: 1, limit: 20 });
+  const [search, setSearch] = useState("");
+  const [formOpen, setFormOpen] = useState(false);
+  const [formMode, setFormMode] = useState("create");
+  const [selected, setSelected] = useState(null);
+  const [form, setForm] = useState({});
+  const [formError, setFormError] = useState(null);
+  const [actionState, setActionState] = useState(null);
+  const [actionError, setActionError] = useState(null);
+  const [inspectingOrder, setInspectingOrder] = useState(null);
+  const [inspectingPayment, setInspectingPayment] = useState(null);
 
-  const pending = mutation.status === "loading"
+  const pending = mutation.status === "loading";
 
   const handleOrderTransition = async (order, targetStatus, extraValues = {}) => {
-    setActionError(null)
+    setActionError(null);
     try {
       await dispatch(
         runRecordAction({
@@ -1056,8 +1107,8 @@ export default function ResourcePage({ resource }) {
           method: "PATCH",
           body: { status: targetStatus, ...extraValues },
         }),
-      ).unwrap()
-      refresh()
+      ).unwrap();
+      refresh();
       setInspectingOrder((curr) =>
         curr && curr._id === order._id
           ? {
@@ -1075,14 +1126,14 @@ export default function ResourcePage({ resource }) {
                 : {}),
             }
           : null,
-      )
+      );
     } catch (error) {
-      setActionError(error.message)
+      setActionError(error.message);
     }
-  }
+  };
 
   const handlePaymentVerify = async (payment, values = {}) => {
-    setActionError(null)
+    setActionError(null);
     try {
       await dispatch(
         runRecordAction({
@@ -1091,8 +1142,8 @@ export default function ResourcePage({ resource }) {
           method: "PATCH",
           body: values,
         }),
-      ).unwrap()
-      refresh()
+      ).unwrap();
+      refresh();
       setInspectingPayment((curr) =>
         curr && curr._id === payment._id
           ? {
@@ -1101,14 +1152,14 @@ export default function ResourcePage({ resource }) {
               verification: { status: "verified", ...values },
             }
           : null,
-      )
+      );
     } catch (error) {
-      setActionError(error.message)
+      setActionError(error.message);
     }
-  }
+  };
 
   const handlePaymentReject = async (payment, values = {}) => {
-    setActionError(null)
+    setActionError(null);
     try {
       await dispatch(
         runRecordAction({
@@ -1117,8 +1168,8 @@ export default function ResourcePage({ resource }) {
           method: "PATCH",
           body: values,
         }),
-      ).unwrap()
-      refresh()
+      ).unwrap();
+      refresh();
       setInspectingPayment((curr) =>
         curr && curr._id === payment._id
           ? {
@@ -1127,14 +1178,14 @@ export default function ResourcePage({ resource }) {
               verification: { status: "rejected", ...values },
             }
           : null,
-      )
+      );
     } catch (error) {
-      setActionError(error.message)
+      setActionError(error.message);
     }
-  }
+  };
 
   const handlePaymentMarkPaid = async (payment) => {
-    setActionError(null)
+    setActionError(null);
     try {
       await dispatch(
         runRecordAction({
@@ -1143,8 +1194,8 @@ export default function ResourcePage({ resource }) {
           method: "PATCH",
           body: {},
         }),
-      ).unwrap()
-      refresh()
+      ).unwrap();
+      refresh();
       setInspectingPayment((curr) =>
         curr && curr._id === payment._id
           ? {
@@ -1152,73 +1203,96 @@ export default function ResourcePage({ resource }) {
               status: "paid",
             }
           : null,
-      )
+      );
     } catch (error) {
-      setActionError(error.message)
+      setActionError(error.message);
     }
-  }
+  };
 
   const listParams = useMemo(() => {
-    const next = { ...params }
-    const cleanSearch = sanitizePlainText(search, { maxLength: 100 }); if (cleanSearch && !config.searchDisabled) next.search = cleanSearch
-    return next
-  }, [config.searchDisabled, params, search])
+    const next = { ...params };
+    const cleanSearch = sanitizePlainText(search, { maxLength: 100 });
+    if (cleanSearch && !config.searchDisabled) next.search = cleanSearch;
+    return next;
+  }, [config.searchDisabled, params, search]);
 
   useEffect(() => {
-    dispatch(fetchResource({ resource, params: listParams }))
-  }, [dispatch, listParams, resource])
+    dispatch(fetchResource({ resource, params: listParams }));
+  }, [dispatch, listParams, resource]);
 
   useEffect(() => {
     if (config.requiresCategories && resource !== "categories") {
-      dispatch(fetchResource({ resource: "categories", params: { limit: 100, includeDeleted: "false" } }))
+      dispatch(
+        fetchResource({ resource: "categories", params: { limit: 100, includeDeleted: "false" } }),
+      );
     }
-  }, [config.requiresCategories, dispatch, resource])
+  }, [config.requiresCategories, dispatch, resource]);
 
   const openCreate = () => {
-    setFormMode("create")
-    setSelected(null)
-    setForm(getInitialFormValues(config.fields || []))
-    setFormError(null)
-    setFormOpen(true)
-  }
+    setFormMode("create");
+    setSelected(null);
+    setForm(getInitialFormValues(config.fields || []));
+    setFormError(null);
+    setFormOpen(true);
+  };
 
   const openEdit = (item) => {
-    setFormMode("edit")
-    setSelected(item)
-    setForm(getInitialFormValues(config.fields || [], item))
-    setFormError(null)
-    setFormOpen(true)
-  }
+    setFormMode("edit");
+    setSelected(item);
+    setForm(getInitialFormValues(config.fields || [], item));
+    setFormError(null);
+    setFormOpen(true);
+  };
 
-  const refresh = () => dispatch(fetchResource({ resource, params: listParams }))
+  const refresh = () => dispatch(fetchResource({ resource, params: listParams }));
 
   const submitForm = async (event) => {
-    event.preventDefault()
-    setFormError(null)
+    event.preventDefault();
+    setFormError(null);
 
     try {
-      const invalidUrl = (config.fields || []).find((f) => f.type === "url" && String(form?.[f.name] ?? "").trim() && !isSafeInputUrl(form[f.name], { allowRelative: true })); if (invalidUrl) { setFormError(`${invalidUrl.label || invalidUrl.name} must be a valid http(s) URL or relative path.`); return }
-      const payload = sanitizeObjectStrings(config.buildPayload(form, formMode, selected), { multilineKeys: ["description", "shortDescription", "subtitle", "notes", "reviewNotes", "message"] })
-      if (formMode === "create") {
-        await dispatch(createRecord({ resource, body: payload })).unwrap()
-      } else {
-        await dispatch(updateRecord({ resource, id: selected._id, body: payload })).unwrap()
+      const invalidUrl = (config.fields || []).find(
+        (f) =>
+          f.type === "url" &&
+          String(form?.[f.name] ?? "").trim() &&
+          !isSafeInputUrl(form[f.name], { allowRelative: true }),
+      );
+      if (invalidUrl) {
+        setFormError(
+          `${invalidUrl.label || invalidUrl.name} must be a valid http(s) URL or relative path.`,
+        );
+        return;
       }
-      setFormOpen(false)
-      refresh()
+      const payload = sanitizeObjectStrings(config.buildPayload(form, formMode, selected), {
+        multilineKeys: [
+          "description",
+          "shortDescription",
+          "subtitle",
+          "notes",
+          "reviewNotes",
+          "message",
+        ],
+      });
+      if (formMode === "create") {
+        await dispatch(createRecord({ resource, body: payload })).unwrap();
+      } else {
+        await dispatch(updateRecord({ resource, id: selected._id, body: payload })).unwrap();
+      }
+      setFormOpen(false);
+      refresh();
     } catch (error) {
-      setFormError(error.message)
+      setFormError(error.message);
     }
-  }
+  };
 
   const removeRecord = async (item) => {
     try {
-      await dispatch(deleteRecord({ resource, id: item._id })).unwrap()
-      refresh()
+      await dispatch(deleteRecord({ resource, id: item._id })).unwrap();
+      refresh();
     } catch (error) {
-      setActionError(error.message)
+      setActionError(error.message);
     }
-  }
+  };
 
   const restoreRecord = async (item) => {
     try {
@@ -1228,15 +1302,15 @@ export default function ResourcePage({ resource }) {
           endpoint: `${config.endpoint}/${item._id}/restore`,
           body: {},
         }),
-      ).unwrap()
-      refresh()
+      ).unwrap();
+      refresh();
     } catch (error) {
-      setActionError(error.message)
+      setActionError(error.message);
     }
-  }
+  };
 
   const runActionNow = async (item, action, values = {}) => {
-    const baseBody = action.body ? action.body(item) : {}
+    const baseBody = action.body ? action.body(item) : {};
     try {
       await dispatch(
         runRecordAction({
@@ -1245,19 +1319,19 @@ export default function ResourcePage({ resource }) {
           method: action.method || "PATCH",
           body: { ...baseBody, ...values },
         }),
-      ).unwrap()
-      setActionState(null)
-      refresh()
+      ).unwrap();
+      setActionState(null);
+      refresh();
     } catch (error) {
-      setActionError(error.message)
+      setActionError(error.message);
     }
-  }
+  };
 
   const startAction = (item, action) => {
-    setActionError(null)
+    setActionError(null);
     if (!action.fields?.length) {
-      runActionNow(item, action)
-      return
+      runActionNow(item, action);
+      return;
     }
 
     setActionState({
@@ -1265,22 +1339,39 @@ export default function ResourcePage({ resource }) {
       action,
       form: getInitialFormValues(action.fields),
       setForm: setActionState,
-    })
-  }
+    });
+  };
 
   const submitAction = (event) => {
-    event.preventDefault()
-    if (!actionState) return
-    const invalidUrl = (actionState.action?.fields || []).find((f) => f.type === "url" && String(actionState.form?.[f.name] ?? "").trim() && !isSafeInputUrl(actionState.form[f.name], { allowRelative: true })); if (invalidUrl) { setActionError(`${invalidUrl.label || invalidUrl.name} must be a valid http(s) URL or relative path.`); return }
-    runActionNow(actionState.item, actionState.action, sanitizeObjectStrings(actionState.form || {}, { multilineKeys: ["notes", "reviewNotes", "message", "description"] }))
-  }
+    event.preventDefault();
+    if (!actionState) return;
+    const invalidUrl = (actionState.action?.fields || []).find(
+      (f) =>
+        f.type === "url" &&
+        String(actionState.form?.[f.name] ?? "").trim() &&
+        !isSafeInputUrl(actionState.form[f.name], { allowRelative: true }),
+    );
+    if (invalidUrl) {
+      setActionError(
+        `${invalidUrl.label || invalidUrl.name} must be a valid http(s) URL or relative path.`,
+      );
+      return;
+    }
+    runActionNow(
+      actionState.item,
+      actionState.action,
+      sanitizeObjectStrings(actionState.form || {}, {
+        multilineKeys: ["notes", "reviewNotes", "message", "description"],
+      }),
+    );
+  };
 
   const changePage = (direction) => {
     setParams((current) => ({
       ...current,
       page: Math.max(1, Number(current.page || 1) + direction),
-    }))
-  }
+    }));
+  };
 
   return (
     <div className="space-y-4">
@@ -1316,8 +1407,8 @@ export default function ResourcePage({ resource }) {
                   value={search}
                   placeholder={config.searchPlaceholder || "Search..."}
                   onChange={(event) => {
-                    setSearch(event.target.value)
-                    setParams((current) => ({ ...current, page: 1 }))
+                    setSearch(event.target.value);
+                    setParams((current) => ({ ...current, page: 1 }));
                   }}
                 />
               </div>
@@ -1358,7 +1449,10 @@ export default function ResourcePage({ resource }) {
             <TableBody>
               {resourceState.status === "loading" && !resourceState.items.length && (
                 <TableRow>
-                  <TableCell colSpan={config.columns.length + 1} className="h-32 text-center text-muted-foreground">
+                  <TableCell
+                    colSpan={config.columns.length + 1}
+                    className="h-32 text-center text-muted-foreground"
+                  >
                     <Loader2 className="mr-2 inline size-4 animate-spin" />
                     Loading {config.label.toLowerCase()}
                   </TableCell>
@@ -1380,7 +1474,7 @@ export default function ResourcePage({ resource }) {
                             {column.value(item)}
                           </button>
                         </TableCell>
-                      )
+                      );
                     }
 
                     if (resource === "payments" && column.key === "proof") {
@@ -1400,7 +1494,7 @@ export default function ResourcePage({ resource }) {
                             <StatusBadge value="none" />
                           )}
                         </TableCell>
-                      )
+                      );
                     }
 
                     return (
@@ -1418,7 +1512,7 @@ export default function ResourcePage({ resource }) {
                           column.value(item)
                         )}
                       </TableCell>
-                    )
+                    );
                   })}
                   <TableCell className="text-right">
                     <DropdownMenu>
@@ -1455,7 +1549,10 @@ export default function ResourcePage({ resource }) {
                           </DropdownMenuItem>
                         ) : (
                           config.canDelete !== false && (
-                            <DropdownMenuItem variant="destructive" onClick={() => removeRecord(item)}>
+                            <DropdownMenuItem
+                              variant="destructive"
+                              onClick={() => removeRecord(item)}
+                            >
                               <Trash2 className="size-4" />
                               Delete
                             </DropdownMenuItem>
@@ -1463,12 +1560,18 @@ export default function ResourcePage({ resource }) {
                         )}
                         {!!config.actions?.length && <DropdownMenuSeparator />}
                         {(config.actions || [])
-                          .filter((action) => !action.superAdminOnly || currentUser?.role === "superAdmin")
+                          .filter(
+                            (action) =>
+                              !action.superAdminOnly || currentUser?.role === "superAdmin",
+                          )
                           .map((action) => (
-                          <DropdownMenuItem key={action.label} onClick={() => startAction(item, action)}>
-                            {action.label}
-                          </DropdownMenuItem>
-                        ))}
+                            <DropdownMenuItem
+                              key={action.label}
+                              onClick={() => startAction(item, action)}
+                            >
+                              {action.label}
+                            </DropdownMenuItem>
+                          ))}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
@@ -1476,7 +1579,10 @@ export default function ResourcePage({ resource }) {
               ))}
               {!resourceState.items.length && resourceState.status !== "loading" && (
                 <TableRow>
-                  <TableCell colSpan={config.columns.length + 1} className="h-32 text-center text-muted-foreground">
+                  <TableCell
+                    colSpan={config.columns.length + 1}
+                    className="h-32 text-center text-muted-foreground"
+                  >
                     No {config.label.toLowerCase()} found.
                   </TableCell>
                 </TableRow>
@@ -1486,7 +1592,8 @@ export default function ResourcePage({ resource }) {
 
           <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-muted-foreground">
-              Page {resourceState.meta?.page || params.page || 1} of {resourceState.meta?.pages || 1}
+              Page {resourceState.meta?.page || params.page || 1} of{" "}
+              {resourceState.meta?.pages || 1}
               {resourceState.meta?.total !== undefined && ` · ${resourceState.meta.total} records`}
             </p>
             <div className="flex gap-2">
@@ -1558,5 +1665,5 @@ export default function ResourcePage({ resource }) {
         error={actionError}
       />
     </div>
-  )
+  );
 }

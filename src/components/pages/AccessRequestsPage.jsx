@@ -1,8 +1,8 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import Link from "next/link"
-import { useSelector } from "react-redux"
+import * as React from "react";
+import Link from "next/link";
+import { useSelector } from "react-redux";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -16,17 +16,17 @@ import {
   UserCheck,
   Users,
   XCircle,
-} from "lucide-react"
-import { toast } from "sonner"
+} from "lucide-react";
+import { toast } from "sonner";
 
-import { userApi } from "@/api/userApi"
-import { formatDate } from "@/lib/format"
-import { sanitizePlainText } from "@/lib/sanitize"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Skeleton } from "@/components/ui/skeleton"
+import { userApi } from "@/api/userApi";
+import { formatDate } from "@/lib/format";
+import { sanitizePlainText } from "@/lib/sanitize";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -34,50 +34,50 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { AccessStatusBadge, RoleBadge } from "@/components/UserBadges"
-import { ApproveAccessModal } from "@/components/ApproveAccessModal"
-import { RejectAccessModal } from "@/components/RejectAccessModal"
-import { UserDetailModal } from "@/components/UserDetailModal"
+} from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AccessStatusBadge, RoleBadge } from "@/components/UserBadges";
+import { ApproveAccessModal } from "@/components/ApproveAccessModal";
+import { RejectAccessModal } from "@/components/RejectAccessModal";
+import { UserDetailModal } from "@/components/UserDetailModal";
 
 export default function AccessRequestsPage() {
-  const token = useSelector((state) => state.auth?.token)
-  const currentUser = useSelector((state) => state.auth?.user)
-  const isSuperAdmin = currentUser?.role === "superAdmin"
+  const token = useSelector((state) => state.auth?.token);
+  const currentUser = useSelector((state) => state.auth?.user);
+  const isSuperAdmin = currentUser?.role === "superAdmin";
 
   // Data states
-  const [requests, setRequests] = React.useState([])
-  const [pagination, setPagination] = React.useState({ total: 0, page: 1, limit: 20, pages: 1 })
-  const [loading, setLoading] = React.useState(true)
-  const [refreshing, setRefreshing] = React.useState(false)
+  const [requests, setRequests] = React.useState([]);
+  const [pagination, setPagination] = React.useState({ total: 0, page: 1, limit: 20, pages: 1 });
+  const [loading, setLoading] = React.useState(true);
+  const [refreshing, setRefreshing] = React.useState(false);
 
   // Filters
-  const [tab, setTab] = React.useState("pending") // "pending" | "approved" | "rejected" | "all"
-  const [search, setSearch] = React.useState("")
-  const [debouncedSearch, setDebouncedSearch] = React.useState("")
-  const [page, setPage] = React.useState(1)
+  const [tab, setTab] = React.useState("pending"); // "pending" | "approved" | "rejected" | "all"
+  const [search, setSearch] = React.useState("");
+  const [debouncedSearch, setDebouncedSearch] = React.useState("");
+  const [page, setPage] = React.useState(1);
 
   // Modals & Action Target
-  const [detailUser, setDetailUser] = React.useState(null)
-  const [approveUser, setApproveUser] = React.useState(null)
-  const [rejectUser, setRejectUser] = React.useState(null)
-  const [actionLoading, setActionLoading] = React.useState(false)
+  const [detailUser, setDetailUser] = React.useState(null);
+  const [approveUser, setApproveUser] = React.useState(null);
+  const [rejectUser, setRejectUser] = React.useState(null);
+  const [actionLoading, setActionLoading] = React.useState(false);
 
   // Debounce search
   React.useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedSearch(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [search])
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   // Fetch access requests
   const fetchRequests = React.useCallback(
     async (isRefresh = false) => {
-      if (isRefresh) setRefreshing(true)
-      else setLoading(true)
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
 
       try {
         const params = {
@@ -85,57 +85,60 @@ export default function AccessRequestsPage() {
           limit: 20,
           includeDeleted: "true",
           sort: "-createdAt",
-        }
+        };
 
-        const cleanSearch = sanitizePlainText(debouncedSearch, { maxLength: 100 })
-        if (cleanSearch) params.search = cleanSearch
+        const cleanSearch = sanitizePlainText(debouncedSearch, { maxLength: 100 });
+        if (cleanSearch) params.search = cleanSearch;
 
         // Tab to status mapping
         if (tab !== "all") {
-          params.dashboardAccessStatus = tab
+          params.dashboardAccessStatus = tab;
         }
 
-        const res = await userApi.getUsers(params, token)
-        let userList = res.data?.users || res.users || []
+        const res = await userApi.getUsers(params, token);
+        let userList = res.data?.users || res.users || [];
 
         // If 'all' tab selected, filter down to users who have an access record
         if (tab === "all") {
-          userList = userList.filter((u) => u.dashboardAccess?.status && u.dashboardAccess.status !== "none")
+          userList = userList.filter(
+            (u) => u.dashboardAccess?.status && u.dashboardAccess.status !== "none",
+          );
         }
 
-        const meta = res.meta || res.pagination || {
-          total: userList.length,
-          page,
-          limit: 20,
-          pages: Math.ceil(userList.length / 20) || 1,
-        }
+        const meta = res.meta ||
+          res.pagination || {
+            total: userList.length,
+            page,
+            limit: 20,
+            pages: Math.ceil(userList.length / 20) || 1,
+          };
 
-        setRequests(userList)
-        setPagination(meta)
+        setRequests(userList);
+        setPagination(meta);
       } catch (err) {
-        toast.error(err.message || "Failed to load access requests")
+        toast.error(err.message || "Failed to load access requests");
       } finally {
-        setLoading(false)
-        setRefreshing(false)
+        setLoading(false);
+        setRefreshing(false);
       }
     },
-    [token, page, debouncedSearch, tab]
-  )
+    [token, page, debouncedSearch, tab],
+  );
 
   React.useEffect(() => {
-    let active = true
+    let active = true;
     Promise.resolve().then(() => {
-      if (active) fetchRequests()
-    })
+      if (active) fetchRequests();
+    });
     return () => {
-      active = false
-    }
-  }, [fetchRequests])
+      active = false;
+    };
+  }, [fetchRequests]);
 
   // Action: Approve
   const handleApproveConfirm = async ({ role, reviewNotes, assignedModules }) => {
-    if (!approveUser) return
-    setActionLoading(true)
+    if (!approveUser) return;
+    setActionLoading(true);
     try {
       await userApi.approveDashboardAccess(
         approveUser._id,
@@ -144,33 +147,35 @@ export default function AccessRequestsPage() {
           reviewNotes,
           ...(role === "admin" && assignedModules !== undefined ? { assignedModules } : {}),
         },
-        token
-      )
-      toast.success(`Dashboard access approved for ${approveUser.displayName || approveUser.email}`)
-      setApproveUser(null)
-      fetchRequests()
+        token,
+      );
+      toast.success(
+        `Dashboard access approved for ${approveUser.displayName || approveUser.email}`,
+      );
+      setApproveUser(null);
+      fetchRequests();
     } catch (err) {
-      toast.error(err.message || "Failed to approve dashboard access")
+      toast.error(err.message || "Failed to approve dashboard access");
     } finally {
-      setActionLoading(false)
+      setActionLoading(false);
     }
-  }
+  };
 
   // Action: Reject
   const handleRejectConfirm = async ({ reviewNotes }) => {
-    if (!rejectUser) return
-    setActionLoading(true)
+    if (!rejectUser) return;
+    setActionLoading(true);
     try {
-      await userApi.rejectDashboardAccess(rejectUser._id, { reviewNotes }, token)
-      toast.success(`Dashboard access rejected for ${rejectUser.displayName || rejectUser.email}`)
-      setRejectUser(null)
-      fetchRequests()
+      await userApi.rejectDashboardAccess(rejectUser._id, { reviewNotes }, token);
+      toast.success(`Dashboard access rejected for ${rejectUser.displayName || rejectUser.email}`);
+      setRejectUser(null);
+      fetchRequests();
     } catch (err) {
-      toast.error(err.message || "Failed to reject dashboard access")
+      toast.error(err.message || "Failed to reject dashboard access");
     } finally {
-      setActionLoading(false)
+      setActionLoading(false);
     }
-  }
+  };
 
   return (
     <div className="space-y-6">
@@ -190,7 +195,8 @@ export default function AccessRequestsPage() {
           <Shield className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
           <div>
             <span className="font-semibold">Super Admin Privileges Active: </span>
-            You have full authority to approve staff permissions and configure initial role assignments.
+            You have full authority to approve staff permissions and configure initial role
+            assignments.
           </div>
         </div>
       )}
@@ -232,7 +238,14 @@ export default function AccessRequestsPage() {
 
       {/* Tabs & Search Filter */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <Tabs value={tab} onValueChange={(val) => { setTab(val); setPage(1); }} className="w-full sm:w-auto">
+        <Tabs
+          value={tab}
+          onValueChange={(val) => {
+            setTab(val);
+            setPage(1);
+          }}
+          className="w-full sm:w-auto"
+        >
           <TabsList className="inline-flex h-auto w-full flex-wrap justify-start gap-1 sm:w-auto">
             <TabsTrigger value="pending" className="text-xs">
               Pending
@@ -286,11 +299,21 @@ export default function AccessRequestsPage() {
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell><Skeleton className="h-5 w-20" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-24" /></TableCell>
-                  <TableCell><Skeleton className="h-5 w-24" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-40" /></TableCell>
-                  <TableCell><Skeleton className="h-8 w-24 ml-auto" /></TableCell>
+                  <TableCell>
+                    <Skeleton className="h-5 w-20" />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className="h-4 w-24" />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className="h-5 w-24" />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className="h-4 w-40" />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className="h-8 w-24 ml-auto" />
+                  </TableCell>
                 </TableRow>
               ))
             ) : requests.length === 0 ? (
@@ -312,7 +335,7 @@ export default function AccessRequestsPage() {
                 const name =
                   user.displayName ||
                   `${user.firstName || ""} ${user.lastName || ""}`.trim() ||
-                  "Staff Applicant"
+                  "Staff Applicant";
                 const initials =
                   name
                     .split(" ")
@@ -320,10 +343,10 @@ export default function AccessRequestsPage() {
                     .map((p) => p[0])
                     .join("")
                     .slice(0, 2)
-                    .toUpperCase() || "AP"
+                    .toUpperCase() || "AP";
 
-                const accessStatus = user.dashboardAccess?.status || "pending"
-                const isPending = accessStatus === "pending"
+                const accessStatus = user.dashboardAccess?.status || "pending";
+                const isPending = accessStatus === "pending";
 
                 return (
                   <TableRow key={user._id}>
@@ -387,10 +410,10 @@ export default function AccessRequestsPage() {
                               disabled={!isSuperAdmin}
                               onClick={() => {
                                 if (!isSuperAdmin) {
-                                  toast.error("Super Admin privileges required to approve")
-                                  return
+                                  toast.error("Super Admin privileges required to approve");
+                                  return;
                                 }
-                                setApproveUser(user)
+                                setApproveUser(user);
                               }}
                             >
                               <CheckCircle2 className="size-3.5 mr-1" />
@@ -404,10 +427,10 @@ export default function AccessRequestsPage() {
                               disabled={!isSuperAdmin}
                               onClick={() => {
                                 if (!isSuperAdmin) {
-                                  toast.error("Super Admin privileges required to reject")
-                                  return
+                                  toast.error("Super Admin privileges required to reject");
+                                  return;
                                 }
-                                setRejectUser(user)
+                                setRejectUser(user);
                               }}
                             >
                               <XCircle className="size-3.5 mr-1" />
@@ -418,7 +441,7 @@ export default function AccessRequestsPage() {
                       </div>
                     </TableCell>
                   </TableRow>
-                )
+                );
               })
             )}
           </TableBody>
@@ -427,7 +450,8 @@ export default function AccessRequestsPage() {
         {/* Pagination Bar */}
         <div className="flex items-center justify-between border-t px-4 py-3 text-xs text-muted-foreground">
           <div>
-            Showing <strong>{requests.length}</strong> of <strong>{pagination.total}</strong> requests
+            Showing <strong>{requests.length}</strong> of <strong>{pagination.total}</strong>{" "}
+            requests
           </div>
           <div className="flex items-center gap-2">
             <Button
@@ -480,5 +504,5 @@ export default function AccessRequestsPage() {
         isSuperAdmin={isSuperAdmin}
       />
     </div>
-  )
+  );
 }

@@ -1,9 +1,9 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { UploadCloud } from "lucide-react"
-import { Spinner } from "@/components/ui/spinner"
-import { cn } from "@/lib/utils"
+import * as React from "react";
+import { UploadCloud } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/utils";
 
 /**
  * UploadProgressBar displays consistent upload compression & transfer progress across R2 uploaders.
@@ -28,7 +28,7 @@ export function UploadProgressBar({
         />
       </div>
     </div>
-  )
+  );
 }
 
 /**
@@ -45,32 +45,31 @@ export function UploadDropzone({
   className,
   children,
 }) {
-  const [isDragging, setIsDragging] = React.useState(false)
+  const [isDragging, setIsDragging] = React.useState(false);
 
   const handleDragOver = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
-    if (!disabled && !uploading) setIsDragging(true)
-  }
+    e.preventDefault();
+    e.stopPropagation();
+    if (!disabled && !uploading) setIsDragging(true);
+  };
 
   const handleDragLeave = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setIsDragging(false)
-  }
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
 
   const handleDrop = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setIsDragging(false)
-    if (disabled || uploading) return
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    if (disabled || uploading) return;
     if (e.dataTransfer?.files?.length) {
-      onFilesSelected?.(e.dataTransfer.files)
+      onFilesSelected?.(e.dataTransfer.files);
     }
-  }
+  };
 
-  const paddingClass =
-    variant === "strip" ? "px-4 py-3" : variant === "compact" ? "p-4" : "p-5"
+  const paddingClass = variant === "strip" ? "px-4 py-3" : variant === "compact" ? "p-4" : "p-5";
 
   return (
     <div
@@ -78,7 +77,7 @@ export function UploadDropzone({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       onClick={() => {
-        if (!disabled && !uploading) onClick?.()
+        if (!disabled && !uploading) onClick?.();
       }}
       className={cn(
         "relative flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed text-center transition-all",
@@ -87,7 +86,7 @@ export function UploadDropzone({
         isDragging
           ? "border-primary bg-primary/10"
           : "border-border/80 bg-muted/15 hover:border-primary/60 hover:bg-muted/25",
-        className
+        className,
       )}
     >
       {uploading ? (
@@ -100,5 +99,5 @@ export function UploadDropzone({
         )
       )}
     </div>
-  )
+  );
 }

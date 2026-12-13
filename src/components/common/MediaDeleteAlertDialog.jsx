@@ -1,8 +1,8 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { Trash2 } from "lucide-react"
-import { toast } from "sonner"
+import * as React from "react";
+import { Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,10 +12,10 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { Spinner } from "@/components/ui/spinner"
-import { deleteMedia, fetchMediaUsage } from "@/api/uploadApi"
-import { MediaUsageNotice } from "./MediaUsageNotice"
+} from "@/components/ui/alert-dialog";
+import { Spinner } from "@/components/ui/spinner";
+import { deleteMedia, fetchMediaUsage } from "@/api/uploadApi";
+import { MediaUsageNotice } from "./MediaUsageNotice";
 
 function MediaDeleteDialogBody({
   keyOrUrl,
@@ -28,19 +28,19 @@ function MediaDeleteDialogBody({
   extraDescription,
   extraFooter,
 }) {
-  const [lookup, setLookup] = React.useState({ resolvedFor: "", usages: [], error: "" })
-  const [deleting, setDeleting] = React.useState(false)
+  const [lookup, setLookup] = React.useState({ resolvedFor: "", usages: [], error: "" });
+  const [deleting, setDeleting] = React.useState(false);
 
-  const checking = Boolean(keyOrUrl) && lookup.resolvedFor !== keyOrUrl
+  const checking = Boolean(keyOrUrl) && lookup.resolvedFor !== keyOrUrl;
 
   React.useEffect(() => {
-    if (!keyOrUrl) return undefined
-    let cancelled = false
+    if (!keyOrUrl) return undefined;
+    let cancelled = false;
 
     checkUsage(keyOrUrl)
       .then((res) => {
         if (!cancelled) {
-          setLookup({ resolvedFor: keyOrUrl, usages: res.usages || [], error: "" })
+          setLookup({ resolvedFor: keyOrUrl, usages: res.usages || [], error: "" });
         }
       })
       .catch((err) => {
@@ -49,33 +49,33 @@ function MediaDeleteDialogBody({
             resolvedFor: keyOrUrl,
             usages: [],
             error: err.message || "Unable to verify references",
-          })
+          });
         }
-      })
+      });
 
     return () => {
-      cancelled = true
-    }
-  }, [keyOrUrl, checkUsage])
+      cancelled = true;
+    };
+  }, [keyOrUrl, checkUsage]);
 
   const handleConfirm = async (e) => {
-    e.preventDefault()
-    if (!keyOrUrl || lookup.usages.length > 0) return
-    setDeleting(true)
+    e.preventDefault();
+    if (!keyOrUrl || lookup.usages.length > 0) return;
+    setDeleting(true);
     try {
-      await deleteMedia(keyOrUrl)
-      toast.success("Image permanently removed from Cloudflare R2")
-      onDeleted?.(target)
-      onOpenChange?.(false)
+      await deleteMedia(keyOrUrl);
+      toast.success("Image permanently removed from Cloudflare R2");
+      onDeleted?.(target);
+      onOpenChange?.(false);
     } catch (err) {
       if (Array.isArray(err.usages) && err.usages.length > 0) {
-        setLookup((prev) => ({ ...prev, usages: err.usages }))
+        setLookup((prev) => ({ ...prev, usages: err.usages }));
       }
-      toast.error(err.message || "Failed to delete image from cloud")
+      toast.error(err.message || "Failed to delete image from cloud");
     } finally {
-      setDeleting(false)
+      setDeleting(false);
     }
-  }
+  };
 
   return (
     <AlertDialogContent>
@@ -90,11 +90,7 @@ function MediaDeleteDialogBody({
               This action permanently deletes the object from Cloudflare R2 storage if it is not
               referenced elsewhere.
             </p>
-            <MediaUsageNotice
-              checking={checking}
-              usages={lookup.usages}
-              error={lookup.error}
-            />
+            <MediaUsageNotice checking={checking} usages={lookup.usages} error={lookup.error} />
             {extraDescription}
           </div>
         </AlertDialogDescription>
@@ -117,7 +113,7 @@ function MediaDeleteDialogBody({
         </AlertDialogAction>
       </AlertDialogFooter>
     </AlertDialogContent>
-  )
+  );
 }
 
 /**
@@ -134,7 +130,7 @@ export function MediaDeleteAlertDialog({
   extraDescription,
   extraFooter,
 }) {
-  const keyOrUrl = typeof target === "string" ? target : target?.key || target?.url || ""
+  const keyOrUrl = typeof target === "string" ? target : target?.key || target?.url || "";
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -153,7 +149,7 @@ export function MediaDeleteAlertDialog({
         />
       )}
     </AlertDialog>
-  )
+  );
 }
 
-export default MediaDeleteAlertDialog
+export default MediaDeleteAlertDialog;

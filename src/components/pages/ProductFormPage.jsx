@@ -1,49 +1,31 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { useRouter, useParams } from "next/navigation"
-import { useSelector } from "react-redux"
-import {
-  ArrowLeft,
-  Copy,
-  Loader2,
-  Plus,
-  Save,
-  Trash2,
-} from "lucide-react"
-import { toast } from "sonner"
+import * as React from "react";
+import { useRouter, useParams } from "next/navigation";
+import { useSelector } from "react-redux";
+import { ArrowLeft, Copy, Loader2, Plus, Save, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
-import { categoryApi } from "@/api/categoryApi"
-import { brandApi } from "@/api/brandApi"
-import { productApi } from "@/api/productApi"
-import { humanize } from "@/lib/format"
-import { isSafeInputUrl, sanitizePlainText } from "@/lib/sanitize"
-import { ImageGalleryUpload } from "@/components/common/ImageGalleryUpload"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
+import { categoryApi } from "@/api/categoryApi";
+import { brandApi } from "@/api/brandApi";
+import { productApi } from "@/api/productApi";
+import { humanize } from "@/lib/format";
+import { isSafeInputUrl, sanitizePlainText } from "@/lib/sanitize";
+import { ImageGalleryUpload } from "@/components/common/ImageGalleryUpload";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs"
+} from "@/components/ui/select";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table,
   TableBody,
@@ -51,13 +33,13 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
-import { Separator } from "@/components/ui/separator"
-import { THRIFT_CONDITIONS } from "./ProductsPage"
+} from "@/components/ui/table";
+import { Separator } from "@/components/ui/separator";
+import { THRIFT_CONDITIONS } from "./ProductsPage";
 
-const PRODUCT_TYPES = ["shoes", "bags", "jewelry", "accessories"]
-const GENDERS = ["men", "women", "unisex", "kids", "none"]
-const STATUSES = ["draft", "active", "inactive", "out_of_stock"]
+const PRODUCT_TYPES = ["shoes", "bags", "jewelry", "accessories"];
+const GENDERS = ["men", "women", "unisex", "kids", "none"];
+const STATUSES = ["draft", "active", "inactive", "out_of_stock"];
 
 const INITIAL_VARIANT = {
   sku: "TSW-1",
@@ -70,21 +52,21 @@ const INITIAL_VARIANT = {
   stock: 1,
   lowStockThreshold: 1,
   isActive: true,
-}
+};
 
 export default function ProductFormPage() {
-  const { id } = useParams()
-  const isEditMode = Boolean(id)
-  const router = useRouter()
-  const token = useSelector((state) => state.auth?.token)
+  const { id } = useParams();
+  const isEditMode = Boolean(id);
+  const router = useRouter();
+  const token = useSelector((state) => state.auth?.token);
 
   // Loading and Submitting states
-  const [loading, setLoading] = React.useState(isEditMode)
-  const [submitting, setSubmitting] = React.useState(false)
+  const [loading, setLoading] = React.useState(isEditMode);
+  const [submitting, setSubmitting] = React.useState(false);
 
   // Live Categories list
-  const [categories, setCategories] = React.useState([])
-  const [brands, setBrands] = React.useState([])
+  const [categories, setCategories] = React.useState([]);
+  const [brands, setBrands] = React.useState([]);
 
   // Core Product Form State
   const [form, setForm] = React.useState({
@@ -109,13 +91,13 @@ export default function ProductFormPage() {
     weight: 800,
     freeShipping: false,
     shippingClass: "standard",
-  })
+  });
 
   // Images state
-  const [images, setImages] = React.useState([])
+  const [images, setImages] = React.useState([]);
 
   // Variants state
-  const [variants, setVariants] = React.useState([INITIAL_VARIANT])
+  const [variants, setVariants] = React.useState([INITIAL_VARIANT]);
 
   // Load Categories
   React.useEffect(() => {
@@ -124,33 +106,33 @@ export default function ProductFormPage() {
         const [res, brandRes] = await Promise.all([
           categoryApi.getCategories({ limit: 100 }, token),
           brandApi.getBrands({ activeOnly: "true" }, token),
-        ])
+        ]);
         if (brandRes?.data?.brands) {
-          setBrands(brandRes.data.brands)
+          setBrands(brandRes.data.brands);
         }
         if (res.data?.categories) {
-          setCategories(res.data.categories)
+          setCategories(res.data.categories);
           if (!isEditMode && res.data.categories.length > 0) {
-            setForm((prev) => ({ ...prev, category: res.data.categories[0]._id }))
+            setForm((prev) => ({ ...prev, category: res.data.categories[0]._id }));
           }
         }
       } catch (err) {
-        console.error("Failed to load categories:", err)
+        console.error("Failed to load categories:", err);
       }
     }
-    fetchCategories()
-  }, [token, isEditMode])
+    fetchCategories();
+  }, [token, isEditMode]);
 
   // Load Existing Product if Edit Mode
   React.useEffect(() => {
-    if (!isEditMode) return
+    if (!isEditMode) return;
 
     async function loadProduct() {
-      setLoading(true)
+      setLoading(true);
       try {
-        const res = await productApi.getProduct(id, token)
-        const product = res.data?.product || res.product
-        if (!product) throw new Error("Product record not found")
+        const res = await productApi.getProduct(id, token);
+        const product = res.data?.product || res.product;
+        if (!product) throw new Error("Product record not found");
 
         setForm({
           name: product.name || "",
@@ -168,18 +150,22 @@ export default function ProductFormPage() {
           isNewArrival: Boolean(product.isNewArrival),
           onSale: Boolean(
             product.variants?.some(
-              (v) => v.salePrice !== null && v.salePrice !== undefined && Number(v.salePrice) > 0 && Number(v.salePrice) < Number(v.price)
-            )
+              (v) =>
+                v.salePrice !== null &&
+                v.salePrice !== undefined &&
+                Number(v.salePrice) > 0 &&
+                Number(v.salePrice) < Number(v.price),
+            ),
           ),
           sizeSystem: product.attributes?.shoe?.sizeSystem || "EU",
           closureType: product.attributes?.shoe?.closureType || "Laces",
           weight: product.shipping?.weight || 800,
           freeShipping: Boolean(product.shipping?.freeShipping),
           shippingClass: product.shipping?.shippingClass || "standard",
-        })
+        });
 
         if (product.images?.length) {
-          setImages(product.images)
+          setImages(product.images);
         }
 
         if (product.variants?.length) {
@@ -196,42 +182,47 @@ export default function ProductFormPage() {
               stock: v.stock ?? 1,
               lowStockThreshold: v.lowStockThreshold ?? 1,
               isActive: v.isActive !== false,
-            }))
-          )
+            })),
+          );
         }
       } catch (err) {
-        toast.error(err.message || "Failed to load product details")
-        router.push("/products")
+        toast.error(err.message || "Failed to load product details");
+        router.push("/products");
       } finally {
-        setLoading(false)
+        setLoading(false);
       }
     }
 
-    loadProduct()
-  }, [id, isEditMode, token, router])
+    loadProduct();
+  }, [id, isEditMode, token, router]);
 
   // Handle Field Change
   const updateField = (key, val) => {
     setForm((prev) => {
-      const next = { ...prev, [key]: val }
+      const next = { ...prev, [key]: val };
       // Auto-generate slug from name if creating
-      if (key === "name" && !isEditMode && (!prev.slug || prev.slug === prev.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"))) {
-        next.slug = val.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
+      if (
+        key === "name" &&
+        !isEditMode &&
+        (!prev.slug || prev.slug === prev.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"))
+      ) {
+        next.slug = val
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "");
       }
-      return next
-    })
-  }
+      return next;
+    });
+  };
 
   // Variant operations
   const updateVariant = (index, key, val) => {
-    setVariants((current) =>
-      current.map((v, i) => (i === index ? { ...v, [key]: val } : v))
-    )
-  }
+    setVariants((current) => current.map((v, i) => (i === index ? { ...v, [key]: val } : v)));
+  };
 
   const addVariant = () => {
-    const nextIdx = variants.length + 1
-    const baseSku = variants[0]?.sku ? variants[0].sku.replace(/-\d+$/, "") : "TSW"
+    const nextIdx = variants.length + 1;
+    const baseSku = variants[0]?.sku ? variants[0].sku.replace(/-\d+$/, "") : "TSW";
     setVariants((current) => [
       ...current,
       {
@@ -246,13 +237,13 @@ export default function ProductFormPage() {
         lowStockThreshold: 1,
         isActive: true,
       },
-    ])
-  }
+    ]);
+  };
 
   const duplicateVariant = (index) => {
-    const target = variants[index]
-    const nextIdx = variants.length + 1
-    const baseSku = target.sku ? target.sku.replace(/-\d+$/, "") : "TSW"
+    const target = variants[index];
+    const nextIdx = variants.length + 1;
+    const baseSku = target.sku ? target.sku.replace(/-\d+$/, "") : "TSW";
     setVariants((current) => [
       ...current,
       {
@@ -260,52 +251,58 @@ export default function ProductFormPage() {
         _id: undefined,
         sku: `${baseSku}-${nextIdx}`,
       },
-    ])
-  }
+    ]);
+  };
 
   const removeVariant = (index) => {
     if (variants.length <= 1) {
-      toast.error("Product must have at least one variant")
-      return
+      toast.error("Product must have at least one variant");
+      return;
     }
-    setVariants((current) => current.filter((_, i) => i !== index))
-  }
+    setVariants((current) => current.filter((_, i) => i !== index));
+  };
 
   // Submit Handler
   const handleSubmit = async (overrideStatus) => {
     // 1. Validation & Sanitization
-    const cleanName = sanitizePlainText(form.name, { maxLength: 160 })
-    const cleanShortDesc = sanitizePlainText(form.shortDescription, { multiline: true, maxLength: 300 })
-    const cleanDesc = sanitizePlainText(form.description, { multiline: true, maxLength: 5000 })
-    if (!cleanName) return toast.error("Product name is required")
-    if (!cleanShortDesc) return toast.error("Short description is required")
-    if (!cleanDesc) return toast.error("Full description is required")
-    if (!form.category) return toast.error("Please select a category")
-    if (!images.length || !images[0].url) return toast.error("At least one product image is required")
+    const cleanName = sanitizePlainText(form.name, { maxLength: 160 });
+    const cleanShortDesc = sanitizePlainText(form.shortDescription, {
+      multiline: true,
+      maxLength: 300,
+    });
+    const cleanDesc = sanitizePlainText(form.description, { multiline: true, maxLength: 5000 });
+    if (!cleanName) return toast.error("Product name is required");
+    if (!cleanShortDesc) return toast.error("Short description is required");
+    if (!cleanDesc) return toast.error("Full description is required");
+    if (!form.category) return toast.error("Please select a category");
+    if (!images.length || !images[0].url)
+      return toast.error("At least one product image is required");
     if (images.some((img) => !isSafeInputUrl(img.url, { allowRelative: true }))) {
-      return toast.error("One or more product image URLs are invalid")
+      return toast.error("One or more product image URLs are invalid");
     }
-    if (images.length > 3) return toast.error("Maximum 3 photos allowed per product")
-    if (!variants.length) return toast.error("At least one variant is required")
+    if (images.length > 3) return toast.error("Maximum 3 photos allowed per product");
+    if (!variants.length) return toast.error("At least one variant is required");
 
     for (const v of variants) {
-      if (!sanitizePlainText(v.sku, { maxLength: 60 })) return toast.error("All variants must have a SKU")
-      if (v.price === "" || Number(v.price) < 0) return toast.error("Variant prices must be non-negative")
+      if (!sanitizePlainText(v.sku, { maxLength: 60 }))
+        return toast.error("All variants must have a SKU");
+      if (v.price === "" || Number(v.price) < 0)
+        return toast.error("Variant prices must be non-negative");
       if (v.salePrice !== "" && Number(v.salePrice) > Number(v.price)) {
-        return toast.error(`Sale price cannot exceed regular price for SKU: ${v.sku}`)
+        return toast.error(`Sale price cannot exceed regular price for SKU: ${v.sku}`);
       }
-      if (Number(v.stock) < 0) return toast.error(`Stock cannot be negative for SKU: ${v.sku}`)
+      if (Number(v.stock) < 0) return toast.error(`Stock cannot be negative for SKU: ${v.sku}`);
     }
 
     if (form.onSale) {
-      const primaryPrice = Number(variants[0]?.price || 0)
-      const primarySale = Number(variants[0]?.salePrice || 0)
+      const primaryPrice = Number(variants[0]?.price || 0);
+      const primarySale = Number(variants[0]?.salePrice || 0);
       if (!primarySale || primarySale <= 0 || primarySale >= primaryPrice) {
-        return toast.error("Enter a valid Price After Sale lower than the Before Price")
+        return toast.error("Enter a valid Price After Sale lower than the Before Price");
       }
     }
 
-    setSubmitting(true)
+    setSubmitting(true);
 
     // Build Payload conforming directly to thriftshoewear_backend
     const payload = {
@@ -352,30 +349,30 @@ export default function ProductFormPage() {
       isFeatured: Boolean(form.isFeatured),
       isNewArrival: Boolean(form.isNewArrival),
       isBestSeller: false,
-    }
+    };
 
     try {
       if (isEditMode) {
-        await productApi.updateProduct(id, payload, token)
-        toast.success("Product updated successfully")
+        await productApi.updateProduct(id, payload, token);
+        toast.success("Product updated successfully");
       } else {
-        await productApi.createProduct(payload, token)
-        toast.success("Product created successfully")
+        await productApi.createProduct(payload, token);
+        toast.success("Product created successfully");
       }
-      router.push("/products")
+      router.push("/products");
     } catch (err) {
-      toast.error(err.message || "Failed to save product")
+      toast.error(err.message || "Failed to save product");
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   if (loading) {
     return (
       <div className="flex h-64 items-center justify-center">
         <Loader2 className="size-8 animate-spin text-muted-foreground" />
       </div>
-    )
+    );
   }
 
   return (
@@ -383,7 +380,12 @@ export default function ProductFormPage() {
       {/* Top Bar with Navigation & Submit Controls */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" aria-label="Back to products" onClick={() => router.push("/products")}>
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label="Back to products"
+            onClick={() => router.push("/products")}
+          >
             <ArrowLeft className="size-4" />
           </Button>
           <div>
@@ -406,11 +408,7 @@ export default function ProductFormPage() {
           >
             Save as Draft
           </Button>
-          <Button
-            type="button"
-            disabled={submitting}
-            onClick={() => handleSubmit("active")}
-          >
+          <Button type="button" disabled={submitting} onClick={() => handleSubmit("active")}>
             {submitting ? (
               <Loader2 className="mr-2 size-4 animate-spin" />
             ) : (
@@ -438,7 +436,9 @@ export default function ProductFormPage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="text-base">Product Details</CardTitle>
-                  <CardDescription>Title, brand, condition grading, and descriptions.</CardDescription>
+                  <CardDescription>
+                    Title, brand, condition grading, and descriptions.
+                  </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
@@ -526,7 +526,10 @@ export default function ProductFormPage() {
                   {/* Category Selector */}
                   <div className="space-y-2">
                     <Label htmlFor="category">Category *</Label>
-                    <Select value={form.category} onValueChange={(val) => updateField("category", val)}>
+                    <Select
+                      value={form.category}
+                      onValueChange={(val) => updateField("category", val)}
+                    >
                       <SelectTrigger id="category">
                         <SelectValue placeholder="Select Category" />
                       </SelectTrigger>
@@ -543,7 +546,10 @@ export default function ProductFormPage() {
                   {/* Overall Thrift Condition */}
                   <div className="space-y-2">
                     <Label htmlFor="condition">Overall Condition Grade *</Label>
-                    <Select value={form.condition} onValueChange={(val) => updateField("condition", val)}>
+                    <Select
+                      value={form.condition}
+                      onValueChange={(val) => updateField("condition", val)}
+                    >
                       <SelectTrigger id="condition">
                         <SelectValue />
                       </SelectTrigger>
@@ -561,7 +567,10 @@ export default function ProductFormPage() {
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-2">
                       <Label htmlFor="productType">Type</Label>
-                      <Select value={form.productType} onValueChange={(val) => updateField("productType", val)}>
+                      <Select
+                        value={form.productType}
+                        onValueChange={(val) => updateField("productType", val)}
+                      >
                         <SelectTrigger id="productType">
                           <SelectValue />
                         </SelectTrigger>
@@ -577,7 +586,10 @@ export default function ProductFormPage() {
 
                     <div className="space-y-2">
                       <Label htmlFor="gender">Gender</Label>
-                      <Select value={form.gender} onValueChange={(val) => updateField("gender", val)}>
+                      <Select
+                        value={form.gender}
+                        onValueChange={(val) => updateField("gender", val)}
+                      >
                         <SelectTrigger id="gender">
                           <SelectValue />
                         </SelectTrigger>
@@ -616,7 +628,9 @@ export default function ProductFormPage() {
                     <div className="flex items-center justify-between">
                       <div className="space-y-0.5">
                         <Label className="text-xs">Featured Product</Label>
-                        <p className="text-[11px] text-muted-foreground">Show in hero featured section</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          Show in hero featured section
+                        </p>
                       </div>
                       <Switch
                         checked={form.isFeatured}
@@ -626,7 +640,9 @@ export default function ProductFormPage() {
                     <div className="flex items-center justify-between">
                       <div className="space-y-0.5">
                         <Label className="text-xs">New Arrival</Label>
-                        <p className="text-[11px] text-muted-foreground">Badge as new thrift intake</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          Badge as new thrift intake
+                        </p>
                       </div>
                       <Switch
                         checked={form.isNewArrival}
@@ -636,66 +652,78 @@ export default function ProductFormPage() {
                     <div className="flex items-center justify-between">
                       <div className="space-y-0.5">
                         <Label className="text-xs">On Sale</Label>
-                        <p className="text-[11px] text-muted-foreground">Apply discount to this 1-of-1 piece</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          Apply discount to this 1-of-1 piece
+                        </p>
                       </div>
                       <Switch
                         aria-label="Toggle product sale"
                         checked={form.onSale}
                         onCheckedChange={(checked) => {
-                          updateField("onSale", checked)
+                          updateField("onSale", checked);
                           if (!checked) {
-                            setVariants((prev) => prev.map((v) => ({ ...v, salePrice: "" })))
+                            setVariants((prev) => prev.map((v) => ({ ...v, salePrice: "" })));
                           }
                         }}
                       />
                     </div>
 
-                    {form.onSale && (() => {
-                      const basePrice = Number(variants[0]?.price || 0)
-                      const salePrice = Number(variants[0]?.salePrice || 0)
-                      const hasValidSale = basePrice > 0 && salePrice > 0 && salePrice < basePrice
-                      const discountPct = hasValidSale
-                        ? Math.round(((basePrice - salePrice) / basePrice) * 100)
-                        : 0
+                    {form.onSale &&
+                      (() => {
+                        const basePrice = Number(variants[0]?.price || 0);
+                        const salePrice = Number(variants[0]?.salePrice || 0);
+                        const hasValidSale =
+                          basePrice > 0 && salePrice > 0 && salePrice < basePrice;
+                        const discountPct = hasValidSale
+                          ? Math.round(((basePrice - salePrice) / basePrice) * 100)
+                          : 0;
 
-                      return (
-                        <div className="rounded-lg border bg-muted/30 p-3 space-y-2.5 text-xs">
-                          <div className="flex items-center justify-between">
-                            <span className="text-muted-foreground">Before Price</span>
-                            <strong className="font-mono">
-                              {basePrice > 0 ? `Rs. ${basePrice.toLocaleString()}` : "Set regular price in Variants"}
-                            </strong>
-                          </div>
-                          <div className="space-y-1">
-                            <Label htmlFor="after-sale-price" className="text-xs">
-                              Price After Sale *
-                            </Label>
-                            <Input
-                              id="after-sale-price"
-                              type="number"
-                              min="0"
-                              placeholder="Enter discounted price"
-                              value={variants[0]?.salePrice ?? ""}
-                              onChange={(e) => updateVariant(0, "salePrice", e.target.value)}
-                              className="h-8 text-xs font-mono"
-                            />
-                          </div>
-                          {hasValidSale && (
-                            <div className="flex items-center justify-between rounded-md bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1.5 text-emerald-700 dark:text-emerald-300">
-                              <span>
-                                After: <strong className="font-mono">Rs. {salePrice.toLocaleString()}</strong>
-                              </span>
-                              <span className="font-bold">{discountPct}% OFF</span>
+                        return (
+                          <div className="rounded-lg border bg-muted/30 p-3 space-y-2.5 text-xs">
+                            <div className="flex items-center justify-between">
+                              <span className="text-muted-foreground">Before Price</span>
+                              <strong className="font-mono">
+                                {basePrice > 0
+                                  ? `Rs. ${basePrice.toLocaleString()}`
+                                  : "Set regular price in Variants"}
+                              </strong>
                             </div>
-                          )}
-                          {basePrice > 0 && variants[0]?.salePrice !== "" && salePrice >= basePrice && (
-                            <p className="text-[11px] text-destructive">
-                              After-sale price must be less than Before Price (Rs. {basePrice.toLocaleString()}).
-                            </p>
-                          )}
-                        </div>
-                      )
-                    })()}
+                            <div className="space-y-1">
+                              <Label htmlFor="after-sale-price" className="text-xs">
+                                Price After Sale *
+                              </Label>
+                              <Input
+                                id="after-sale-price"
+                                type="number"
+                                min="0"
+                                placeholder="Enter discounted price"
+                                value={variants[0]?.salePrice ?? ""}
+                                onChange={(e) => updateVariant(0, "salePrice", e.target.value)}
+                                className="h-8 text-xs font-mono"
+                              />
+                            </div>
+                            {hasValidSale && (
+                              <div className="flex items-center justify-between rounded-md bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1.5 text-emerald-700 dark:text-emerald-300">
+                                <span>
+                                  After:{" "}
+                                  <strong className="font-mono">
+                                    Rs. {salePrice.toLocaleString()}
+                                  </strong>
+                                </span>
+                                <span className="font-bold">{discountPct}% OFF</span>
+                              </div>
+                            )}
+                            {basePrice > 0 &&
+                              variants[0]?.salePrice !== "" &&
+                              salePrice >= basePrice && (
+                                <p className="text-[11px] text-destructive">
+                                  After-sale price must be less than Before Price (Rs.{" "}
+                                  {basePrice.toLocaleString()}).
+                                </p>
+                              )}
+                          </div>
+                        );
+                      })()}
                   </div>
                 </CardContent>
               </Card>
@@ -863,7 +891,8 @@ export default function ProductFormPage() {
             <CardHeader>
               <CardTitle className="text-base">Product Gallery (Max 3 Photos)</CardTitle>
               <CardDescription>
-                Upload up to 3 high-resolution photos or select from existing media assets. Photos are compressed to WebP and hosted on Cloudflare R2.
+                Upload up to 3 high-resolution photos or select from existing media assets. Photos
+                are compressed to WebP and hosted on Cloudflare R2.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -890,7 +919,10 @@ export default function ProductFormPage() {
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="sizeSystem">Size System</Label>
-                    <Select value={form.sizeSystem} onValueChange={(val) => updateField("sizeSystem", val)}>
+                    <Select
+                      value={form.sizeSystem}
+                      onValueChange={(val) => updateField("sizeSystem", val)}
+                    >
                       <SelectTrigger id="sizeSystem">
                         <SelectValue />
                       </SelectTrigger>
@@ -927,7 +959,10 @@ export default function ProductFormPage() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="shippingClass">Shipping Class</Label>
-                    <Select value={form.shippingClass} onValueChange={(val) => updateField("shippingClass", val)}>
+                    <Select
+                      value={form.shippingClass}
+                      onValueChange={(val) => updateField("shippingClass", val)}
+                    >
                       <SelectTrigger id="shippingClass">
                         <SelectValue />
                       </SelectTrigger>
@@ -944,7 +979,9 @@ export default function ProductFormPage() {
                 <div className="flex items-center justify-between pt-2">
                   <div className="space-y-0.5">
                     <Label className="text-sm">Free Shipping Eligibility</Label>
-                    <p className="text-xs text-muted-foreground">Exempt order from delivery calculations</p>
+                    <p className="text-xs text-muted-foreground">
+                      Exempt order from delivery calculations
+                    </p>
                   </div>
                   <Switch
                     checked={form.freeShipping}
@@ -957,5 +994,5 @@ export default function ProductFormPage() {
         </TabsContent>
       </Tabs>
     </div>
-  )
+  );
 }

@@ -4,14 +4,12 @@ import {
   Loader2Icon,
   OctagonXIcon,
   TriangleAlertIcon,
-} from "lucide-react"
-import { Toaster as Sonner } from "sonner"
-import { useTheme } from "@/components/theme-provider"
+} from "lucide-react";
+import { Toaster as Sonner } from "sonner";
+import { useTheme } from "@/components/theme-provider";
 
-const Toaster = ({
-  ...props
-}) => {
-  const { theme = "system" } = useTheme()
+const Toaster = ({ ...props }) => {
+  const { theme = "system" } = useTheme();
 
   return (
     <Sonner
@@ -32,7 +30,7 @@ const Toaster = ({
       }}
       {...props}
     />
-  )
-}
+  );
+};
 
-export { Toaster }
+export { Toaster };

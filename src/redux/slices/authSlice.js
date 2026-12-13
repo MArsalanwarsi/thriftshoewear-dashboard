@@ -1,11 +1,11 @@
-import { createSlice } from "@reduxjs/toolkit"
+import { createSlice } from "@reduxjs/toolkit";
 import {
   authInitialState,
   bindAuthExtraReducers,
   clearAuthErrorReducer,
   hydrateAuthReducer,
   logoutReducer,
-} from "../reducers/authReducer"
+} from "../reducers/authReducer";
 import {
   fetchMe,
   forgotPassword,
@@ -14,7 +14,7 @@ import {
   registerDashboardUser,
   resetPassword,
   verifyEmail,
-} from "../services/authService"
+} from "../services/authService";
 
 const authSlice = createSlice({
   name: "auth",
@@ -25,9 +25,9 @@ const authSlice = createSlice({
     clearAuthError: clearAuthErrorReducer,
   },
   extraReducers: bindAuthExtraReducers,
-})
+});
 
-export const { hydrateAuth, logout, clearAuthError } = authSlice.actions
+export const { hydrateAuth, logout, clearAuthError } = authSlice.actions;
 export {
   fetchMe,
   forgotPassword,
@@ -36,5 +36,5 @@ export {
   registerDashboardUser,
   resetPassword,
   verifyEmail,
-}
-export default authSlice.reducer
+};
+export default authSlice.reducer;

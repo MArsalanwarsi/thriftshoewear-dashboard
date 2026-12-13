@@ -1,6 +1,6 @@
-import { Urbanist } from "next/font/google"
-import "./globals.css"
-import { Providers } from "./providers"
+import { Urbanist } from "next/font/google";
+import "./globals.css";
+import { Providers } from "./providers";
 import {
   BRAND_ORGANIZATION_SCHEMA,
   CORE_KEYWORDS,
@@ -8,14 +8,14 @@ import {
   DEFAULT_TITLE,
   SITE_NAME,
   SITE_URL,
-} from "@/lib/seoConfig"
+} from "@/lib/seoConfig";
 
 const urbanist = Urbanist({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
   display: "swap",
   variable: "--font-urbanist",
-})
+});
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
@@ -70,7 +70,7 @@ export const metadata = {
     description: DEFAULT_DESCRIPTION,
     images: ["/api/og"],
   },
-}
+};
 
 export default function RootLayout({ children }) {
   return (
@@ -85,5 +85,5 @@ export default function RootLayout({ children }) {
         <Providers>{children}</Providers>
       </body>
     </html>
-  )
+  );
 }

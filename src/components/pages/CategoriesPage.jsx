@@ -1,7 +1,7 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { useSelector } from "react-redux"
+import * as React from "react";
+import { useSelector } from "react-redux";
 import {
   AlertTriangle,
   ChevronLeft,
@@ -20,8 +20,8 @@ import {
   Tags,
   Trash2,
   X,
-} from "lucide-react"
-import { toast } from "sonner"
+} from "lucide-react";
+import { toast } from "sonner";
 
 import {
   useCreateCategoryMutation,
@@ -29,10 +29,10 @@ import {
   useGetCategoriesQuery,
   useRestoreCategoryMutation,
   useUpdateCategoryMutation,
-} from "@/redux/hooks"
-import { humanize } from "@/lib/format"
-import { isSafeInputUrl, sanitizePlainText } from "@/lib/sanitize"
-import { ImageUpload } from "@/components/common/ImageUpload"
+} from "@/redux/hooks";
+import { humanize } from "@/lib/format";
+import { isSafeInputUrl, sanitizePlainText } from "@/lib/sanitize";
+import { ImageUpload } from "@/components/common/ImageUpload";
 import {
   Table,
   TableBody,
@@ -40,24 +40,21 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
-import {
-  Card,
-  CardContent,
-} from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Badge } from "@/components/ui/badge"
-import { Switch } from "@/components/ui/switch"
-import { Textarea } from "@/components/ui/textarea"
+} from "@/components/ui/table";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "@/components/ui/select";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -65,7 +62,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+} from "@/components/ui/dropdown-menu";
 import {
   Dialog,
   DialogContent,
@@ -73,7 +70,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
+} from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -83,18 +80,18 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { Skeleton } from "@/components/ui/skeleton"
+} from "@/components/ui/alert-dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 
-const CATEGORY_TYPES = ["shoes", "bags", "jewelry", "accessories", "clothing", "other"]
-const GENDERS = ["men", "women", "unisex", "kids", "none"]
+const CATEGORY_TYPES = ["shoes", "bags", "jewelry", "accessories", "clothing", "other"];
+const GENDERS = ["men", "women", "unisex", "kids", "none"];
 
 const slugify = (value) =>
   String(value || "")
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    .replace(/^-+|-+$/g, "");
 
 const defaultCategoryForm = {
   name: "",
@@ -108,54 +105,54 @@ const defaultCategoryForm = {
   sortOrder: 0,
   isActive: true,
   isFeatured: false,
-}
+};
 
 export default function CategoriesPage() {
-  const token = useSelector((state) => state.auth?.token)
+  const token = useSelector((state) => state.auth?.token);
 
   // Filter states
-  const [search, setSearch] = React.useState("")
-  const [debouncedSearch, setDebouncedSearch] = React.useState("")
-  const [typeFilter, setTypeFilter] = React.useState("__all")
-  const [genderFilter, setGenderFilter] = React.useState("__all")
-  const [statusFilter, setStatusFilter] = React.useState("__all")
-  const [includeDeleted, setIncludeDeleted] = React.useState(false)
-  const [page, setPage] = React.useState(1)
+  const [search, setSearch] = React.useState("");
+  const [debouncedSearch, setDebouncedSearch] = React.useState("");
+  const [typeFilter, setTypeFilter] = React.useState("__all");
+  const [genderFilter, setGenderFilter] = React.useState("__all");
+  const [statusFilter, setStatusFilter] = React.useState("__all");
+  const [includeDeleted, setIncludeDeleted] = React.useState(false);
+  const [page, setPage] = React.useState(1);
 
   // Dialog & Form states
-  const [dialogOpen, setDialogOpen] = React.useState(false)
-  const [editingCategory, setEditingCategory] = React.useState(null)
-  const [formData, setFormData] = React.useState(defaultCategoryForm)
-  const [formErrors, setFormErrors] = React.useState({})
-  const [submitting, setSubmitting] = React.useState(false)
+  const [dialogOpen, setDialogOpen] = React.useState(false);
+  const [editingCategory, setEditingCategory] = React.useState(null);
+  const [formData, setFormData] = React.useState(defaultCategoryForm);
+  const [formErrors, setFormErrors] = React.useState({});
+  const [submitting, setSubmitting] = React.useState(false);
 
   // Soft Delete / Conflict Dialog states
-  const [deleteTarget, setDeleteTarget] = React.useState(null)
-  const [conflictTarget, setConflictTarget] = React.useState(null)
-  const [actionPending, setActionPending] = React.useState(false)
+  const [deleteTarget, setDeleteTarget] = React.useState(null);
+  const [conflictTarget, setConflictTarget] = React.useState(null);
+  const [actionPending, setActionPending] = React.useState(false);
 
   // Debounce search
   React.useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedSearch(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [search])
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   const queryParams = React.useMemo(() => {
     const params = {
       page,
       limit: 20,
       includeDeleted: includeDeleted ? "true" : undefined,
-    }
-    if (debouncedSearch.trim()) params.search = debouncedSearch.trim()
-    if (typeFilter !== "__all") params.type = typeFilter
-    if (genderFilter !== "__all") params.gender = genderFilter
-    if (statusFilter === "active") params.isActive = "true"
-    if (statusFilter === "inactive") params.isActive = "false"
-    return params
-  }, [page, debouncedSearch, typeFilter, genderFilter, statusFilter, includeDeleted])
+    };
+    if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
+    if (typeFilter !== "__all") params.type = typeFilter;
+    if (genderFilter !== "__all") params.gender = genderFilter;
+    if (statusFilter === "active") params.isActive = "true";
+    if (statusFilter === "inactive") params.isActive = "false";
+    return params;
+  }, [page, debouncedSearch, typeFilter, genderFilter, statusFilter, includeDeleted]);
 
   const {
     data: categoriesRes,
@@ -163,23 +160,20 @@ export default function CategoriesPage() {
     isFetching: refreshing,
     error: categoriesError,
     refetch: fetchCategories,
-  } = useGetCategoriesQuery(queryParams, { skip: !token })
+  } = useGetCategoriesQuery(queryParams, { skip: !token });
 
-  const [createCategoryMutation] = useCreateCategoryMutation()
-  const [updateCategoryMutation] = useUpdateCategoryMutation()
-  const [deleteCategoryMutation] = useDeleteCategoryMutation()
-  const [restoreCategoryMutation] = useRestoreCategoryMutation()
+  const [createCategoryMutation] = useCreateCategoryMutation();
+  const [updateCategoryMutation] = useUpdateCategoryMutation();
+  const [deleteCategoryMutation] = useDeleteCategoryMutation();
+  const [restoreCategoryMutation] = useRestoreCategoryMutation();
 
   React.useEffect(() => {
     if (categoriesError) {
-      toast.error(categoriesError.message || "Failed to load categories")
+      toast.error(categoriesError.message || "Failed to load categories");
     }
-  }, [categoriesError])
+  }, [categoriesError]);
 
-  const categories = React.useMemo(
-    () => categoriesRes?.data?.categories || [],
-    [categoriesRes]
-  )
+  const categories = React.useMemo(() => categoriesRes?.data?.categories || [], [categoriesRes]);
   const pagination = React.useMemo(
     () =>
       categoriesRes?.meta || {
@@ -188,57 +182,57 @@ export default function CategoriesPage() {
         pages: 1,
         limit: 20,
       },
-    [categoriesRes, categories.length]
-  )
+    [categoriesRes, categories.length],
+  );
   const rootCategories = React.useMemo(
     () => categories.filter((c) => !c.parentCategory && !c.isDeleted),
-    [categories]
-  )
+    [categories],
+  );
 
   // Quick Toggle Active State
   const handleToggleActive = async (cat) => {
-    const nextVal = !cat.isActive
+    const nextVal = !cat.isActive;
     try {
       await updateCategoryMutation({
         id: cat._id,
         body: { isActive: nextVal },
-      }).unwrap()
-      toast.success(`Category "${cat.name}" is now ${nextVal ? "active" : "inactive"}`)
+      }).unwrap();
+      toast.success(`Category "${cat.name}" is now ${nextVal ? "active" : "inactive"}`);
     } catch (err) {
-      toast.error(err.message || "Failed to update category status")
+      toast.error(err.message || "Failed to update category status");
     }
-  }
+  };
 
   // Quick Toggle Featured State
   const handleToggleFeatured = async (cat) => {
-    const nextVal = !cat.isFeatured
+    const nextVal = !cat.isFeatured;
     try {
       await updateCategoryMutation({
         id: cat._id,
         body: { isFeatured: nextVal },
-      }).unwrap()
-      toast.success(`Category "${cat.name}" featured state updated`)
+      }).unwrap();
+      toast.success(`Category "${cat.name}" featured state updated`);
     } catch (err) {
-      toast.error(err.message || "Failed to update featured state")
+      toast.error(err.message || "Failed to update featured state");
     }
-  }
+  };
 
   // Open Create Dialog
   const handleOpenCreate = (parentCat = null) => {
-    setEditingCategory(null)
+    setEditingCategory(null);
     setFormData({
       ...defaultCategoryForm,
       parentCategory: parentCat ? parentCat._id : "__none",
       type: parentCat ? parentCat.type : "shoes",
       gender: parentCat ? parentCat.gender : "none",
-    })
-    setFormErrors({})
-    setDialogOpen(true)
-  }
+    });
+    setFormErrors({});
+    setDialogOpen(true);
+  };
 
   // Open Edit Dialog
   const handleOpenEdit = (cat) => {
-    setEditingCategory(cat)
+    setEditingCategory(cat);
     setFormData({
       name: cat.name || "",
       slug: cat.slug || "",
@@ -251,58 +245,59 @@ export default function CategoriesPage() {
       sortOrder: cat.sortOrder ?? 0,
       isActive: cat.isActive !== false,
       isFeatured: Boolean(cat.isFeatured),
-    })
-    setFormErrors({})
-    setDialogOpen(true)
-  }
+    });
+    setFormErrors({});
+    setDialogOpen(true);
+  };
 
   // Auto update slug when name changes in create mode
   const handleNameChange = (e) => {
-    const val = e.target.value
+    const val = e.target.value;
     if (!editingCategory) {
       setFormData((prev) => ({
         ...prev,
         name: val,
         slug: slugify(val),
-      }))
+      }));
     } else {
-      setFormData((prev) => ({ ...prev, name: val }))
+      setFormData((prev) => ({ ...prev, name: val }));
     }
-  }
+  };
 
   // Validate form
   const validateForm = () => {
-    const errors = {}
-    const cleanName = sanitizePlainText(formData.name, { maxLength: 80 })
-    if (!cleanName) errors.name = "Category name is required"
-    else if (cleanName.length < 2) errors.name = "Name must be at least 2 characters"
+    const errors = {};
+    const cleanName = sanitizePlainText(formData.name, { maxLength: 80 });
+    if (!cleanName) errors.name = "Category name is required";
+    else if (cleanName.length < 2) errors.name = "Name must be at least 2 characters";
 
-    if (!formData.type) errors.type = "Category type is required"
+    if (!formData.type) errors.type = "Category type is required";
 
     if (formData.imageUrl.trim() && !isSafeInputUrl(formData.imageUrl, { allowRelative: true })) {
-      errors.imageUrl = "Image URL must be a valid HTTP(S) URL or safe relative path"
+      errors.imageUrl = "Image URL must be a valid HTTP(S) URL or safe relative path";
     }
 
     if (editingCategory && formData.parentCategory === editingCategory._id) {
-      errors.parentCategory = "Category cannot be its own parent"
+      errors.parentCategory = "Category cannot be its own parent";
     }
 
-    setFormErrors(errors)
-    return Object.keys(errors).length === 0
-  }
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
 
   // Save Category
   const handleSaveCategory = async (e) => {
-    e.preventDefault()
-    if (!validateForm()) return
+    e.preventDefault();
+    if (!validateForm()) return;
 
-    setSubmitting(true)
+    setSubmitting(true);
     try {
-      const cleanName = sanitizePlainText(formData.name, { maxLength: 80 })
+      const cleanName = sanitizePlainText(formData.name, { maxLength: 80 });
       const payload = {
         name: cleanName,
         slug: formData.slug.trim() ? slugify(formData.slug) : slugify(cleanName),
-        description: sanitizePlainText(formData.description, { multiline: true, maxLength: 500 }) || null,
+        description:
+          sanitizePlainText(formData.description, { multiline: true, maxLength: 500 }) || null,
         parentCategory: formData.parentCategory === "__none" ? null : formData.parentCategory,
         type: formData.type,
         gender: formData.gender,
@@ -313,79 +308,79 @@ export default function CategoriesPage() {
         sortOrder: Number(formData.sortOrder) || 0,
         isActive: Boolean(formData.isActive),
         isFeatured: Boolean(formData.isFeatured),
-      }
+      };
 
       if (editingCategory) {
-        await updateCategoryMutation({ id: editingCategory._id, body: payload }).unwrap()
-        toast.success(`Category "${payload.name}" updated successfully`)
+        await updateCategoryMutation({ id: editingCategory._id, body: payload }).unwrap();
+        toast.success(`Category "${payload.name}" updated successfully`);
       } else {
-        await createCategoryMutation(payload).unwrap()
-        toast.success(`Category "${payload.name}" created successfully`)
+        await createCategoryMutation(payload).unwrap();
+        toast.success(`Category "${payload.name}" created successfully`);
       }
 
-      setDialogOpen(false)
+      setDialogOpen(false);
     } catch (err) {
-      toast.error(err.message || "Failed to save category")
+      toast.error(err.message || "Failed to save category");
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   // Standard Delete Category
   const handleDeleteCategory = async () => {
-    if (!deleteTarget) return
-    setActionPending(true)
+    if (!deleteTarget) return;
+    setActionPending(true);
     try {
-      await deleteCategoryMutation({ id: deleteTarget._id }).unwrap()
-      toast.success(`Category "${deleteTarget.name}" archived successfully`)
-      setDeleteTarget(null)
+      await deleteCategoryMutation({ id: deleteTarget._id }).unwrap();
+      toast.success(`Category "${deleteTarget.name}" archived successfully`);
+      setDeleteTarget(null);
     } catch (err) {
       // Check for 409 conflict: Category has linked products
       if (err.message && err.message.toLowerCase().includes("category has products")) {
-        const target = deleteTarget
-        setDeleteTarget(null)
-        setConflictTarget(target)
+        const target = deleteTarget;
+        setDeleteTarget(null);
+        setConflictTarget(target);
       } else {
-        toast.error(err.message || "Failed to archive category")
+        toast.error(err.message || "Failed to archive category");
       }
     } finally {
-      setActionPending(false)
+      setActionPending(false);
     }
-  }
+  };
 
   // Force Delete Category (?force=true)
   const handleForceDeleteCategory = async () => {
-    if (!conflictTarget) return
-    setActionPending(true)
+    if (!conflictTarget) return;
+    setActionPending(true);
     try {
-      await deleteCategoryMutation({ id: conflictTarget._id, force: true }).unwrap()
-      toast.success(`Category "${conflictTarget.name}" force-archived successfully`)
-      setConflictTarget(null)
+      await deleteCategoryMutation({ id: conflictTarget._id, force: true }).unwrap();
+      toast.success(`Category "${conflictTarget.name}" force-archived successfully`);
+      setConflictTarget(null);
     } catch (err) {
-      toast.error(err.message || "Failed to force archive category")
+      toast.error(err.message || "Failed to force archive category");
     } finally {
-      setActionPending(false)
+      setActionPending(false);
     }
-  }
+  };
 
   // Restore Category
   const handleRestoreCategory = async (cat) => {
     try {
-      await restoreCategoryMutation(cat._id).unwrap()
-      toast.success(`Category "${cat.name}" restored successfully`)
+      await restoreCategoryMutation(cat._id).unwrap();
+      toast.success(`Category "${cat.name}" restored successfully`);
     } catch (err) {
-      toast.error(err.message || "Failed to restore category")
+      toast.error(err.message || "Failed to restore category");
     }
-  }
+  };
 
   // Computed summary metrics
   const stats = React.useMemo(() => {
-    const total = pagination.total || categories.length
-    const roots = categories.filter((c) => !c.parentCategory && !c.isDeleted).length
-    const subcats = categories.filter((c) => c.parentCategory && !c.isDeleted).length
-    const featured = categories.filter((c) => c.isFeatured && !c.isDeleted).length
-    return { total, roots, subcats, featured }
-  }, [categories, pagination])
+    const total = pagination.total || categories.length;
+    const roots = categories.filter((c) => !c.parentCategory && !c.isDeleted).length;
+    const subcats = categories.filter((c) => c.parentCategory && !c.isDeleted).length;
+    const featured = categories.filter((c) => c.isFeatured && !c.isDeleted).length;
+    return { total, roots, subcats, featured };
+  }, [categories, pagination]);
 
   return (
     <div className="space-y-4">
@@ -486,31 +481,53 @@ export default function CategoriesPage() {
                 )}
               </div>
 
-              <Select value={typeFilter} onValueChange={(val) => { setTypeFilter(val); setPage(1); }}>
+              <Select
+                value={typeFilter}
+                onValueChange={(val) => {
+                  setTypeFilter(val);
+                  setPage(1);
+                }}
+              >
                 <SelectTrigger className="w-[140px] text-sm">
                   <SelectValue placeholder="Type" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__all">All Types</SelectItem>
                   {CATEGORY_TYPES.map((t) => (
-                    <SelectItem key={t} value={t}>{humanize(t)}</SelectItem>
+                    <SelectItem key={t} value={t}>
+                      {humanize(t)}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
 
-              <Select value={genderFilter} onValueChange={(val) => { setGenderFilter(val); setPage(1); }}>
+              <Select
+                value={genderFilter}
+                onValueChange={(val) => {
+                  setGenderFilter(val);
+                  setPage(1);
+                }}
+              >
                 <SelectTrigger className="w-[140px] text-sm">
                   <SelectValue placeholder="Gender" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__all">All Genders</SelectItem>
                   {GENDERS.map((g) => (
-                    <SelectItem key={g} value={g}>{humanize(g)}</SelectItem>
+                    <SelectItem key={g} value={g}>
+                      {humanize(g)}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
 
-              <Select value={statusFilter} onValueChange={(val) => { setStatusFilter(val); setPage(1); }}>
+              <Select
+                value={statusFilter}
+                onValueChange={(val) => {
+                  setStatusFilter(val);
+                  setPage(1);
+                }}
+              >
                 <SelectTrigger className="w-[130px] text-sm">
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
@@ -527,24 +544,34 @@ export default function CategoriesPage() {
                 <Switch
                   id="include-deleted-categories"
                   checked={includeDeleted}
-                  onCheckedChange={(val) => { setIncludeDeleted(val); setPage(1); }}
+                  onCheckedChange={(val) => {
+                    setIncludeDeleted(val);
+                    setPage(1);
+                  }}
                 />
-                <Label htmlFor="include-deleted-categories" className="text-xs text-muted-foreground cursor-pointer">
+                <Label
+                  htmlFor="include-deleted-categories"
+                  className="text-xs text-muted-foreground cursor-pointer"
+                >
                   Show Archived
                 </Label>
               </div>
 
-              {(search || typeFilter !== "__all" || genderFilter !== "__all" || statusFilter !== "__all" || includeDeleted) && (
+              {(search ||
+                typeFilter !== "__all" ||
+                genderFilter !== "__all" ||
+                statusFilter !== "__all" ||
+                includeDeleted) && (
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => {
-                    setSearch("")
-                    setTypeFilter("__all")
-                    setGenderFilter("__all")
-                    setStatusFilter("__all")
-                    setIncludeDeleted(false)
-                    setPage(1)
+                    setSearch("");
+                    setTypeFilter("__all");
+                    setGenderFilter("__all");
+                    setStatusFilter("__all");
+                    setIncludeDeleted(false);
+                    setPage(1);
                   }}
                   className="text-xs"
                 >
@@ -575,13 +602,28 @@ export default function CategoriesPage() {
               {loading ? (
                 Array.from({ length: 5 }).map((_, idx) => (
                   <TableRow key={idx}>
-                    <TableCell><Skeleton className="h-5 w-36 mb-1" /><Skeleton className="h-3 w-28" /></TableCell>
-                    <TableCell><Skeleton className="h-5 w-24" /></TableCell>
-                    <TableCell><Skeleton className="h-5 w-28" /></TableCell>
-                    <TableCell><Skeleton className="h-5 w-10 mx-auto" /></TableCell>
-                    <TableCell><Skeleton className="h-6 w-12 mx-auto" /></TableCell>
-                    <TableCell><Skeleton className="h-6 w-12 mx-auto" /></TableCell>
-                    <TableCell><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
+                    <TableCell>
+                      <Skeleton className="h-5 w-36 mb-1" />
+                      <Skeleton className="h-3 w-28" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-5 w-24" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-5 w-28" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-5 w-10 mx-auto" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-6 w-12 mx-auto" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-6 w-12 mx-auto" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-8 w-8 ml-auto" />
+                    </TableCell>
                   </TableRow>
                 ))
               ) : categories.length === 0 ? (
@@ -590,8 +632,15 @@ export default function CategoriesPage() {
                     <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
                       <FolderTree className="size-8 stroke-[1.5]" />
                       <p className="text-sm font-medium">No categories found</p>
-                      <p className="text-xs">Create your primary product categories to organize your thrift catalog.</p>
-                      <Button size="sm" variant="outline" onClick={() => handleOpenCreate()} className="mt-2">
+                      <p className="text-xs">
+                        Create your primary product categories to organize your thrift catalog.
+                      </p>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleOpenCreate()}
+                        className="mt-2"
+                      >
                         <Plus className="mr-1.5 size-3.5" />
                         Add Category
                       </Button>
@@ -601,7 +650,10 @@ export default function CategoriesPage() {
               ) : (
                 categories.map((cat) => {
                   return (
-                    <TableRow key={cat._id} className={cat.isDeleted ? "opacity-60 bg-muted/20" : ""}>
+                    <TableRow
+                      key={cat._id}
+                      className={cat.isDeleted ? "opacity-60 bg-muted/20" : ""}
+                    >
                       {/* Name, Thumbnail & Slug */}
                       <TableCell>
                         <div className="flex items-center gap-3">
@@ -611,19 +663,25 @@ export default function CategoriesPage() {
                                 src={cat.image.url}
                                 alt={cat.name}
                                 className="size-full object-cover"
-                                onError={(e) => { e.currentTarget.style.display = "none" }}
+                                onError={(e) => {
+                                  e.currentTarget.style.display = "none";
+                                }}
                               />
                             ) : (
                               <Tag className="size-4 text-muted-foreground" />
                             )}
                           </div>
                           <div className="space-y-0.5">
-                            <p className="text-sm font-semibold text-foreground line-clamp-1">{cat.name}</p>
+                            <p className="text-sm font-semibold text-foreground line-clamp-1">
+                              {cat.name}
+                            </p>
                             <span className="font-mono text-[11px] text-muted-foreground">
                               /{cat.slug}
                             </span>
                             {cat.description && (
-                              <p className="text-[11px] text-muted-foreground line-clamp-1">{cat.description}</p>
+                              <p className="text-[11px] text-muted-foreground line-clamp-1">
+                                {cat.description}
+                              </p>
                             )}
                           </div>
                         </div>
@@ -691,7 +749,12 @@ export default function CategoriesPage() {
                       <TableCell className="text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="size-8" aria-label={`Category actions for ${cat.name || cat._id}`}>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="size-8"
+                              aria-label={`Category actions for ${cat.name || cat._id}`}
+                            >
                               <MoreHorizontal className="size-4" />
                             </Button>
                           </DropdownMenuTrigger>
@@ -730,7 +793,7 @@ export default function CategoriesPage() {
                         </DropdownMenu>
                       </TableCell>
                     </TableRow>
-                  )
+                  );
                 })
               )}
             </TableBody>
@@ -822,7 +885,9 @@ export default function CategoriesPage() {
                     {rootCategories
                       .filter((c) => !editingCategory || c._id !== editingCategory._id)
                       .map((c) => (
-                        <SelectItem key={c._id} value={c._id}>{c.name}</SelectItem>
+                        <SelectItem key={c._id} value={c._id}>
+                          {c.name}
+                        </SelectItem>
                       ))}
                   </SelectContent>
                 </Select>
@@ -842,7 +907,9 @@ export default function CategoriesPage() {
                   </SelectTrigger>
                   <SelectContent>
                     {CATEGORY_TYPES.map((t) => (
-                      <SelectItem key={t} value={t}>{humanize(t)}</SelectItem>
+                      <SelectItem key={t} value={t}>
+                        {humanize(t)}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -860,7 +927,9 @@ export default function CategoriesPage() {
                   </SelectTrigger>
                   <SelectContent>
                     {GENDERS.map((g) => (
-                      <SelectItem key={g} value={g}>{humanize(g)}</SelectItem>
+                      <SelectItem key={g} value={g}>
+                        {humanize(g)}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -930,7 +999,12 @@ export default function CategoriesPage() {
             </div>
 
             <DialogFooter className="pt-2">
-              <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={submitting}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDialogOpen(false)}
+                disabled={submitting}
+              >
                 Cancel
               </Button>
               <Button type="submit" disabled={submitting}>
@@ -943,12 +1017,16 @@ export default function CategoriesPage() {
       </Dialog>
 
       {/* Standard Delete Alert Dialog */}
-      <AlertDialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Archive Category &quot;{deleteTarget?.name}&quot;?</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to archive this category? It will no longer appear in customer navigation menus.
+              Are you sure you want to archive this category? It will no longer appear in customer
+              navigation menus.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -966,7 +1044,10 @@ export default function CategoriesPage() {
       </AlertDialog>
 
       {/* 409 Conflict: Category Has Products Force-Delete Dialog */}
-      <AlertDialog open={Boolean(conflictTarget)} onOpenChange={(open) => !open && setConflictTarget(null)}>
+      <AlertDialog
+        open={Boolean(conflictTarget)}
+        onOpenChange={(open) => !open && setConflictTarget(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <div className="flex items-center gap-2 text-amber-600">
@@ -975,10 +1056,13 @@ export default function CategoriesPage() {
             </div>
             <AlertDialogDescription className="space-y-2 pt-2 text-foreground">
               <p>
-                Category <strong>&quot;{conflictTarget?.name}&quot;</strong> cannot be archived normally because one or more active catalog products are currently assigned to it.
+                Category <strong>&quot;{conflictTarget?.name}&quot;</strong> cannot be archived
+                normally because one or more active catalog products are currently assigned to it.
               </p>
               <p className="text-xs text-muted-foreground">
-                You can reassign those products first, or proceed with a <strong>Force Archive</strong>. If force archived, the category will be deactivated while products remain in the database.
+                You can reassign those products first, or proceed with a{" "}
+                <strong>Force Archive</strong>. If force archived, the category will be deactivated
+                while products remain in the database.
               </p>
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -996,5 +1080,5 @@ export default function CategoriesPage() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
-  )
+  );
 }

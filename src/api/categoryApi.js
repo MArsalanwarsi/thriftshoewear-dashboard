@@ -1,6 +1,6 @@
-import { createApiClient, dedupedGet, encodeSegment } from "./client"
+import { createApiClient, dedupedGet, encodeSegment } from "./client";
 
-export const categoryClient = createApiClient("/categories")
+export const categoryClient = createApiClient("/categories");
 
 export const categoryApi = {
   getCategories: (params = {}, token) => dedupedGet(categoryClient, "", { params, token }),
@@ -14,6 +14,6 @@ export const categoryApi = {
     }),
   restoreCategory: (id, token) =>
     categoryClient.patch(`/${encodeSegment(id)}/restore`, {}, { token }),
-}
+};
 
-export default categoryApi
+export default categoryApi;

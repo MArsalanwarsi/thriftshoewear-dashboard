@@ -1,9 +1,9 @@
-"use client"
+"use client";
 
-import { useEffect, useState, useCallback, useMemo } from "react"
-import { useSelector } from "react-redux"
-import Link from "next/link"
-import dynamic from "next/dynamic"
+import { useEffect, useState, useCallback, useMemo } from "react";
+import { useSelector } from "react-redux";
+import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
   ArrowUpRight,
   Boxes,
@@ -23,28 +23,25 @@ import {
   AlertCircle,
   Cloud,
   Image as ImageIcon,
-} from "lucide-react"
+} from "lucide-react";
 
-import {
-  useGetDashboardQuery,
-  useGetRecentOrdersQuery,
-} from "@/redux/hooks"
-import { formatCurrency, formatDate } from "@/lib/format"
-import StatusBadge from "@/components/StatusBadge"
-import { SafeImage } from "@/components/ui/safe-image"
+import { useGetDashboardQuery, useGetRecentOrdersQuery } from "@/redux/hooks";
+import { formatCurrency, formatDate } from "@/lib/format";
+import StatusBadge from "@/components/StatusBadge";
+import { SafeImage } from "@/components/ui/safe-image";
 
 const AnalyticsChart = dynamic(() => import("@/components/analytics-chart"), {
   ssr: false,
   loading: () => <Skeleton className="h-[380px] w-full rounded-xl" />,
-})
+});
 
 const MediaGalleryDialog = dynamic(
   () => import("@/components/common/MediaGalleryDialog").then((m) => m.MediaGalleryDialog),
-  { ssr: false }
-)
+  { ssr: false },
+);
 
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardAction,
@@ -53,7 +50,7 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card"
+} from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -61,21 +58,21 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
-import { Skeleton } from "@/components/ui/skeleton"
+} from "@/components/ui/table";
+import { Skeleton } from "@/components/ui/skeleton";
 
 function formatFallbackBytes(bytes) {
-  const num = Number(bytes) || 0
-  if (num <= 0) return "0 B"
-  const units = ["B", "KB", "MB", "GB", "TB"]
-  let idx = Math.floor(Math.log(num) / Math.log(1024))
-  idx = Math.max(0, Math.min(idx, units.length - 1))
-  let val = num / Math.pow(1024, idx)
+  const num = Number(bytes) || 0;
+  if (num <= 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let idx = Math.floor(Math.log(num) / Math.log(1024));
+  idx = Math.max(0, Math.min(idx, units.length - 1));
+  let val = num / Math.pow(1024, idx);
   if (Number(val.toFixed(1)) >= 1024 && idx < units.length - 1) {
-    idx += 1
-    val = num / Math.pow(1024, idx)
+    idx += 1;
+    val = num / Math.pow(1024, idx);
   }
-  return `${Number(val.toFixed(1))} ${units[idx]}`
+  return `${Number(val.toFixed(1))} ${units[idx]}`;
 }
 
 /**
@@ -83,68 +80,54 @@ function formatFallbackBytes(bytes) {
  * and test harness ({ products, grandTotal, salesTrend }) payload shapes.
  */
 export function normalizeDashboardData(raw) {
-  const data = raw?.data || raw || {}
-  const counts = data.counts || data || {}
-  const revenue = data.revenue || data || {}
+  const data = raw?.data || raw || {};
+  const counts = data.counts || data || {};
+  const revenue = data.revenue || data || {};
 
-  const products = Number(counts.products ?? data.products ?? 0)
-  const activeProducts = Number(counts.activeProducts ?? data.activeProducts ?? 0)
-  const orders = Number(counts.orders ?? data.orders ?? 0)
-  const users = Number(counts.users ?? data.users ?? 0)
+  const products = Number(counts.products ?? data.products ?? 0);
+  const activeProducts = Number(counts.activeProducts ?? data.activeProducts ?? 0);
+  const orders = Number(counts.orders ?? data.orders ?? 0);
+  const users = Number(counts.users ?? data.users ?? 0);
 
-  const grandTotal = Number(revenue.revenue ?? data.grandTotal ?? data.revenue ?? 0)
-  const amountPaid = Number(revenue.paid ?? data.amountPaid ?? 0)
-  const amountDue = Number(
-    revenue.due ?? data.amountDue ?? Math.max(0, grandTotal - amountPaid)
-  )
+  const grandTotal = Number(revenue.revenue ?? data.grandTotal ?? data.revenue ?? 0);
+  const amountPaid = Number(revenue.paid ?? data.amountPaid ?? 0);
+  const amountDue = Number(revenue.due ?? data.amountDue ?? Math.max(0, grandTotal - amountPaid));
 
-  const collectionRate = grandTotal > 0 ? (amountPaid / grandTotal) * 100 : 0
-  const popularProducts = Array.isArray(data.popularProducts) ? data.popularProducts : []
-  const salesTrend = Array.isArray(data.salesTrend) ? data.salesTrend : []
+  const collectionRate = grandTotal > 0 ? (amountPaid / grandTotal) * 100 : 0;
+  const popularProducts = Array.isArray(data.popularProducts) ? data.popularProducts : [];
+  const salesTrend = Array.isArray(data.salesTrend) ? data.salesTrend : [];
 
   // Cloudflare R2 storage metrics normalizer
-  const rawStorage = data.storage || {}
-  const totalBytes = Number(rawStorage.totalBytes ?? 0)
-  const fileCount = Number(rawStorage.fileCount ?? 0)
-  const provider = rawStorage.provider || "Cloudflare R2"
-  const bucket = rawStorage.bucket || rawStorage.bucketName || "thriftshoewear"
-  const freeTierAllowance = rawStorage.freeTierAllowance || "10 GB"
-  const parsedPercentage = Number(
-    rawStorage.percentageUsed ?? rawStorage.usedPercentage ?? 0
-  )
-  const percentageUsed = Number.isFinite(parsedPercentage) ? parsedPercentage : 0
+  const rawStorage = data.storage || {};
+  const totalBytes = Number(rawStorage.totalBytes ?? 0);
+  const fileCount = Number(rawStorage.fileCount ?? 0);
+  const provider = rawStorage.provider || "Cloudflare R2";
+  const bucket = rawStorage.bucket || rawStorage.bucketName || "thriftshoewear";
+  const freeTierAllowance = rawStorage.freeTierAllowance || "10 GB";
+  const parsedPercentage = Number(rawStorage.percentageUsed ?? rawStorage.usedPercentage ?? 0);
+  const percentageUsed = Number.isFinite(parsedPercentage) ? parsedPercentage : 0;
   const formattedSize =
-    rawStorage.formattedSize ||
-    rawStorage.formatted ||
-    formatFallbackBytes(totalBytes)
-  const formatBreakdown = rawStorage.formatBreakdown || {}
-  const folderBreakdown = rawStorage.folderBreakdown || {}
-  const rawBreakdown = rawStorage.breakdown || {}
+    rawStorage.formattedSize || rawStorage.formatted || formatFallbackBytes(totalBytes);
+  const formatBreakdown = rawStorage.formatBreakdown || {};
+  const folderBreakdown = rawStorage.folderBreakdown || {};
+  const rawBreakdown = rawStorage.breakdown || {};
   const breakdown = {
     webp: {
-      count: Number(
-        rawBreakdown.webp?.count ??
-          formatBreakdown.webp?.count ??
-          fileCount
-      ),
-      bytes: Number(
-        rawBreakdown.webp?.bytes ??
-          formatBreakdown.webp?.bytes ??
-          0
-      ),
+      count: Number(rawBreakdown.webp?.count ?? formatBreakdown.webp?.count ?? fileCount),
+      bytes: Number(rawBreakdown.webp?.bytes ?? formatBreakdown.webp?.bytes ?? 0),
     },
     avatars: {
       count: Number(
         rawBreakdown.avatars?.count ??
           folderBreakdown.profiles?.count ??
           folderBreakdown.avatars?.count ??
-          0
+          0,
       ),
       bytes: Number(
         rawBreakdown.avatars?.bytes ??
           folderBreakdown.profiles?.bytes ??
           folderBreakdown.avatars?.bytes ??
-          0
+          0,
       ),
     },
     receipts: {
@@ -152,32 +135,24 @@ export function normalizeDashboardData(raw) {
         rawBreakdown.receipts?.count ??
           folderBreakdown.payments?.count ??
           folderBreakdown.receipts?.count ??
-          0
+          0,
       ),
       bytes: Number(
         rawBreakdown.receipts?.bytes ??
           folderBreakdown.payments?.bytes ??
           folderBreakdown.receipts?.bytes ??
-          0
+          0,
       ),
     },
     products: {
-      count: Number(
-        rawBreakdown.products?.count ??
-          folderBreakdown.products?.count ??
-          0
-      ),
-      bytes: Number(
-        rawBreakdown.products?.bytes ??
-          folderBreakdown.products?.bytes ??
-          0
-      ),
+      count: Number(rawBreakdown.products?.count ?? folderBreakdown.products?.count ?? 0),
+      bytes: Number(rawBreakdown.products?.bytes ?? folderBreakdown.products?.bytes ?? 0),
     },
-  }
+  };
   const health =
     rawStorage.health ||
     rawStorage.status ||
-    (percentageUsed >= 100 ? "critical" : percentageUsed > 90 ? "warning" : "healthy")
+    (percentageUsed >= 100 ? "critical" : percentageUsed > 90 ? "warning" : "healthy");
 
   const storage = {
     provider,
@@ -192,7 +167,7 @@ export function normalizeDashboardData(raw) {
     breakdown,
     health,
     s3Sync: rawStorage.s3Sync || null,
-  }
+  };
 
   return {
     products,
@@ -206,11 +181,11 @@ export function normalizeDashboardData(raw) {
     popularProducts,
     salesTrend,
     storage,
-  }
+  };
 }
 
 export default function OverviewPage() {
-  const token = useSelector((state) => state.auth.token)
+  const token = useSelector((state) => state.auth.token);
   const {
     data,
     isLoading,
@@ -222,7 +197,7 @@ export default function OverviewPage() {
     skip: !token,
     pollingInterval: 30000,
     skipPollingIfUnfocused: true,
-  })
+  });
   const {
     data: ordersRes,
     isLoading: ordersLoading,
@@ -234,41 +209,41 @@ export default function OverviewPage() {
       pollingInterval: 30000,
       skipPollingIfUnfocused: true,
     },
-  )
+  );
 
-  const [galleryOpen, setGalleryOpen] = useState(false)
+  const [galleryOpen, setGalleryOpen] = useState(false);
   const lastRefreshed = useMemo(
     () => (fulfilledTimeStamp ? new Date(fulfilledTimeStamp) : null),
     [fulfilledTimeStamp],
-  )
+  );
   const recentOrders = useMemo(() => {
-    const orders = ordersRes?.data?.orders || ordersRes?.data || []
-    return Array.isArray(orders) ? orders : []
-  }, [ordersRes])
-  const recentOrdersLoading = ordersLoading
-  const status = isLoading || isFetching ? "loading" : "succeeded"
+    const orders = ordersRes?.data?.orders || ordersRes?.data || [];
+    return Array.isArray(orders) ? orders : [];
+  }, [ordersRes]);
+  const recentOrdersLoading = ordersLoading;
+  const status = isLoading || isFetching ? "loading" : "succeeded";
   const error = dashboardError
     ? dashboardError.message || "Failed to load dashboard metrics"
-    : null
+    : null;
 
   const handleRefresh = useCallback(() => {
-    refetchDashboard()
-    refetchRecentOrders()
-  }, [refetchDashboard, refetchRecentOrders])
+    refetchDashboard();
+    refetchRecentOrders();
+  }, [refetchDashboard, refetchRecentOrders]);
 
   useEffect(() => {
-    if (typeof document === "undefined") return undefined
+    if (typeof document === "undefined") return undefined;
     const onVisibility = () => {
       if (document.visibilityState === "visible" && token) {
-        refetchDashboard()
-        refetchRecentOrders()
+        refetchDashboard();
+        refetchRecentOrders();
       }
-    }
-    document.addEventListener("visibilitychange", onVisibility)
-    return () => document.removeEventListener("visibilitychange", onVisibility)
-  }, [token, refetchDashboard, refetchRecentOrders])
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [token, refetchDashboard, refetchRecentOrders]);
 
-  const isInitialLoading = status === "loading" && !data
+  const isInitialLoading = status === "loading" && !data;
 
   const {
     products,
@@ -281,7 +256,7 @@ export default function OverviewPage() {
     collectionRate,
     popularProducts,
     storage,
-  } = normalizeDashboardData(data)
+  } = normalizeDashboardData(data);
 
   return (
     <div className="space-y-6">
@@ -376,11 +351,7 @@ export default function OverviewPage() {
                 <UserCheck className="mr-1.5 size-4" /> Staff Access
               </Link>
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setGalleryOpen(true)}
-            >
+            <Button variant="outline" size="sm" onClick={() => setGalleryOpen(true)}>
               <ImageIcon className="mr-1.5 size-4" /> Media Gallery
             </Button>
           </div>
@@ -404,12 +375,8 @@ export default function OverviewPage() {
             </CardAction>
           </CardHeader>
           <CardFooter className="flex-col items-start gap-1 text-xs">
-            <div className="text-muted-foreground">
-              Paid: {formatCurrency(amountPaid)}
-            </div>
-            <div className="text-muted-foreground">
-              Due: {formatCurrency(amountDue)}
-            </div>
+            <div className="text-muted-foreground">Paid: {formatCurrency(amountPaid)}</div>
+            <div className="text-muted-foreground">Due: {formatCurrency(amountDue)}</div>
           </CardFooter>
         </Card>
 
@@ -448,7 +415,9 @@ export default function OverviewPage() {
             </CardAction>
           </CardHeader>
           <CardFooter className="flex-col items-start gap-1 text-xs text-muted-foreground">
-            <div>{activeProducts} of {products} catalog items</div>
+            <div>
+              {activeProducts} of {products} catalog items
+            </div>
             <div>
               {products > 0 ? Math.round((activeProducts / products) * 100) : 0}% available stock
             </div>
@@ -489,9 +458,7 @@ export default function OverviewPage() {
             </CardAction>
           </CardHeader>
           <CardFooter className="flex-col items-start gap-1 text-xs text-muted-foreground">
-            <div>
-              {amountDue > 0 ? "COD & pending verifications" : "All balances settled"}
-            </div>
+            <div>{amountDue > 0 ? "COD & pending verifications" : "All balances settled"}</div>
             <div>Awaiting delivery clearance</div>
           </CardFooter>
         </Card>
@@ -528,8 +495,8 @@ export default function OverviewPage() {
                   storage.health === "critical" || storage.percentageUsed >= 100
                     ? "destructive"
                     : storage.health === "warning" || storage.percentageUsed > 90
-                    ? "warning"
-                    : "success"
+                      ? "warning"
+                      : "success"
                 }
                 className="gap-1"
               >
@@ -541,14 +508,15 @@ export default function OverviewPage() {
                 {storage.health === "critical" || storage.percentageUsed >= 100
                   ? "Exceeded"
                   : storage.health === "warning" || storage.percentageUsed > 90
-                  ? "Attention"
-                  : "Optimal"}
+                    ? "Attention"
+                    : "Optimal"}
               </Badge>
             </CardAction>
           </CardHeader>
           <CardFooter className="flex-col items-start gap-1 text-xs text-muted-foreground">
             <div className="font-medium text-foreground">
-              {storage.formattedSize} / {storage.freeTierAllowance} ({storage.percentageUsed.toFixed(1)}%)
+              {storage.formattedSize} / {storage.freeTierAllowance} (
+              {storage.percentageUsed.toFixed(1)}%)
             </div>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
               <span>{storage.breakdown?.webp?.count ?? storage.fileCount} WebP</span>
@@ -581,9 +549,7 @@ export default function OverviewPage() {
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle>Recent Orders</CardTitle>
-              <CardDescription>
-                Latest 5 store orders and fulfillment progress.
-              </CardDescription>
+              <CardDescription>Latest 5 store orders and fulfillment progress.</CardDescription>
             </div>
             <Button variant="ghost" size="sm" asChild>
               <Link href="/orders" className="text-xs">
@@ -618,20 +584,15 @@ export default function OverviewPage() {
                       order.customerSnapshot?.fullName ||
                       order.user?.displayName ||
                       order.user?.firstName ||
-                      "Customer"
+                      "Customer";
                     return (
                       <TableRow key={order._id}>
                         <TableCell className="font-mono text-xs font-semibold">
-                          <Link
-                            href="/orders"
-                            className="hover:underline"
-                          >
+                          <Link href="/orders" className="hover:underline">
                             {order.orderNumber || order._id?.slice(-6).toUpperCase()}
                           </Link>
                         </TableCell>
-                        <TableCell className="text-sm font-medium">
-                          {customerName}
-                        </TableCell>
+                        <TableCell className="text-sm font-medium">{customerName}</TableCell>
                         <TableCell className="text-sm tabular-nums">
                           {formatCurrency(order.totals?.grandTotal)}
                         </TableCell>
@@ -645,7 +606,7 @@ export default function OverviewPage() {
                           {formatDate(order.createdAt)}
                         </TableCell>
                       </TableRow>
-                    )
+                    );
                   })
                 ) : (
                   <TableRow>
@@ -687,7 +648,7 @@ export default function OverviewPage() {
               <TableBody>
                 {popularProducts.length > 0 ? (
                   popularProducts.slice(0, 5).map((product) => {
-                    const primaryImage = product.images?.[0]?.url || product.images?.[0]
+                    const primaryImage = product.images?.[0]?.url || product.images?.[0];
                     return (
                       <TableRow key={product._id}>
                         <TableCell>
@@ -707,9 +668,7 @@ export default function OverviewPage() {
                               </div>
                             )}
                             <div className="min-w-0">
-                              <p className="line-clamp-1 text-sm font-medium">
-                                {product.name}
-                              </p>
+                              <p className="line-clamp-1 text-sm font-medium">{product.name}</p>
                               <p className="text-xs text-muted-foreground">
                                 {product.slug || product._id?.slice(-6)}
                               </p>
@@ -729,7 +688,7 @@ export default function OverviewPage() {
                           <StatusBadge value={product.status || "active"} />
                         </TableCell>
                       </TableRow>
-                    )
+                    );
                   })
                 ) : (
                   <TableRow>
@@ -794,10 +753,7 @@ export default function OverviewPage() {
       </Card>
 
       {/* Media Gallery Dialog Modal */}
-      <MediaGalleryDialog
-        open={galleryOpen}
-        onOpenChange={setGalleryOpen}
-      />
+      <MediaGalleryDialog open={galleryOpen} onOpenChange={setGalleryOpen} />
     </div>
-  )
+  );
 }

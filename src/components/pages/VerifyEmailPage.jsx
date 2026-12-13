@@ -1,24 +1,24 @@
-"use client"
+"use client";
 
-import { useEffect } from "react"
-import Link from "next/link"
-import { useParams } from "next/navigation"
-import { useDispatch, useSelector } from "react-redux"
-import { Spinner } from "@/components/ui/spinner"
-import AuthFrame from "@/components/AuthFrame"
-import { InlineAlertBanner } from "@/components/common/FeedbackBanners"
-import { Button } from "@/components/ui/button"
-import { clearAuthError, verifyEmail } from "@/redux/slices/authSlice"
+import { useEffect } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useDispatch, useSelector } from "react-redux";
+import { Spinner } from "@/components/ui/spinner";
+import AuthFrame from "@/components/AuthFrame";
+import { InlineAlertBanner } from "@/components/common/FeedbackBanners";
+import { Button } from "@/components/ui/button";
+import { clearAuthError, verifyEmail } from "@/redux/slices/authSlice";
 
 export default function VerifyEmailPage() {
-  const { token } = useParams()
-  const dispatch = useDispatch()
-  const { status, error, message } = useSelector((state) => state.auth)
+  const { token } = useParams();
+  const dispatch = useDispatch();
+  const { status, error, message } = useSelector((state) => state.auth);
 
   useEffect(() => {
-    dispatch(verifyEmail(token))
-    return () => dispatch(clearAuthError())
-  }, [dispatch, token])
+    dispatch(verifyEmail(token));
+    return () => dispatch(clearAuthError());
+  }, [dispatch, token]);
 
   return (
     <AuthFrame title="Email verification" description="Confirming your dashboard email address.">
@@ -36,5 +36,5 @@ export default function VerifyEmailPage() {
         </Button>
       </div>
     </AuthFrame>
-  )
+  );
 }

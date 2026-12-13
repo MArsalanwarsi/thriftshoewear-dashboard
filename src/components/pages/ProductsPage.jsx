@@ -1,9 +1,9 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { useSelector } from "react-redux"
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useSelector } from "react-redux";
 import {
   ChevronLeft,
   ChevronRight,
@@ -19,12 +19,12 @@ import {
   Tag,
   Trash2,
   X,
-} from "lucide-react"
-import { toast } from "sonner"
+} from "lucide-react";
+import { toast } from "sonner";
 
-import { categoryApi } from "@/api/categoryApi"
-import { productApi } from "@/api/productApi"
-import { formatCurrency, humanize } from "@/lib/format"
+import { categoryApi } from "@/api/categoryApi";
+import { productApi } from "@/api/productApi";
+import { formatCurrency, humanize } from "@/lib/format";
 import {
   Table,
   TableBody,
@@ -32,22 +32,18 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-} from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
+} from "@/components/ui/table";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "@/components/ui/select";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -55,7 +51,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+} from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -65,16 +61,41 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { Skeleton } from "@/components/ui/skeleton"
+} from "@/components/ui/alert-dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const THRIFT_CONDITIONS = [
-  { value: "new", label: "Brand New / Deadstock", color: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-300" },
-  { value: "like_new", label: "Like New / Mint", color: "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900/40 dark:bg-sky-950/40 dark:text-sky-300" },
-  { value: "excellent", label: "Excellent", color: "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-900/40 dark:bg-indigo-950/40 dark:text-indigo-300" },
-  { value: "good", label: "Good / Gently Used", color: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/40 dark:bg-amber-950/40 dark:text-amber-300" },
-  { value: "fair", label: "Fair / Pre-loved", color: "border-stone-200 bg-stone-100 text-stone-700 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300" },
-]
+  {
+    value: "new",
+    label: "Brand New / Deadstock",
+    color:
+      "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-300",
+  },
+  {
+    value: "like_new",
+    label: "Like New / Mint",
+    color:
+      "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900/40 dark:bg-sky-950/40 dark:text-sky-300",
+  },
+  {
+    value: "excellent",
+    label: "Excellent",
+    color:
+      "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-900/40 dark:bg-indigo-950/40 dark:text-indigo-300",
+  },
+  {
+    value: "good",
+    label: "Good / Gently Used",
+    color:
+      "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/40 dark:bg-amber-950/40 dark:text-amber-300",
+  },
+  {
+    value: "fair",
+    label: "Fair / Pre-loved",
+    color:
+      "border-stone-200 bg-stone-100 text-stone-700 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300",
+  },
+];
 
 export const PRODUCT_STATUSES = [
   { value: "active", label: "Active", variant: "success" },
@@ -82,168 +103,182 @@ export const PRODUCT_STATUSES = [
   { value: "inactive", label: "Inactive", variant: "muted" },
   { value: "out_of_stock", label: "Out of Stock", variant: "destructive" },
   { value: "archived", label: "Archived", variant: "destructive" },
-]
+];
 
 export default function ProductsPage() {
-  const router = useRouter()
-  const token = useSelector((state) => state.auth?.token)
+  const router = useRouter();
+  const token = useSelector((state) => state.auth?.token);
 
   // Data states
-  const [products, setProducts] = React.useState([])
-  const [categories, setCategories] = React.useState([])
-  const [pagination, setPagination] = React.useState({ total: 0, page: 1, limit: 20, pages: 1 })
-  const [loading, setLoading] = React.useState(true)
-  const [refreshing, setRefreshing] = React.useState(false)
+  const [products, setProducts] = React.useState([]);
+  const [categories, setCategories] = React.useState([]);
+  const [pagination, setPagination] = React.useState({ total: 0, page: 1, limit: 20, pages: 1 });
+  const [loading, setLoading] = React.useState(true);
+  const [refreshing, setRefreshing] = React.useState(false);
 
   // Filter states
-  const [search, setSearch] = React.useState("")
-  const [debouncedSearch, setDebouncedSearch] = React.useState("")
-  const [categoryFilter, setCategoryFilter] = React.useState("__all")
-  const [conditionFilter, setConditionFilter] = React.useState("__all")
-  const [statusFilter, setStatusFilter] = React.useState("__all")
-  const [productTypeFilter, setProductTypeFilter] = React.useState("__all")
-  const [page, setPage] = React.useState(1)
+  const [search, setSearch] = React.useState("");
+  const [debouncedSearch, setDebouncedSearch] = React.useState("");
+  const [categoryFilter, setCategoryFilter] = React.useState("__all");
+  const [conditionFilter, setConditionFilter] = React.useState("__all");
+  const [statusFilter, setStatusFilter] = React.useState("__all");
+  const [productTypeFilter, setProductTypeFilter] = React.useState("__all");
+  const [page, setPage] = React.useState(1);
 
   // Confirmation dialog state
-  const [deleteTarget, setDeleteTarget] = React.useState(null)
-  const [deleteImpact, setDeleteImpact] = React.useState(null)
-  const [impactLoading, setImpactLoading] = React.useState(false)
-  const [deleteUnusedImages, setDeleteUnusedImages] = React.useState(false)
-  const [permanentDelete, setPermanentDelete] = React.useState(false)
-  const [actionPending, setActionPending] = React.useState(false)
+  const [deleteTarget, setDeleteTarget] = React.useState(null);
+  const [deleteImpact, setDeleteImpact] = React.useState(null);
+  const [impactLoading, setImpactLoading] = React.useState(false);
+  const [deleteUnusedImages, setDeleteUnusedImages] = React.useState(false);
+  const [permanentDelete, setPermanentDelete] = React.useState(false);
+  const [actionPending, setActionPending] = React.useState(false);
 
   // Debounce search input
   React.useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedSearch(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [search])
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   // Load categories on mount
   React.useEffect(() => {
-    let active = true
+    let active = true;
     async function loadCategories() {
       try {
-        const res = await categoryApi.getCategories({ limit: 100 }, token)
+        const res = await categoryApi.getCategories({ limit: 100 }, token);
         if (active && res.data?.categories) {
-          setCategories(res.data.categories)
+          setCategories(res.data.categories);
         }
       } catch (err) {
-        console.error("Failed to load categories:", err)
+        console.error("Failed to load categories:", err);
       }
     }
-    loadCategories()
-    return () => { active = false }
-  }, [token])
+    loadCategories();
+    return () => {
+      active = false;
+    };
+  }, [token]);
 
   // Fetch products
-  const fetchProducts = React.useCallback(async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true)
-    else setLoading(true)
+  const fetchProducts = React.useCallback(
+    async (isRefresh = false) => {
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
 
-    try {
-      const params = {
-        page,
-        limit: 20,
-        includeDeleted: "true",
+      try {
+        const params = {
+          page,
+          limit: 20,
+          includeDeleted: "true",
+        };
+
+        if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
+        if (categoryFilter !== "__all") params.category = categoryFilter;
+        if (conditionFilter !== "__all") params.condition = conditionFilter;
+        if (statusFilter !== "__all") params.status = statusFilter;
+        if (productTypeFilter !== "__all") params.productType = productTypeFilter;
+
+        const res = await productApi.getProducts(params, token);
+        const list = res.data?.products || res.products || [];
+        const meta = res.meta ||
+          res.data?.pagination || { total: list.length, page: 1, pages: 1, limit: 20 };
+
+        setProducts(list);
+        setPagination(meta);
+      } catch (err) {
+        toast.error(err.message || "Failed to load products");
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
       }
-
-      if (debouncedSearch.trim()) params.search = debouncedSearch.trim()
-      if (categoryFilter !== "__all") params.category = categoryFilter
-      if (conditionFilter !== "__all") params.condition = conditionFilter
-      if (statusFilter !== "__all") params.status = statusFilter
-      if (productTypeFilter !== "__all") params.productType = productTypeFilter
-
-      const res = await productApi.getProducts(params, token)
-      const list = res.data?.products || res.products || []
-      const meta = res.meta || res.data?.pagination || { total: list.length, page: 1, pages: 1, limit: 20 }
-
-      setProducts(list)
-      setPagination(meta)
-    } catch (err) {
-      toast.error(err.message || "Failed to load products")
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
-    }
-  }, [token, page, debouncedSearch, categoryFilter, conditionFilter, statusFilter, productTypeFilter])
+    },
+    [
+      token,
+      page,
+      debouncedSearch,
+      categoryFilter,
+      conditionFilter,
+      statusFilter,
+      productTypeFilter,
+    ],
+  );
 
   React.useEffect(() => {
-    let active = true
+    let active = true;
     Promise.resolve().then(() => {
-      if (active) fetchProducts()
-    })
+      if (active) fetchProducts();
+    });
     return () => {
-      active = false
-    }
-  }, [fetchProducts])
+      active = false;
+    };
+  }, [fetchProducts]);
 
   // Reset filters
   const handleResetFilters = () => {
-    setSearch("")
-    setDebouncedSearch("")
-    setCategoryFilter("__all")
-    setConditionFilter("__all")
-    setStatusFilter("__all")
-    setProductTypeFilter("__all")
-    setPage(1)
-  }
+    setSearch("");
+    setDebouncedSearch("");
+    setCategoryFilter("__all");
+    setConditionFilter("__all");
+    setStatusFilter("__all");
+    setProductTypeFilter("__all");
+    setPage(1);
+  };
 
   const hasActiveFilters =
     search !== "" ||
     categoryFilter !== "__all" ||
     conditionFilter !== "__all" ||
     statusFilter !== "__all" ||
-    productTypeFilter !== "__all"
+    productTypeFilter !== "__all";
 
   // Quick flag toggle (Featured, New Arrival)
   const handleToggleFlag = async (product, flagName) => {
-    const nextVal = !product[flagName]
+    const nextVal = !product[flagName];
     try {
-      await productApi.updateFlags(product._id, { [flagName]: nextVal }, token)
-      toast.success(`${humanize(flagName)} updated`)
+      await productApi.updateFlags(product._id, { [flagName]: nextVal }, token);
+      toast.success(`${humanize(flagName)} updated`);
       setProducts((current) =>
-        current.map((p) => (p._id === product._id ? { ...p, [flagName]: nextVal } : p))
-      )
+        current.map((p) => (p._id === product._id ? { ...p, [flagName]: nextVal } : p)),
+      );
     } catch (err) {
-      toast.error(err.message || `Failed to update ${flagName}`)
+      toast.error(err.message || `Failed to update ${flagName}`);
     }
-  }
+  };
 
   const closeDeleteConfirm = () => {
-    setDeleteTarget(null)
-    setDeleteImpact(null)
-    setImpactLoading(false)
-    setDeleteUnusedImages(false)
-    setPermanentDelete(false)
-  }
+    setDeleteTarget(null);
+    setDeleteImpact(null);
+    setImpactLoading(false);
+    setDeleteUnusedImages(false);
+    setPermanentDelete(false);
+  };
 
   const openDeleteConfirm = async (product, { defaultPermanent = false } = {}) => {
-    setDeleteTarget(product)
-    setDeleteImpact(null)
-    setDeleteUnusedImages(defaultPermanent)
-    setPermanentDelete(defaultPermanent)
-    setImpactLoading(true)
+    setDeleteTarget(product);
+    setDeleteImpact(null);
+    setDeleteUnusedImages(defaultPermanent);
+    setPermanentDelete(defaultPermanent);
+    setImpactLoading(true);
     try {
-      const res = await productApi.getDeletionImpact(product._id, token)
-      const impact = res.data || null
-      setDeleteImpact(impact)
+      const res = await productApi.getDeletionImpact(product._id, token);
+      const impact = res.data || null;
+      setDeleteImpact(impact);
       if (defaultPermanent && impact?.exclusiveCount === 0) {
-        setDeleteUnusedImages(false)
+        setDeleteUnusedImages(false);
       }
     } catch {
-      setDeleteImpact(null)
+      setDeleteImpact(null);
     } finally {
-      setImpactLoading(false)
+      setImpactLoading(false);
     }
-  }
+  };
 
   // Archive or Permanently Delete Product (with optional unused R2 image cleanup)
   const handleDeleteProduct = async () => {
-    if (!deleteTarget) return
-    setActionPending(true)
+    if (!deleteTarget) return;
+    setActionPending(true);
     try {
       const res = await productApi.deleteProduct(
         deleteTarget._id,
@@ -251,41 +286,41 @@ export default function ProductsPage() {
           deleteUnusedImages: deleteUnusedImages ? "true" : undefined,
           permanent: permanentDelete ? "true" : undefined,
         },
-        token
-      )
-      const deletedImgs = res.data?.deletedImagesCount || 0
-      const skippedImgs = res.data?.skippedSharedImagesCount || 0
+        token,
+      );
+      const deletedImgs = res.data?.deletedImagesCount || 0;
+      const skippedImgs = res.data?.skippedSharedImagesCount || 0;
       const baseMsg = permanentDelete
         ? `Product "${deleteTarget.name}" permanently deleted`
-        : `Product "${deleteTarget.name}" archived`
+        : `Product "${deleteTarget.name}" archived`;
       const imgNote =
         deleteUnusedImages && (deletedImgs > 0 || skippedImgs > 0)
           ? ` (${deletedImgs} unused R2 image${deletedImgs === 1 ? "" : "s"} deleted${skippedImgs > 0 ? `, ${skippedImgs} shared image${skippedImgs === 1 ? "" : "s"} kept` : ""})`
-          : ""
-      toast.success(`${baseMsg}${imgNote}`)
-      closeDeleteConfirm()
-      fetchProducts(true)
+          : "";
+      toast.success(`${baseMsg}${imgNote}`);
+      closeDeleteConfirm();
+      fetchProducts(true);
     } catch (err) {
-      toast.error(err.message || "Failed to delete product")
+      toast.error(err.message || "Failed to delete product");
     } finally {
-      setActionPending(false)
+      setActionPending(false);
     }
-  }
+  };
 
   // Restore Soft Deleted Product
   const handleRestoreProduct = async (product) => {
     try {
-      await productApi.restoreProduct(product._id, token)
-      toast.success(`Product "${product.name}" restored as draft`)
-      fetchProducts(true)
+      await productApi.restoreProduct(product._id, token);
+      toast.success(`Product "${product.name}" restored as draft`);
+      fetchProducts(true);
     } catch (err) {
-      toast.error(err.message || "Failed to restore product")
+      toast.error(err.message || "Failed to restore product");
     }
-  }
+  };
 
   const conditionMap = React.useMemo(() => {
-    return new Map(THRIFT_CONDITIONS.map((c) => [c.value, c]))
-  }, [])
+    return new Map(THRIFT_CONDITIONS.map((c) => [c.value, c]));
+  }, []);
 
   return (
     <div className="space-y-4">
@@ -333,7 +368,13 @@ export default function ProductsPage() {
             {/* Filter Dropdowns */}
             <div className="flex flex-wrap items-center gap-2">
               {/* Category Filter */}
-              <Select value={categoryFilter} onValueChange={(val) => { setCategoryFilter(val); setPage(1); }}>
+              <Select
+                value={categoryFilter}
+                onValueChange={(val) => {
+                  setCategoryFilter(val);
+                  setPage(1);
+                }}
+              >
                 <SelectTrigger className="h-9 w-[160px] text-xs">
                   <SelectValue placeholder="All Categories" />
                 </SelectTrigger>
@@ -348,7 +389,13 @@ export default function ProductsPage() {
               </Select>
 
               {/* Condition Grade Filter */}
-              <Select value={conditionFilter} onValueChange={(val) => { setConditionFilter(val); setPage(1); }}>
+              <Select
+                value={conditionFilter}
+                onValueChange={(val) => {
+                  setConditionFilter(val);
+                  setPage(1);
+                }}
+              >
                 <SelectTrigger className="h-9 w-[150px] text-xs">
                   <SelectValue placeholder="All Conditions" />
                 </SelectTrigger>
@@ -363,7 +410,13 @@ export default function ProductsPage() {
               </Select>
 
               {/* Status Filter */}
-              <Select value={statusFilter} onValueChange={(val) => { setStatusFilter(val); setPage(1); }}>
+              <Select
+                value={statusFilter}
+                onValueChange={(val) => {
+                  setStatusFilter(val);
+                  setPage(1);
+                }}
+              >
                 <SelectTrigger className="h-9 w-[140px] text-xs">
                   <SelectValue placeholder="All Statuses" />
                 </SelectTrigger>
@@ -421,13 +474,27 @@ export default function ProductsPage() {
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell><Skeleton className="h-4 w-20" /></TableCell>
-                    <TableCell><Skeleton className="h-5 w-24 rounded-full" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-16" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-20" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-16" /></TableCell>
-                    <TableCell><Skeleton className="h-5 w-16 rounded-full" /></TableCell>
-                    <TableCell className="text-right"><Skeleton className="ml-auto size-8" /></TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-20" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-5 w-24 rounded-full" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-16" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-20" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-16" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-5 w-16 rounded-full" />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Skeleton className="ml-auto size-8" />
+                    </TableCell>
                   </TableRow>
                 ))
               ) : products.length === 0 ? (
@@ -442,7 +509,12 @@ export default function ProductsPage() {
                           : "Your catalog is empty. Click 'Add Product' to create your first listing."}
                       </p>
                       {hasActiveFilters && (
-                        <Button variant="outline" size="sm" onClick={handleResetFilters} className="mt-2 text-xs">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleResetFilters}
+                          className="mt-2 text-xs"
+                        >
                           Clear Filters
                         </Button>
                       )}
@@ -451,14 +523,21 @@ export default function ProductsPage() {
                 </TableRow>
               ) : (
                 products.map((product) => {
-                  const primaryImg = product.images?.find((img) => img.isPrimary) || product.images?.[0]
-                  const conditionInfo = conditionMap.get(product.condition) || { label: humanize(product.condition), color: "" }
-                  const totalStock = product.stockSummary?.availableStock ?? 0
-                  const variantCount = product.variants?.length || 0
-                  const isArchived = product.isDeleted || product.status === "archived"
+                  const primaryImg =
+                    product.images?.find((img) => img.isPrimary) || product.images?.[0];
+                  const conditionInfo = conditionMap.get(product.condition) || {
+                    label: humanize(product.condition),
+                    color: "",
+                  };
+                  const totalStock = product.stockSummary?.availableStock ?? 0;
+                  const variantCount = product.variants?.length || 0;
+                  const isArchived = product.isDeleted || product.status === "archived";
 
                   return (
-                    <TableRow key={product._id} className={isArchived ? "bg-destructive/5 opacity-75" : undefined}>
+                    <TableRow
+                      key={product._id}
+                      className={isArchived ? "bg-destructive/5 opacity-75" : undefined}
+                    >
                       {/* Product Thumbnail & Name */}
                       <TableCell>
                         <div className="flex items-center gap-3">
@@ -482,7 +561,8 @@ export default function ProductsPage() {
                               {product.name}
                             </Link>
                             <p className="text-xs text-muted-foreground truncate">
-                              {product.brand || "Thrift Shoe Wear"} {product.variants?.[0]?.sku ? `· ${product.variants[0].sku}` : ""}
+                              {product.brand || "Thrift Shoe Wear"}{" "}
+                              {product.variants?.[0]?.sku ? `· ${product.variants[0].sku}` : ""}
                             </p>
                           </div>
                         </div>
@@ -518,9 +598,11 @@ export default function ProductsPage() {
                               {formatCurrency(product.priceRange.minPrice)}
                             </span>
                           </div>
-                        ) : product.priceRange?.minPrice !== product.priceRange?.maxPrice && product.priceRange?.maxPrice ? (
+                        ) : product.priceRange?.minPrice !== product.priceRange?.maxPrice &&
+                          product.priceRange?.maxPrice ? (
                           <span>
-                            {formatCurrency(product.priceRange.minPrice)} – {formatCurrency(product.priceRange.maxPrice)}
+                            {formatCurrency(product.priceRange.minPrice)} –{" "}
+                            {formatCurrency(product.priceRange.maxPrice)}
                           </span>
                         ) : (
                           <span>{formatCurrency(product.priceRange?.minPrice || 0)}</span>
@@ -535,8 +617,8 @@ export default function ProductsPage() {
                               totalStock > 3
                                 ? "bg-emerald-500"
                                 : totalStock > 0
-                                ? "bg-amber-500"
-                                : "bg-destructive"
+                                  ? "bg-amber-500"
+                                  : "bg-destructive"
                             }`}
                           />
                           <span className="font-medium">
@@ -585,8 +667,8 @@ export default function ProductsPage() {
                             product.status === "active"
                               ? "success"
                               : product.status === "draft"
-                              ? "warning"
-                              : "destructive"
+                                ? "warning"
+                                : "destructive"
                           }
                         >
                           {humanize(product.status)}
@@ -604,7 +686,9 @@ export default function ProductsPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-44">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => router.push(`/products/${product._id}`)}>
+                            <DropdownMenuItem
+                              onClick={() => router.push(`/products/${product._id}`)}
+                            >
                               <Pencil className="mr-2 size-4" />
                               Edit Product
                             </DropdownMenuItem>
@@ -627,7 +711,9 @@ export default function ProductsPage() {
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                   variant="destructive"
-                                  onClick={() => openDeleteConfirm(product, { defaultPermanent: true })}
+                                  onClick={() =>
+                                    openDeleteConfirm(product, { defaultPermanent: true })
+                                  }
                                 >
                                   <Trash2 className="mr-2 size-4" />
                                   Delete Permanently
@@ -646,7 +732,7 @@ export default function ProductsPage() {
                         </DropdownMenu>
                       </TableCell>
                     </TableRow>
-                  )
+                  );
                 })
               )}
             </TableBody>
@@ -687,7 +773,7 @@ export default function ProductsPage() {
       <AlertDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => {
-          if (!open && !actionPending) closeDeleteConfirm()
+          if (!open && !actionPending) closeDeleteConfirm();
         }}
       >
         <AlertDialogContent>
@@ -715,7 +801,8 @@ export default function ProductsPage() {
                       {deleteTarget?.name}
                     </div>
                     <div className="text-[11px] text-muted-foreground">
-                      Please confirm before removing this product{deleteTarget?.images?.length ? " and review its attached images" : ""}.
+                      Please confirm before removing this product
+                      {deleteTarget?.images?.length ? " and review its attached images" : ""}.
                     </div>
                   </div>
                 </div>
@@ -745,7 +832,9 @@ export default function ProductsPage() {
                       type="checkbox"
                       checked={deleteUnusedImages}
                       onChange={(e) => setDeleteUnusedImages(e.target.checked)}
-                      disabled={actionPending || (deleteImpact && deleteImpact.exclusiveCount === 0)}
+                      disabled={
+                        actionPending || (deleteImpact && deleteImpact.exclusiveCount === 0)
+                      }
                       className="mt-0.5 size-4 accent-primary rounded border-input cursor-pointer shrink-0"
                     />
                     <div className="space-y-0.5">
@@ -753,7 +842,8 @@ export default function ProductsPage() {
                         Also permanently delete unused product images from Cloudflare R2
                       </span>
                       <span className="text-[11px] text-muted-foreground block">
-                        Only images exclusive to this product are deleted; shared images are automatically kept.
+                        Only images exclusive to this product are deleted; shared images are
+                        automatically kept.
                       </span>
                     </div>
                   </label>
@@ -763,10 +853,10 @@ export default function ProductsPage() {
                       type="checkbox"
                       checked={permanentDelete}
                       onChange={(e) => {
-                        const checked = e.target.checked
-                        setPermanentDelete(checked)
+                        const checked = e.target.checked;
+                        setPermanentDelete(checked);
                         if (checked && (!deleteImpact || deleteImpact.exclusiveCount > 0)) {
-                          setDeleteUnusedImages(true)
+                          setDeleteUnusedImages(true);
                         }
                       }}
                       disabled={actionPending}
@@ -777,7 +867,8 @@ export default function ProductsPage() {
                         Permanently delete product record instead of archiving
                       </span>
                       <span className="text-[11px] text-muted-foreground block">
-                        Archived products can be restored anytime; permanent deletion cannot be undone.
+                        Archived products can be restored anytime; permanent deletion cannot be
+                        undone.
                       </span>
                     </div>
                   </label>
@@ -789,8 +880,8 @@ export default function ProductsPage() {
             <AlertDialogCancel disabled={actionPending}>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => {
-                e.preventDefault()
-                handleDeleteProduct()
+                e.preventDefault();
+                handleDeleteProduct();
               }}
               disabled={actionPending || impactLoading}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
@@ -802,5 +893,5 @@ export default function ProductsPage() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
-  )
+  );
 }

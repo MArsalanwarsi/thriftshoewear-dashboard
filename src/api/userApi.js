@@ -1,7 +1,7 @@
-import { createApiClient, dedupedGet, encodeSegment } from "./client"
+import { createApiClient, dedupedGet, encodeSegment } from "./client";
 
-export const authClient = createApiClient("/auth")
-export const usersClient = createApiClient("/users")
+export const authClient = createApiClient("/auth");
+export const usersClient = createApiClient("/users");
 
 export const userApi = {
   // Dashboard Auth
@@ -31,6 +31,6 @@ export const userApi = {
     usersClient.patch(`/${encodeSegment(id)}/approve-dashboard-access`, body, { token }),
   rejectDashboardAccess: (id, body, token) =>
     usersClient.patch(`/${encodeSegment(id)}/reject-dashboard-access`, body, { token }),
-}
+};
 
-export default userApi
+export default userApi;

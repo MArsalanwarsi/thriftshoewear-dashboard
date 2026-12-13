@@ -1,35 +1,35 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { CheckCircle2, ShieldCheck } from "lucide-react"
-import { Label } from "@/components/ui/label"
+import * as React from "react";
+import { CheckCircle2, ShieldCheck } from "lucide-react";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
-import { ModuleSelectorGrid } from "@/components/AssignModulesModal"
-import { StaffActionDialog } from "@/components/StaffActionDialog"
-import { sanitizePlainText } from "@/lib/sanitize"
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { ModuleSelectorGrid } from "@/components/AssignModulesModal";
+import { StaffActionDialog } from "@/components/StaffActionDialog";
+import { sanitizePlainText } from "@/lib/sanitize";
 
 function ApproveAccessForm({ user, open, onOpenChange, onConfirm, loading, isSuperAdmin }) {
   const [role, setRole] = React.useState(
-    user?.dashboardAccess?.requestedRole === "superAdmin" ? "superAdmin" : "admin"
-  )
-  const [reviewNotes, setReviewNotes] = React.useState("")
-  const [assignedModules, setAssignedModules] = React.useState(null)
+    user?.dashboardAccess?.requestedRole === "superAdmin" ? "superAdmin" : "admin",
+  );
+  const [reviewNotes, setReviewNotes] = React.useState("");
+  const [assignedModules, setAssignedModules] = React.useState(null);
 
   const handleSubmit = (e) => {
-    e.preventDefault()
+    e.preventDefault();
     onConfirm({
       role,
       reviewNotes: sanitizePlainText(reviewNotes, { multiline: true, maxLength: 500 }),
       assignedModules: role === "admin" ? assignedModules : null,
-    })
-  }
+    });
+  };
 
   return (
     <StaffActionDialog
@@ -102,10 +102,10 @@ function ApproveAccessForm({ user, open, onOpenChange, onConfirm, loading, isSup
         />
       </div>
     </StaffActionDialog>
-  )
+  );
 }
 
 export function ApproveAccessModal(props) {
-  if (!props.open || !props.user) return null
-  return <ApproveAccessForm key={props.user._id || props.user.email} {...props} />
+  if (!props.open || !props.user) return null;
+  return <ApproveAccessForm key={props.user._id || props.user.email} {...props} />;
 }

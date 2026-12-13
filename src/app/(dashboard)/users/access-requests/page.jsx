@@ -1,9 +1,9 @@
-import PageView from "@/components/pages/AccessRequestsPage"
+import PageView from "@/components/pages/AccessRequestsPage";
 
 export const metadata = {
   title: "Access Requests",
-}
+};
 
 export default function Page() {
-  return <PageView />
+  return <PageView />;
 }

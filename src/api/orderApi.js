@@ -1,6 +1,6 @@
-import { createApiClient, dedupedGet, encodeSegment } from "./client"
+import { createApiClient, dedupedGet, encodeSegment } from "./client";
 
-export const orderClient = createApiClient("/orders")
+export const orderClient = createApiClient("/orders");
 
 export const orderApi = {
   getOrders: (params = {}, token) => dedupedGet(orderClient, "", { params, token }),
@@ -9,6 +9,6 @@ export const orderApi = {
   getOrder: (id, token) => dedupedGet(orderClient, `/${encodeSegment(id)}`, { token }),
   updateOrderStatus: (id, body, token) =>
     orderClient.patch(`/${encodeSegment(id)}/status`, body, { token }),
-}
+};
 
-export default orderApi
+export default orderApi;

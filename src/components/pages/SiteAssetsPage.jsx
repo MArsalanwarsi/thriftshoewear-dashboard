@@ -1,7 +1,7 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { toast } from "sonner"
+import * as React from "react";
+import { toast } from "sonner";
 import {
   Check,
   ChevronLeft,
@@ -16,30 +16,25 @@ import {
   Trash2,
   UploadCloud,
   X,
-} from "lucide-react"
+} from "lucide-react";
 
-import ResourcePage from "@/components/pages/ResourcePage"
-import { MediaDeleteAlertDialog } from "@/components/common/MediaDeleteAlertDialog"
-import { compressImageBeforeUpload } from "@/lib/imageCompression"
-import { sanitizePlainText } from "@/lib/sanitize"
-import {
-  fetchMedia,
-  fetchStorageStats,
-  uploadMultiple,
-  uploadSingle,
-} from "@/api/uploadApi"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
+import ResourcePage from "@/components/pages/ResourcePage";
+import { MediaDeleteAlertDialog } from "@/components/common/MediaDeleteAlertDialog";
+import { compressImageBeforeUpload } from "@/lib/imageCompression";
+import { sanitizePlainText } from "@/lib/sanitize";
+import { fetchMedia, fetchStorageStats, uploadMultiple, uploadSingle } from "@/api/uploadApi";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
-import { Skeleton } from "@/components/ui/skeleton"
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const FOLDER_FILTERS = [
   { id: "all", label: "All R2 Objects" },
@@ -49,56 +44,56 @@ const FOLDER_FILTERS = [
   { id: "profiles", label: "Avatars" },
   { id: "payments", label: "Receipts" },
   { id: "uploads", label: "Uploads" },
-]
+];
 
 const UPLOAD_FOLDERS = [
   { id: "site", label: "site (Site Assets)" },
   { id: "products", label: "products" },
   { id: "categories", label: "categories" },
   { id: "uploads", label: "uploads" },
-]
+];
 
 function formatBytes(bytes, decimals = 1) {
-  if (!bytes || bytes <= 0) return "0 B"
-  const k = 1024
-  const dm = decimals < 0 ? 0 : decimals
-  const sizes = ["B", "KB", "MB", "GB"]
-  const i = Math.floor(Math.log(bytes) / Math.log(k))
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`
+  if (!bytes || bytes <= 0) return "0 B";
+  const k = 1024;
+  const dm = decimals < 0 ? 0 : decimals;
+  const sizes = ["B", "KB", "MB", "GB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
 }
 
 function formatDate(dateStr) {
-  if (!dateStr) return "Recent"
-  const d = new Date(dateStr)
-  if (Number.isNaN(d.getTime())) return "Recent"
-  return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
+  if (!dateStr) return "Recent";
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return "Recent";
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
 export function SiteAssetsPage() {
-  const [activeTab, setActiveTab] = React.useState("r2")
+  const [activeTab, setActiveTab] = React.useState("r2");
 
-  const [media, setMedia] = React.useState([])
-  const [loading, setLoading] = React.useState(true)
-  const [storageStats, setStorageStats] = React.useState(null)
-  const [search, setSearch] = React.useState("")
-  const [folder, setFolder] = React.useState("all")
-  const [page, setPage] = React.useState(1)
-  const [pagination, setPagination] = React.useState({ page: 1, limit: 24, total: 0, pages: 1 })
-  const [copiedKey, setCopiedKey] = React.useState("")
+  const [media, setMedia] = React.useState([]);
+  const [loading, setLoading] = React.useState(true);
+  const [storageStats, setStorageStats] = React.useState(null);
+  const [search, setSearch] = React.useState("");
+  const [folder, setFolder] = React.useState("all");
+  const [page, setPage] = React.useState(1);
+  const [pagination, setPagination] = React.useState({ page: 1, limit: 24, total: 0, pages: 1 });
+  const [copiedKey, setCopiedKey] = React.useState("");
 
   // Upload state
-  const [uploadFolder, setUploadFolder] = React.useState("site")
-  const [isDragging, setIsDragging] = React.useState(false)
-  const [uploading, setUploading] = React.useState(false)
-  const [uploadProgress, setUploadProgress] = React.useState(0)
-  const fileInputRef = React.useRef(null)
+  const [uploadFolder, setUploadFolder] = React.useState("site");
+  const [isDragging, setIsDragging] = React.useState(false);
+  const [uploading, setUploading] = React.useState(false);
+  const [uploadProgress, setUploadProgress] = React.useState(0);
+  const fileInputRef = React.useRef(null);
 
   // Protected delete state
-  const [deletingItem, setDeletingItem] = React.useState(null)
+  const [deletingItem, setDeletingItem] = React.useState(null);
 
   const loadLibrary = React.useCallback(
     async (pageToLoad = 1) => {
-      setLoading(true)
+      setLoading(true);
       try {
         const [mediaRes, statsRes] = await Promise.all([
           fetchMedia({
@@ -109,90 +104,90 @@ export function SiteAssetsPage() {
             sync: true,
           }),
           fetchStorageStats().catch(() => null),
-        ])
-        setMedia(mediaRes.media || [])
+        ]);
+        setMedia(mediaRes.media || []);
         setPagination(
           mediaRes.pagination || {
             page: pageToLoad,
             limit: 24,
             total: (mediaRes.media || []).length,
             pages: 1,
-          }
-        )
-        setPage(pageToLoad)
+          },
+        );
+        setPage(pageToLoad);
         if (statsRes?.storage) {
-          setStorageStats(statsRes.storage)
+          setStorageStats(statsRes.storage);
         }
       } catch (err) {
-        toast.error(err.message || "Failed to load Cloudflare R2 media")
+        toast.error(err.message || "Failed to load Cloudflare R2 media");
       } finally {
-        setLoading(false)
+        setLoading(false);
       }
     },
-    [search, folder]
-  )
+    [search, folder],
+  );
 
   React.useEffect(() => {
-    if (activeTab !== "r2") return undefined
-    let cancelled = false
+    if (activeTab !== "r2") return undefined;
+    let cancelled = false;
     Promise.resolve().then(() => {
-      if (!cancelled) loadLibrary(1)
-    })
+      if (!cancelled) loadLibrary(1);
+    });
     return () => {
-      cancelled = true
-    }
-  }, [activeTab, loadLibrary])
+      cancelled = true;
+    };
+  }, [activeTab, loadLibrary]);
 
   const handleUploadFiles = async (files) => {
-    if (!files || files.length === 0) return
-    const fileList = Array.from(files).filter((f) => f.type.startsWith("image/"))
+    if (!files || files.length === 0) return;
+    const fileList = Array.from(files).filter((f) => f.type.startsWith("image/"));
     if (fileList.length === 0) {
-      toast.error("Please choose valid image files (JPEG, PNG, WebP, AVIF, GIF)")
-      return
+      toast.error("Please choose valid image files (JPEG, PNG, WebP, AVIF, GIF)");
+      return;
     }
 
-    setUploading(true)
-    setUploadProgress(10)
+    setUploading(true);
+    setUploadProgress(10);
     try {
-      const optimizedFiles = await Promise.all(fileList.map((f) => compressImageBeforeUpload(f)))
-      let uploaded = []
+      const optimizedFiles = await Promise.all(fileList.map((f) => compressImageBeforeUpload(f)));
+      let uploaded = [];
       if (optimizedFiles.length === 1) {
         const res = await uploadSingle(optimizedFiles[0], (pct) => setUploadProgress(pct), {
           folder: uploadFolder,
-        })
-        uploaded = [res]
+        });
+        uploaded = [res];
       } else {
         const res = await uploadMultiple(optimizedFiles, (pct) => setUploadProgress(pct), {
           folder: uploadFolder,
-        })
-        uploaded = res.files || []
+        });
+        uploaded = res.files || [];
       }
 
       toast.success(
-        `Uploaded ${uploaded.length} image${uploaded.length > 1 ? "s" : ""} to R2 (${uploadFolder}/)`
-      )
-      setUploadProgress(100)
-      await loadLibrary(1)
+        `Uploaded ${uploaded.length} image${uploaded.length > 1 ? "s" : ""} to R2 (${uploadFolder}/)`,
+      );
+      setUploadProgress(100);
+      await loadLibrary(1);
     } catch (err) {
-      toast.error(err.message || "Failed to upload image(s)")
+      toast.error(err.message || "Failed to upload image(s)");
     } finally {
-      setUploading(false)
-      setUploadProgress(0)
-      if (fileInputRef.current) fileInputRef.current.value = ""
+      setUploading(false);
+      setUploadProgress(0);
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
-  }
+  };
 
   const handleCopyUrl = async (item) => {
-    if (!item?.url) return
+    if (!item?.url) return;
     try {
-      await navigator.clipboard.writeText(item.url)
-      setCopiedKey(item.key || item.url)
-      toast.success("R2 image URL copied")
-      setTimeout(() => setCopiedKey(""), 1800)
+      await navigator.clipboard.writeText(item.url);
+      setCopiedKey(item.key || item.url);
+      toast.success("R2 image URL copied");
+      setTimeout(() => setCopiedKey(""), 1800);
     } catch {
-      toast.error("Failed to copy URL")
+      toast.error("Failed to copy URL");
     }
-  }
+  };
 
   return (
     <div className="space-y-6 min-w-0">
@@ -201,7 +196,8 @@ export function SiteAssetsPage() {
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight">Site Assets</h1>
           <p className="text-sm text-muted-foreground">
-            Browse every image stored in Cloudflare R2, upload new assets, pick them across products &amp; categories, and manage storefront banner placements.
+            Browse every image stored in Cloudflare R2, upload new assets, pick them across products
+            &amp; categories, and manage storefront banner placements.
           </p>
         </div>
 
@@ -260,7 +256,8 @@ export function SiteAssetsPage() {
                 <div>
                   <CardTitle className="text-base">Upload Images to Cloudflare R2</CardTitle>
                   <CardDescription className="text-xs">
-                    Uploaded assets are automatically compressed to WebP and immediately selectable when adding Products or Categories.
+                    Uploaded assets are automatically compressed to WebP and immediately selectable
+                    when adding Products or Categories.
                   </CardDescription>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -283,18 +280,18 @@ export function SiteAssetsPage() {
             <CardContent>
               <div
                 onDragOver={(e) => {
-                  e.preventDefault()
-                  setIsDragging(true)
+                  e.preventDefault();
+                  setIsDragging(true);
                 }}
                 onDragLeave={(e) => {
-                  e.preventDefault()
-                  setIsDragging(false)
+                  e.preventDefault();
+                  setIsDragging(false);
                 }}
                 onDrop={(e) => {
-                  e.preventDefault()
-                  setIsDragging(false)
+                  e.preventDefault();
+                  setIsDragging(false);
                   if (e.dataTransfer.files?.length > 0) {
-                    handleUploadFiles(e.dataTransfer.files)
+                    handleUploadFiles(e.dataTransfer.files);
                   }
                 }}
                 className={`rounded-lg border-2 border-dashed p-5 flex flex-col items-center justify-center text-center transition-colors ${
@@ -359,7 +356,7 @@ export function SiteAssetsPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") loadLibrary(1)
+                  if (e.key === "Enter") loadLibrary(1);
                 }}
                 className="pl-8 pr-8 h-9 text-xs"
               />
@@ -432,11 +429,11 @@ export function SiteAssetsPage() {
           ) : (
             <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 min-w-0">
               {media.map((item, idx) => {
-                const displayName = item.originalName || item.key?.split("/").pop() || "Image"
-                const displaySize = formatBytes(item.size)
-                const displayFormat = (item.format || "img").toUpperCase()
-                const displayDate = formatDate(item.createdAt)
-                const isCopied = copiedKey === (item.key || item.url)
+                const displayName = item.originalName || item.key?.split("/").pop() || "Image";
+                const displaySize = formatBytes(item.size);
+                const displayFormat = (item.format || "img").toUpperCase();
+                const displayDate = formatDate(item.createdAt);
+                const isCopied = copiedKey === (item.key || item.url);
 
                 return (
                   <div
@@ -478,7 +475,11 @@ export function SiteAssetsPage() {
                           title="Copy R2 URL"
                           className="rounded-md p-1.5 bg-background/90 text-foreground hover:bg-background shadow-xs cursor-pointer"
                         >
-                          {isCopied ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
+                          {isCopied ? (
+                            <Check className="size-3.5 text-emerald-600" />
+                          ) : (
+                            <Copy className="size-3.5" />
+                          )}
                         </button>
                         <button
                           type="button"
@@ -492,7 +493,10 @@ export function SiteAssetsPage() {
                     </div>
 
                     <div className="p-2.5 space-y-1 border-t bg-card min-w-0">
-                      <p className="text-xs font-medium text-foreground truncate" title={item.key || displayName}>
+                      <p
+                        className="text-xs font-medium text-foreground truncate"
+                        title={item.key || displayName}
+                      >
                         {displayName}
                       </p>
                       <div className="flex items-center justify-between text-[11px] text-muted-foreground">
@@ -501,7 +505,7 @@ export function SiteAssetsPage() {
                       </div>
                     </div>
                   </div>
-                )
+                );
               })}
             </div>
           )}
@@ -510,7 +514,8 @@ export function SiteAssetsPage() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 pt-2 border-t text-xs text-muted-foreground">
             <span>
               Showing <strong className="text-foreground">{media.length}</strong> of{" "}
-              <strong className="text-foreground">{pagination.total || media.length}</strong> R2 images
+              <strong className="text-foreground">{pagination.total || media.length}</strong> R2
+              images
             </span>
             {pagination.pages > 1 && (
               <div className="flex items-center gap-1.5">
@@ -560,12 +565,12 @@ export function SiteAssetsPage() {
           ) : null
         }
         onOpenChange={(isOpen) => {
-          if (!isOpen) setDeletingItem(null)
+          if (!isOpen) setDeletingItem(null);
         }}
         onDeleted={() => loadLibrary(page)}
       />
     </div>
-  )
+  );
 }
 
-export default SiteAssetsPage
+export default SiteAssetsPage;

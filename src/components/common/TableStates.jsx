@@ -1,7 +1,14 @@
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Skeleton } from "@/components/ui/skeleton"
-import { TableCell, TableRow } from "@/components/ui/table"
-import { cn } from "@/lib/utils"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TableCell, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 
 /**
  * TableSkeleton renders standardized loading placeholder rows inside <TableBody>.
@@ -21,7 +28,7 @@ export function TableSkeleton({ rows = 5, columns = 5, fullRow = false }) {
         ))
       )}
     </TableRow>
-  ))
+  ));
 }
 
 /**
@@ -34,7 +41,7 @@ export function CardGridSkeleton({ count = 6, aspect = "card", className }) {
         aspect === "square"
           ? "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5"
           : "grid gap-4 md:grid-cols-2 xl:grid-cols-3",
-        className
+        className,
       )}
     >
       {Array.from({ length: count }).map((_, idx) => (
@@ -44,7 +51,7 @@ export function CardGridSkeleton({ count = 6, aspect = "card", className }) {
         />
       ))}
     </div>
-  )
+  );
 }
 
 /**
@@ -64,7 +71,7 @@ export function AdminEmptyState({
       className={cn(
         variant === "dashed-inline" && "border border-dashed py-8",
         variant === "table-row" && "border-0 p-6",
-        className
+        className,
       )}
     >
       <EmptyHeader>
@@ -78,7 +85,7 @@ export function AdminEmptyState({
       </EmptyHeader>
       {action && <EmptyContent>{action}</EmptyContent>}
     </Empty>
-  )
+  );
 
   if (variant === "table-row") {
     return (
@@ -87,8 +94,8 @@ export function AdminEmptyState({
           {emptyBody}
         </TableCell>
       </TableRow>
-    )
+    );
   }
 
-  return emptyBody
+  return emptyBody;
 }

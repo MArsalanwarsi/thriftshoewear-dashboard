@@ -1,8 +1,8 @@
-"use client"
+"use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /**
  * DataTablePagination standardizes paginated footers across admin lists & media galleries.
@@ -22,18 +22,18 @@ export function DataTablePagination({
   className,
 }) {
   if (hideOnSinglePage && pages <= 1) {
-    return null
+    return null;
   }
 
-  const prevEnabled = canPrev ?? page > 1
-  const nextEnabled = canNext ?? page < pages
+  const prevEnabled = canPrev ?? page > 1;
+  const nextEnabled = canNext ?? page < pages;
 
   return (
     <div
       className={cn(
         "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-xs text-muted-foreground",
         variant === "card-footer" ? "border-t px-4 py-3" : "px-1 pt-2",
-        className
+        className,
       )}
     >
       <div>
@@ -78,7 +78,7 @@ export function DataTablePagination({
         </Button>
       </div>
     </div>
-  )
+  );
 }
 
-export default DataTablePagination
+export default DataTablePagination;

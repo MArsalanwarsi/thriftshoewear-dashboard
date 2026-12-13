@@ -1,7 +1,7 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { useSelector } from "react-redux"
+import * as React from "react";
+import { useSelector } from "react-redux";
 import {
   AlertCircle,
   BadgeDollarSign,
@@ -16,20 +16,20 @@ import {
   RefreshCw,
   Search,
   XCircle,
-} from "lucide-react"
-import { toast } from "sonner"
-import { paymentApi } from "@/api/paymentApi"
-import { formatCurrency, formatDate, shortId } from "@/lib/format"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
+} from "lucide-react";
+import { toast } from "sonner";
+import { paymentApi } from "@/api/paymentApi";
+import { formatCurrency, formatDate, shortId } from "@/lib/format";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -37,7 +37,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
+} from "@/components/ui/table";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,46 +45,46 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Skeleton } from "@/components/ui/skeleton"
-import StatusBadge from "@/components/StatusBadge"
-import { PaymentMethodBadge, PaymentProofModal } from "@/components/PaymentProofModal"
+} from "@/components/ui/dropdown-menu";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Skeleton } from "@/components/ui/skeleton";
+import StatusBadge from "@/components/StatusBadge";
+import { PaymentMethodBadge, PaymentProofModal } from "@/components/PaymentProofModal";
 
 export default function PaymentsPage() {
-  const token = useSelector((state) => state.auth?.token)
+  const token = useSelector((state) => state.auth?.token);
 
   // Data states
-  const [payments, setPayments] = React.useState([])
-  const [pagination, setPagination] = React.useState({ total: 0, page: 1, limit: 20, pages: 1 })
-  const [loading, setLoading] = React.useState(true)
-  const [refreshing, setRefreshing] = React.useState(false)
+  const [payments, setPayments] = React.useState([]);
+  const [pagination, setPagination] = React.useState({ total: 0, page: 1, limit: 20, pages: 1 });
+  const [loading, setLoading] = React.useState(true);
+  const [refreshing, setRefreshing] = React.useState(false);
 
   // Filters
-  const [statusTab, setStatusTab] = React.useState("all")
-  const [methodFilter, setMethodFilter] = React.useState("__all")
-  const [search, setSearch] = React.useState("")
-  const [debouncedSearch, setDebouncedSearch] = React.useState("")
-  const [page, setPage] = React.useState(1)
+  const [statusTab, setStatusTab] = React.useState("all");
+  const [methodFilter, setMethodFilter] = React.useState("__all");
+  const [search, setSearch] = React.useState("");
+  const [debouncedSearch, setDebouncedSearch] = React.useState("");
+  const [page, setPage] = React.useState(1);
 
   // Inspector modal & mutation state
-  const [inspectingPayment, setInspectingPayment] = React.useState(null)
-  const [actionPending, setActionPending] = React.useState(false)
+  const [inspectingPayment, setInspectingPayment] = React.useState(null);
+  const [actionPending, setActionPending] = React.useState(false);
 
   // Search debounce
   React.useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedSearch(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [search])
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   // Fetch payments from GET /api/v1/payments
   const fetchPayments = React.useCallback(
     async (isRefresh = false) => {
-      if (isRefresh) setRefreshing(true)
-      else setLoading(true)
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
 
       try {
         const params = {
@@ -92,128 +92,128 @@ export default function PaymentsPage() {
           limit: 20,
           includeDeleted: "true",
           sort: "-createdAt",
-        }
+        };
 
         if (statusTab !== "all") {
           if (statusTab === "awaiting_verification") {
-            params.status = "awaiting_verification"
+            params.status = "awaiting_verification";
           } else if (statusTab === "verified") {
-            params.status = "verified"
+            params.status = "verified";
           } else if (statusTab === "paid") {
-            params.status = "paid"
+            params.status = "paid";
           } else if (statusTab === "failed") {
-            params.status = "failed"
+            params.status = "failed";
           } else if (statusTab === "cod_pending") {
-            params.method = "cod"
-            params.status = "pending"
+            params.method = "cod";
+            params.status = "pending";
           }
         }
 
         if (methodFilter !== "__all") {
-          params.method = methodFilter
+          params.method = methodFilter;
         }
 
         if (debouncedSearch.trim()) {
-          params.search = debouncedSearch.trim()
+          params.search = debouncedSearch.trim();
         }
 
-        const res = await paymentApi.getPayments(params, token)
-        const list = res.data?.payments || res.data || []
+        const res = await paymentApi.getPayments(params, token);
+        const list = res.data?.payments || res.data || [];
         const meta = res.meta || {
           total: list.length,
           page,
           limit: 20,
           pages: Math.max(1, Math.ceil(list.length / 20)),
-        }
+        };
 
-        setPayments(list)
-        setPagination(meta)
+        setPayments(list);
+        setPagination(meta);
       } catch (err) {
-        toast.error(err.message || "Failed to load payments")
+        toast.error(err.message || "Failed to load payments");
       } finally {
-        setLoading(false)
-        setRefreshing(false)
+        setLoading(false);
+        setRefreshing(false);
       }
     },
-    [debouncedSearch, methodFilter, page, statusTab, token]
-  )
+    [debouncedSearch, methodFilter, page, statusTab, token],
+  );
 
   React.useEffect(() => {
-    let active = true
+    let active = true;
     Promise.resolve().then(() => {
-      if (active) fetchPayments()
-    })
+      if (active) fetchPayments();
+    });
     return () => {
-      active = false
-    }
-  }, [fetchPayments])
+      active = false;
+    };
+  }, [fetchPayments]);
 
   // Approve & Mark Paid action
   const handleApprove = async (payment, { note }) => {
-    setActionPending(true)
+    setActionPending(true);
     try {
-      await paymentApi.markPaid(payment._id, { verificationStatus: "verified", note }, token)
-      toast.success(`Payment ${payment.paymentNumber} marked as paid`)
-      setInspectingPayment(null)
-      fetchPayments(true)
+      await paymentApi.markPaid(payment._id, { verificationStatus: "verified", note }, token);
+      toast.success(`Payment ${payment.paymentNumber} marked as paid`);
+      setInspectingPayment(null);
+      fetchPayments(true);
     } catch (err) {
-      toast.error(err.message || "Failed to approve payment")
+      toast.error(err.message || "Failed to approve payment");
     } finally {
-      setActionPending(false)
+      setActionPending(false);
     }
-  }
+  };
 
   // Reject action
   const handleReject = async (payment, { reason, notes }) => {
-    setActionPending(true)
+    setActionPending(true);
     try {
-      await paymentApi.rejectPayment(payment._id, { reason, notes }, token)
-      toast.success(`Payment ${payment.paymentNumber} rejected`)
-      setInspectingPayment(null)
-      fetchPayments(true)
+      await paymentApi.rejectPayment(payment._id, { reason, notes }, token);
+      toast.success(`Payment ${payment.paymentNumber} rejected`);
+      setInspectingPayment(null);
+      fetchPayments(true);
     } catch (err) {
-      toast.error(err.message || "Failed to reject payment")
+      toast.error(err.message || "Failed to reject payment");
     } finally {
-      setActionPending(false)
+      setActionPending(false);
     }
-  }
+  };
 
   // Verify Only action
   const handleVerifyOnly = async (payment, { note }) => {
-    setActionPending(true)
+    setActionPending(true);
     try {
-      await paymentApi.verifyPayment(payment._id, { notes: note }, token)
-      toast.success(`Payment ${payment.paymentNumber} verified`)
-      setInspectingPayment(null)
-      fetchPayments(true)
+      await paymentApi.verifyPayment(payment._id, { notes: note }, token);
+      toast.success(`Payment ${payment.paymentNumber} verified`);
+      setInspectingPayment(null);
+      fetchPayments(true);
     } catch (err) {
-      toast.error(err.message || "Failed to verify payment")
+      toast.error(err.message || "Failed to verify payment");
     } finally {
-      setActionPending(false)
+      setActionPending(false);
     }
-  }
+  };
 
   // Aggregate KPI Metrics
   const metrics = React.useMemo(() => {
     const totalVolume = payments
       .filter((p) => p.status === "paid")
-      .reduce((acc, p) => acc + (p.amount || 0), 0)
+      .reduce((acc, p) => acc + (p.amount || 0), 0);
 
     const awaitingVerificationCount = payments.filter(
-      (p) => p.status === "awaiting_verification" || p.verification?.status === "pending"
-    ).length
+      (p) => p.status === "awaiting_verification" || p.verification?.status === "pending",
+    ).length;
 
-    const verifiedCount = payments.filter((p) => p.status === "verified").length
-    const failedCount = payments.filter((p) => p.status === "failed").length
+    const verifiedCount = payments.filter((p) => p.status === "verified").length;
+    const failedCount = payments.filter((p) => p.status === "failed").length;
 
-    return { totalVolume, awaitingVerificationCount, verifiedCount, failedCount }
-  }, [payments])
+    return { totalVolume, awaitingVerificationCount, verifiedCount, failedCount };
+  }, [payments]);
 
   const copyToClipboard = (text, label) => {
-    if (!text) return
-    navigator.clipboard.writeText(text)
-    toast.success(`${label} copied`)
-  }
+    if (!text) return;
+    navigator.clipboard.writeText(text);
+    toast.success(`${label} copied`);
+  };
 
   return (
     <div className="space-y-4">
@@ -285,8 +285,8 @@ export default function PaymentsPage() {
             <Tabs
               value={statusTab}
               onValueChange={(val) => {
-                setStatusTab(val)
-                setPage(1)
+                setStatusTab(val);
+                setPage(1);
               }}
               className="w-full md:w-auto"
             >
@@ -326,8 +326,8 @@ export default function PaymentsPage() {
               <Select
                 value={methodFilter}
                 onValueChange={(val) => {
-                  setMethodFilter(val)
-                  setPage(1)
+                  setMethodFilter(val);
+                  setPage(1);
                 }}
               >
                 <SelectTrigger className="w-full sm:w-44 h-9 text-xs">
@@ -377,21 +377,39 @@ export default function PaymentsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {loading && !payments.length && (
+              {loading &&
+                !payments.length &&
                 Array.from({ length: 5 }).map((_, i) => (
                   <TableRow key={i}>
-                    <TableCell><Skeleton className="h-4 w-24" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-20" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-28" /></TableCell>
-                    <TableCell><Skeleton className="h-6 w-24 rounded-full" /></TableCell>
-                    <TableCell className="text-right"><Skeleton className="h-4 w-16 ml-auto" /></TableCell>
-                    <TableCell className="text-center"><Skeleton className="h-6 w-16 rounded-full mx-auto" /></TableCell>
-                    <TableCell><Skeleton className="h-6 w-16 rounded-full" /></TableCell>
-                    <TableCell><Skeleton className="h-6 w-16 rounded-full" /></TableCell>
-                    <TableCell className="text-right"><Skeleton className="size-7 rounded-md ml-auto" /></TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-24" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-20" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-28" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-6 w-24 rounded-full" />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Skeleton className="h-4 w-16 ml-auto" />
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <Skeleton className="h-6 w-16 rounded-full mx-auto" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-6 w-16 rounded-full" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-6 w-16 rounded-full" />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Skeleton className="size-7 rounded-md ml-auto" />
+                    </TableCell>
                   </TableRow>
-                ))
-              )}
+                ))}
 
               {!loading && !payments.length && (
                 <TableRow>
@@ -402,11 +420,9 @@ export default function PaymentsPage() {
               )}
 
               {payments.map((p) => {
-                const hasProof = Boolean(p.proofs?.length)
+                const hasProof = Boolean(p.proofs?.length);
                 const txId =
-                  p.mobileWallet?.transactionId ||
-                  p.bankTransfer?.transactionId ||
-                  p.transactionId
+                  p.mobileWallet?.transactionId || p.bankTransfer?.transactionId || p.transactionId;
 
                 return (
                   <TableRow key={p._id}>
@@ -487,7 +503,9 @@ export default function PaymentsPage() {
                           </DropdownMenuItem>
 
                           {txId && (
-                            <DropdownMenuItem onClick={() => copyToClipboard(txId, "Transaction ID")}>
+                            <DropdownMenuItem
+                              onClick={() => copyToClipboard(txId, "Transaction ID")}
+                            >
                               <Copy className="size-3.5 mr-2" />
                               Copy Transaction ID
                             </DropdownMenuItem>
@@ -517,7 +535,7 @@ export default function PaymentsPage() {
                       </DropdownMenu>
                     </TableCell>
                   </TableRow>
-                )
+                );
               })}
             </TableBody>
           </Table>
@@ -563,11 +581,11 @@ export default function PaymentsPage() {
         onReject={handleReject}
         onVerifyOnly={handleVerifyOnly}
         onProofUpdated={() => {
-          fetchPayments(true)
-          setInspectingPayment(null)
+          fetchPayments(true);
+          setInspectingPayment(null);
         }}
         pending={actionPending}
       />
     </div>
-  )
+  );
 }

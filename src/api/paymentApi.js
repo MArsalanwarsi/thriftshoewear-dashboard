@@ -1,6 +1,6 @@
-import { createApiClient, dedupedGet, encodeSegment } from "./client"
+import { createApiClient, dedupedGet, encodeSegment } from "./client";
 
-export const paymentClient = createApiClient("/payments")
+export const paymentClient = createApiClient("/payments");
 
 export const paymentApi = {
   getPayments: (params = {}, token) => dedupedGet(paymentClient, "", { params, token }),
@@ -11,6 +11,6 @@ export const paymentApi = {
     paymentClient.patch(`/${encodeSegment(id)}/verify`, body, { token }),
   attachProof: (id, body, token) =>
     paymentClient.post(`/${encodeSegment(id)}/proofs`, body, { token }),
-}
+};
 
-export default paymentApi
+export default paymentApi;

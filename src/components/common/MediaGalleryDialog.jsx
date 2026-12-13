@@ -1,7 +1,7 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { toast } from "sonner"
+import * as React from "react";
+import { toast } from "sonner";
 import {
   Check,
   CheckSquare,
@@ -12,7 +12,7 @@ import {
   Square,
   Trash2,
   UploadCloud,
-} from "lucide-react"
+} from "lucide-react";
 
 import {
   Dialog,
@@ -20,10 +20,10 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Spinner } from "@/components/ui/spinner"
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Spinner } from "@/components/ui/spinner";
 import {
   ALLOWED_RASTER_MIME,
   fetchMedia,
@@ -31,13 +31,13 @@ import {
   uploadMultiple,
   uploadSingle,
   validateRasterImages,
-} from "@/api/uploadApi"
-import { compressImageBeforeUpload } from "@/lib/imageCompression"
-import { sanitizePlainText } from "@/lib/sanitize"
-import { SearchInput } from "./AdminFilterBar"
-import { MediaDeleteAlertDialog } from "./MediaDeleteAlertDialog"
-import { AdminEmptyState } from "./TableStates"
-import { UploadDropzone } from "./UploadDropzone"
+} from "@/api/uploadApi";
+import { compressImageBeforeUpload } from "@/lib/imageCompression";
+import { sanitizePlainText } from "@/lib/sanitize";
+import { SearchInput } from "./AdminFilterBar";
+import { MediaDeleteAlertDialog } from "./MediaDeleteAlertDialog";
+import { AdminEmptyState } from "./TableStates";
+import { UploadDropzone } from "./UploadDropzone";
 
 const FOLDERS = [
   { id: "all", label: "All Folders" },
@@ -47,28 +47,28 @@ const FOLDERS = [
   { id: "profiles", label: "Avatars" },
   { id: "payments", label: "Receipts" },
   { id: "uploads", label: "Uploads" },
-]
+];
 
 function formatBytes(bytes, decimals = 1) {
-  if (!bytes || bytes === 0) return "0 B"
-  const k = 1024
-  const dm = decimals < 0 ? 0 : decimals
-  const sizes = ["B", "KB", "MB", "GB"]
-  const i = Math.floor(Math.log(bytes) / Math.log(k))
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`
+  if (!bytes || bytes === 0) return "0 B";
+  const k = 1024;
+  const dm = decimals < 0 ? 0 : decimals;
+  const sizes = ["B", "KB", "MB", "GB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
 }
 
 function formatDate(dateStr) {
-  if (!dateStr) return "Recent"
+  if (!dateStr) return "Recent";
   try {
-    const d = new Date(dateStr)
+    const d = new Date(dateStr);
     return d.toLocaleDateString(undefined, {
       month: "short",
       day: "numeric",
       year: "numeric",
-    })
+    });
   } catch {
-    return "Recent"
+    return "Recent";
   }
 }
 
@@ -80,27 +80,27 @@ export function MediaGalleryDialog({
   initialFolder = "all",
   title = "Cloudflare R2 Media Library",
 }) {
-  const [media, setMedia] = React.useState([])
-  const [loading, setLoading] = React.useState(false)
-  const [selectedItems, setSelectedItems] = React.useState([])
-  const [search, setSearch] = React.useState("")
+  const [media, setMedia] = React.useState([]);
+  const [loading, setLoading] = React.useState(false);
+  const [selectedItems, setSelectedItems] = React.useState([]);
+  const [search, setSearch] = React.useState("");
   // Default browse view to "all" so images uploaded in Site Assets or other folders are immediately pickable
-  const [folder, setFolder] = React.useState("all")
-  const [page, setPage] = React.useState(1)
-  const [pagination, setPagination] = React.useState({ page: 1, limit: 20, total: 0, pages: 1 })
+  const [folder, setFolder] = React.useState("all");
+  const [page, setPage] = React.useState(1);
+  const [pagination, setPagination] = React.useState({ page: 1, limit: 20, total: 0, pages: 1 });
 
   // Uploading state inside the gallery modal
-  const [uploading, setUploading] = React.useState(false)
-  const [uploadProgress, setUploadProgress] = React.useState(0)
-  const fileInputRef = React.useRef(null)
+  const [uploading, setUploading] = React.useState(false);
+  const [uploadProgress, setUploadProgress] = React.useState(0);
+  const fileInputRef = React.useRef(null);
 
   // Deletion prompt state
-  const [deletingItem, setDeletingItem] = React.useState(null)
+  const [deletingItem, setDeletingItem] = React.useState(null);
 
   // Load media when dialog opens or filters change
   const loadMedia = React.useCallback(
     async (pageToLoad = 1) => {
-      setLoading(true)
+      setLoading(true);
       try {
         const res = await fetchMedia({
           page: pageToLoad,
@@ -108,115 +108,122 @@ export function MediaGalleryDialog({
           search: sanitizePlainText(search, { maxLength: 100 }),
           folder: folder === "all" ? "" : folder,
           sync: true,
-        })
-        setMedia(res.media || [])
-        setPagination(res.pagination || { page: pageToLoad, limit: 20, total: (res.media || []).length, pages: 1 })
-        setPage(pageToLoad)
+        });
+        setMedia(res.media || []);
+        setPagination(
+          res.pagination || {
+            page: pageToLoad,
+            limit: 20,
+            total: (res.media || []).length,
+            pages: 1,
+          },
+        );
+        setPage(pageToLoad);
       } catch (err) {
-        toast.error(err.message || "Failed to load media library")
+        toast.error(err.message || "Failed to load media library");
       } finally {
-        setLoading(false)
+        setLoading(false);
       }
     },
-    [search, folder]
-  )
+    [search, folder],
+  );
 
   React.useEffect(() => {
-    if (!open) return undefined
-    let cancelled = false
+    if (!open) return undefined;
+    let cancelled = false;
     Promise.resolve().then(() => {
       if (!cancelled) {
-        setSelectedItems([])
-        loadMedia(1)
+        setSelectedItems([]);
+        loadMedia(1);
       }
-    })
+    });
     return () => {
-      cancelled = true
-    }
-  }, [open, loadMedia])
+      cancelled = true;
+    };
+  }, [open, loadMedia]);
 
   // Handle image selection
   const toggleSelect = (item) => {
     if (multiple) {
       setSelectedItems((prev) => {
-        const exists = prev.some((x) => (x.key && x.key === item.key) || x.url === item.url)
+        const exists = prev.some((x) => (x.key && x.key === item.key) || x.url === item.url);
         if (exists) {
-          return prev.filter((x) => (x.key ? x.key !== item.key : x.url !== item.url))
+          return prev.filter((x) => (x.key ? x.key !== item.key : x.url !== item.url));
         } else {
-          return [...prev, item]
+          return [...prev, item];
         }
-      })
+      });
     } else {
-      setSelectedItems([item])
+      setSelectedItems([item]);
     }
-  }
+  };
 
   const isItemSelected = (item) => {
-    return selectedItems.some((x) => (x.key && x.key === item.key) || x.url === item.url)
-  }
+    return selectedItems.some((x) => (x.key && x.key === item.key) || x.url === item.url);
+  };
 
   // Handle final Insert / Select
   const handleConfirmSelection = () => {
-    if (selectedItems.length === 0) return
+    if (selectedItems.length === 0) return;
     if (multiple) {
-      onSelect?.(selectedItems)
+      onSelect?.(selectedItems);
     } else {
-      onSelect?.(selectedItems[0])
+      onSelect?.(selectedItems[0]);
     }
-    onOpenChange?.(false)
-  }
+    onOpenChange?.(false);
+  };
 
   // Handle File Upload directly inside gallery
   const handleUploadFiles = async (files) => {
     const check = validateRasterImages(files, {
       maxFiles: 10,
       allowedMimeTypes: ALLOWED_RASTER_MIME,
-    })
+    });
     if (!check.ok) {
-      return toast.error(check.error)
+      return toast.error(check.error);
     }
-    const fileList = check.files
-    setUploading(true)
-    setUploadProgress(10)
+    const fileList = check.files;
+    setUploading(true);
+    setUploadProgress(10);
 
     try {
-      const defaultUploadFolder = initialFolder && initialFolder !== "all" ? initialFolder : "site"
-      const targetFolder = folder === "all" ? defaultUploadFolder : folder
-      const optimizedFiles = await Promise.all(fileList.map((f) => compressImageBeforeUpload(f)))
-      let uploadedResults = []
+      const defaultUploadFolder = initialFolder && initialFolder !== "all" ? initialFolder : "site";
+      const targetFolder = folder === "all" ? defaultUploadFolder : folder;
+      const optimizedFiles = await Promise.all(fileList.map((f) => compressImageBeforeUpload(f)));
+      let uploadedResults = [];
 
       if (optimizedFiles.length === 1) {
         const res = await uploadSingle(optimizedFiles[0], (pct) => setUploadProgress(pct), {
           folder: targetFolder,
-        })
-        uploadedResults = [res]
+        });
+        uploadedResults = [res];
       } else {
         const res = await uploadMultiple(optimizedFiles, (pct) => setUploadProgress(pct), {
           folder: targetFolder,
-        })
-        uploadedResults = res.files || []
+        });
+        uploadedResults = res.files || [];
       }
 
       toast.success(
-        `Successfully uploaded ${uploadedResults.length} image${uploadedResults.length > 1 ? "s" : ""} to Cloudflare R2`
-      )
-      setUploadProgress(100)
-      await loadMedia(1)
+        `Successfully uploaded ${uploadedResults.length} image${uploadedResults.length > 1 ? "s" : ""} to Cloudflare R2`,
+      );
+      setUploadProgress(100);
+      await loadMedia(1);
 
       // Auto-select newly uploaded items
       if (multiple) {
-        setSelectedItems((prev) => [...prev, ...uploadedResults])
+        setSelectedItems((prev) => [...prev, ...uploadedResults]);
       } else if (uploadedResults.length > 0) {
-        setSelectedItems([uploadedResults[0]])
+        setSelectedItems([uploadedResults[0]]);
       }
     } catch (err) {
-      toast.error(err.message || "Upload failed")
+      toast.error(err.message || "Upload failed");
     } finally {
-      setUploading(false)
-      setUploadProgress(0)
-      if (fileInputRef.current) fileInputRef.current.value = ""
+      setUploading(false);
+      setUploadProgress(0);
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
-  }
+  };
 
   return (
     <>
@@ -346,11 +353,11 @@ export function MediaGalleryDialog({
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
                 {media.map((item, idx) => {
-                  const selected = isItemSelected(item)
-                  const displayName = item.originalName || item.key?.split("/").pop() || "Image"
-                  const displaySize = formatBytes(item.size)
-                  const displayFormat = (item.format || "webp").toUpperCase()
-                  const displayDate = formatDate(item.createdAt)
+                  const selected = isItemSelected(item);
+                  const displayName = item.originalName || item.key?.split("/").pop() || "Image";
+                  const displaySize = formatBytes(item.size);
+                  const displayFormat = (item.format || "webp").toUpperCase();
+                  const displayDate = formatDate(item.createdAt);
 
                   return (
                     <div
@@ -370,7 +377,7 @@ export function MediaGalleryDialog({
                           loading="lazy"
                           className="size-full object-cover transition-transform duration-200 group-hover:scale-105"
                           onError={(e) => {
-                            e.currentTarget.style.display = "none"
+                            e.currentTarget.style.display = "none";
                           }}
                         />
 
@@ -407,8 +414,8 @@ export function MediaGalleryDialog({
                         <button
                           type="button"
                           onClick={(e) => {
-                            e.stopPropagation()
-                            setDeletingItem(item)
+                            e.stopPropagation();
+                            setDeletingItem(item);
                           }}
                           className="absolute top-1.5 right-1.5 rounded-md p-1 bg-background/85 text-destructive hover:bg-destructive hover:text-destructive-foreground opacity-0 group-hover:opacity-100 transition-all cursor-pointer shadow-xs"
                           title="Verify usage & delete from Cloudflare R2"
@@ -431,7 +438,7 @@ export function MediaGalleryDialog({
                         </div>
                       </div>
                     </div>
-                  )
+                  );
                 })}
               </div>
             )}
@@ -442,7 +449,9 @@ export function MediaGalleryDialog({
             {/* Pagination Controls */}
             <div className="flex items-center gap-2 text-muted-foreground">
               <span>
-                Total: <strong className="text-foreground">{pagination.total || media.length}</strong> items
+                Total:{" "}
+                <strong className="text-foreground">{pagination.total || media.length}</strong>{" "}
+                items
               </span>
               {pagination.pages > 1 && (
                 <div className="flex items-center gap-1 ml-2">
@@ -515,15 +524,15 @@ export function MediaGalleryDialog({
         target={deletingItem}
         checkUsage={fetchMediaUsage}
         onOpenChange={(nextOpen) => {
-          if (!nextOpen) setDeletingItem(null)
+          if (!nextOpen) setDeletingItem(null);
         }}
         onDeleted={(removed) => {
           setMedia((prev) =>
-            prev.filter((x) => (x.key ? x.key !== removed?.key : x.url !== removed?.url))
-          )
+            prev.filter((x) => (x.key ? x.key !== removed?.key : x.url !== removed?.url)),
+          );
           setSelectedItems((prev) =>
-            prev.filter((x) => (x.key ? x.key !== removed?.key : x.url !== removed?.url))
-          )
+            prev.filter((x) => (x.key ? x.key !== removed?.key : x.url !== removed?.url)),
+          );
         }}
         confirmLabel="Delete Permanently"
         extraDescription={
@@ -537,7 +546,7 @@ export function MediaGalleryDialog({
         }
       />
     </>
-  )
+  );
 }
 
-export default MediaGalleryDialog
+export default MediaGalleryDialog;

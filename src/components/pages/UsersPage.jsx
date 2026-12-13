@@ -1,8 +1,8 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import Link from "next/link"
-import { useSelector } from "react-redux"
+import * as React from "react";
+import Link from "next/link";
+import { useSelector } from "react-redux";
 import {
   Ban,
   CheckCircle2,
@@ -20,13 +20,13 @@ import {
   UserCheck,
   Users,
   XCircle,
-} from "lucide-react"
-import { toast } from "sonner"
+} from "lucide-react";
+import { toast } from "sonner";
 
-import { userApi } from "@/api/userApi"
-import { formatDate } from "@/lib/format"
-import { sanitizePlainText } from "@/lib/sanitize"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { userApi } from "@/api/userApi";
+import { formatDate } from "@/lib/format";
+import { sanitizePlainText } from "@/lib/sanitize";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -36,9 +36,9 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,16 +46,16 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Input } from "@/components/ui/input"
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
-import { Skeleton } from "@/components/ui/skeleton"
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -63,59 +63,59 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
-import StatusBadge from "@/components/StatusBadge"
-import { AccessStatusBadge, RoleBadge } from "@/components/UserBadges"
-import { ApproveAccessModal } from "@/components/ApproveAccessModal"
-import { RejectAccessModal } from "@/components/RejectAccessModal"
-import { EditRoleModal } from "@/components/EditRoleModal"
-import { AssignModulesModal } from "@/components/AssignModulesModal"
-import { UserDetailModal } from "@/components/UserDetailModal"
-import { formatModuleSummary } from "@/config/modules"
-import { Badge } from "@/components/ui/badge"
+} from "@/components/ui/table";
+import StatusBadge from "@/components/StatusBadge";
+import { AccessStatusBadge, RoleBadge } from "@/components/UserBadges";
+import { ApproveAccessModal } from "@/components/ApproveAccessModal";
+import { RejectAccessModal } from "@/components/RejectAccessModal";
+import { EditRoleModal } from "@/components/EditRoleModal";
+import { AssignModulesModal } from "@/components/AssignModulesModal";
+import { UserDetailModal } from "@/components/UserDetailModal";
+import { formatModuleSummary } from "@/config/modules";
+import { Badge } from "@/components/ui/badge";
 
 export default function UsersPage() {
-  const token = useSelector((state) => state.auth?.token)
-  const currentUser = useSelector((state) => state.auth?.user)
-  const isSuperAdmin = currentUser?.role === "superAdmin"
+  const token = useSelector((state) => state.auth?.token);
+  const currentUser = useSelector((state) => state.auth?.user);
+  const isSuperAdmin = currentUser?.role === "superAdmin";
 
   // Data states
-  const [users, setUsers] = React.useState([])
-  const [pagination, setPagination] = React.useState({ total: 0, page: 1, limit: 20, pages: 1 })
-  const [loading, setLoading] = React.useState(true)
-  const [refreshing, setRefreshing] = React.useState(false)
+  const [users, setUsers] = React.useState([]);
+  const [pagination, setPagination] = React.useState({ total: 0, page: 1, limit: 20, pages: 1 });
+  const [loading, setLoading] = React.useState(true);
+  const [refreshing, setRefreshing] = React.useState(false);
 
   // Filters
-  const [search, setSearch] = React.useState("")
-  const [debouncedSearch, setDebouncedSearch] = React.useState("")
-  const [roleFilter, setRoleFilter] = React.useState("__all")
-  const [statusFilter, setStatusFilter] = React.useState("__all")
-  const [accessFilter, setAccessFilter] = React.useState("__all")
-  const [page, setPage] = React.useState(1)
+  const [search, setSearch] = React.useState("");
+  const [debouncedSearch, setDebouncedSearch] = React.useState("");
+  const [roleFilter, setRoleFilter] = React.useState("__all");
+  const [statusFilter, setStatusFilter] = React.useState("__all");
+  const [accessFilter, setAccessFilter] = React.useState("__all");
+  const [page, setPage] = React.useState(1);
 
   // Modals & Action Target
-  const [detailUser, setDetailUser] = React.useState(null)
-  const [roleUser, setRoleUser] = React.useState(null)
-  const [modulesUser, setModulesUser] = React.useState(null)
-  const [approveUser, setApproveUser] = React.useState(null)
-  const [rejectUser, setRejectUser] = React.useState(null)
-  const [permanentDeleteUser, setPermanentDeleteUser] = React.useState(null)
-  const [actionLoading, setActionLoading] = React.useState(false)
+  const [detailUser, setDetailUser] = React.useState(null);
+  const [roleUser, setRoleUser] = React.useState(null);
+  const [modulesUser, setModulesUser] = React.useState(null);
+  const [approveUser, setApproveUser] = React.useState(null);
+  const [rejectUser, setRejectUser] = React.useState(null);
+  const [permanentDeleteUser, setPermanentDeleteUser] = React.useState(null);
+  const [actionLoading, setActionLoading] = React.useState(false);
 
   // Debounce search input (300ms)
   React.useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedSearch(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [search])
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   // Fetch users from backend
   const fetchUsers = React.useCallback(
     async (isRefresh = false) => {
-      if (isRefresh) setRefreshing(true)
-      else setLoading(true)
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
 
       try {
         const params = {
@@ -123,49 +123,50 @@ export default function UsersPage() {
           limit: 20,
           includeDeleted: "true",
           sort: "-createdAt",
-        }
+        };
 
-        const cleanSearch = sanitizePlainText(debouncedSearch, { maxLength: 100 })
-        if (cleanSearch) params.search = cleanSearch
-        if (roleFilter !== "__all") params.role = roleFilter
-        if (statusFilter !== "__all") params.status = statusFilter
-        if (accessFilter !== "__all") params.dashboardAccessStatus = accessFilter
+        const cleanSearch = sanitizePlainText(debouncedSearch, { maxLength: 100 });
+        if (cleanSearch) params.search = cleanSearch;
+        if (roleFilter !== "__all") params.role = roleFilter;
+        if (statusFilter !== "__all") params.status = statusFilter;
+        if (accessFilter !== "__all") params.dashboardAccessStatus = accessFilter;
 
-        const res = await userApi.getUsers(params, token)
-        const userList = res.data?.users || res.users || []
-        const meta = res.meta || res.pagination || {
-          total: userList.length,
-          page,
-          limit: 20,
-          pages: Math.ceil(userList.length / 20) || 1,
-        }
+        const res = await userApi.getUsers(params, token);
+        const userList = res.data?.users || res.users || [];
+        const meta = res.meta ||
+          res.pagination || {
+            total: userList.length,
+            page,
+            limit: 20,
+            pages: Math.ceil(userList.length / 20) || 1,
+          };
 
-        setUsers(userList)
-        setPagination(meta)
+        setUsers(userList);
+        setPagination(meta);
       } catch (err) {
-        toast.error(err.message || "Failed to load users")
+        toast.error(err.message || "Failed to load users");
       } finally {
-        setLoading(false)
-        setRefreshing(false)
+        setLoading(false);
+        setRefreshing(false);
       }
     },
-    [token, page, debouncedSearch, roleFilter, statusFilter, accessFilter]
-  )
+    [token, page, debouncedSearch, roleFilter, statusFilter, accessFilter],
+  );
 
   React.useEffect(() => {
-    let active = true
+    let active = true;
     Promise.resolve().then(() => {
-      if (active) fetchUsers()
-    })
+      if (active) fetchUsers();
+    });
     return () => {
-      active = false
-    }
-  }, [fetchUsers])
+      active = false;
+    };
+  }, [fetchUsers]);
 
   // Quick action: Approve dashboard access
   const handleApproveConfirm = async ({ role, reviewNotes, assignedModules }) => {
-    if (!approveUser) return
-    setActionLoading(true)
+    if (!approveUser) return;
+    setActionLoading(true);
     try {
       await userApi.approveDashboardAccess(
         approveUser._id,
@@ -174,38 +175,40 @@ export default function UsersPage() {
           reviewNotes,
           ...(role === "admin" && assignedModules !== undefined ? { assignedModules } : {}),
         },
-        token
-      )
-      toast.success(`Dashboard access approved for ${approveUser.displayName || approveUser.email}`)
-      setApproveUser(null)
-      fetchUsers()
+        token,
+      );
+      toast.success(
+        `Dashboard access approved for ${approveUser.displayName || approveUser.email}`,
+      );
+      setApproveUser(null);
+      fetchUsers();
     } catch (err) {
-      toast.error(err.message || "Failed to approve dashboard access")
+      toast.error(err.message || "Failed to approve dashboard access");
     } finally {
-      setActionLoading(false)
+      setActionLoading(false);
     }
-  }
+  };
 
   // Quick action: Reject dashboard access
   const handleRejectConfirm = async ({ reviewNotes }) => {
-    if (!rejectUser) return
-    setActionLoading(true)
+    if (!rejectUser) return;
+    setActionLoading(true);
     try {
-      await userApi.rejectDashboardAccess(rejectUser._id, { reviewNotes }, token)
-      toast.success(`Dashboard access rejected for ${rejectUser.displayName || rejectUser.email}`)
-      setRejectUser(null)
-      fetchUsers()
+      await userApi.rejectDashboardAccess(rejectUser._id, { reviewNotes }, token);
+      toast.success(`Dashboard access rejected for ${rejectUser.displayName || rejectUser.email}`);
+      setRejectUser(null);
+      fetchUsers();
     } catch (err) {
-      toast.error(err.message || "Failed to reject dashboard access")
+      toast.error(err.message || "Failed to reject dashboard access");
     } finally {
-      setActionLoading(false)
+      setActionLoading(false);
     }
-  }
+  };
 
   // Quick action: Change role
   const handleRoleConfirm = async ({ role: newRole, assignedModules }) => {
-    if (!roleUser) return
-    setActionLoading(true)
+    if (!roleUser) return;
+    setActionLoading(true);
     try {
       await userApi.updateUser(
         roleUser._id,
@@ -213,121 +216,123 @@ export default function UsersPage() {
           role: newRole,
           assignedModules: newRole === "admin" ? assignedModules : null,
         },
-        token
-      )
-      toast.success(`Role updated to ${newRole} for ${roleUser.displayName || roleUser.email}`)
-      setRoleUser(null)
-      fetchUsers()
+        token,
+      );
+      toast.success(`Role updated to ${newRole} for ${roleUser.displayName || roleUser.email}`);
+      setRoleUser(null);
+      fetchUsers();
     } catch (err) {
-      toast.error(err.message || "Failed to update user role")
+      toast.error(err.message || "Failed to update user role");
     } finally {
-      setActionLoading(false)
+      setActionLoading(false);
     }
-  }
+  };
 
   // Quick action: Assign modules to an admin
   const handleAssignModulesConfirm = async (assignedModules) => {
-    if (!modulesUser) return
-    setActionLoading(true)
+    if (!modulesUser) return;
+    setActionLoading(true);
     try {
-      await userApi.updateUser(modulesUser._id, { assignedModules }, token)
+      await userApi.updateUser(modulesUser._id, { assignedModules }, token);
       toast.success(
-        `Updated module permissions for ${modulesUser.displayName || modulesUser.email}`
-      )
-      setModulesUser(null)
-      fetchUsers()
+        `Updated module permissions for ${modulesUser.displayName || modulesUser.email}`,
+      );
+      setModulesUser(null);
+      fetchUsers();
     } catch (err) {
-      toast.error(err.message || "Failed to assign modules")
+      toast.error(err.message || "Failed to assign modules");
     } finally {
-      setActionLoading(false)
+      setActionLoading(false);
     }
-  }
+  };
 
   const activeSuperAdminCount = React.useMemo(
     () =>
       users.filter((u) => u.role === "superAdmin" && u.status === "active" && !u.isDeleted).length,
-    [users]
-  )
+    [users],
+  );
 
   const isSoleActiveSuperAdmin = (user) =>
     user?.role === "superAdmin" &&
     user?.status === "active" &&
     !user?.isDeleted &&
-    activeSuperAdminCount <= 1
+    activeSuperAdminCount <= 1;
 
   // Quick action: Activate / Inactivate / Block
   const handleStatusChange = async (user, nextStatus) => {
     if (!isSuperAdmin && user.role !== "customer") {
-      toast.error("Super Admin privileges required to change staff account status")
-      return
+      toast.error("Super Admin privileges required to change staff account status");
+      return;
     }
     if (nextStatus !== "active" && isSoleActiveSuperAdmin(user)) {
-      toast.error("At least one active Super Admin account must remain active")
-      return
+      toast.error("At least one active Super Admin account must remain active");
+      return;
     }
     try {
-      await userApi.updateUser(user._id, { status: nextStatus }, token)
-      toast.success(`Account status set to ${nextStatus} for ${user.displayName || user.email}`)
-      fetchUsers()
+      await userApi.updateUser(user._id, { status: nextStatus }, token);
+      toast.success(`Account status set to ${nextStatus} for ${user.displayName || user.email}`);
+      fetchUsers();
     } catch (err) {
-      toast.error(err.message || "Failed to update account status")
+      toast.error(err.message || "Failed to update account status");
     }
-  }
+  };
 
   // Quick action: Soft Delete / Restore
   const handleToggleDelete = async (user) => {
     if (!isSuperAdmin) {
-      toast.error("Super Admin privileges required to deactivate accounts")
-      return
+      toast.error("Super Admin privileges required to deactivate accounts");
+      return;
     }
-    const isDeleting = !user.isDeleted && user.status !== "deleted"
+    const isDeleting = !user.isDeleted && user.status !== "deleted";
     if (isDeleting && isSoleActiveSuperAdmin(user)) {
-      toast.error("Cannot deactivate the last active Super Admin account")
-      return
+      toast.error("Cannot deactivate the last active Super Admin account");
+      return;
     }
     try {
       if (isDeleting) {
-        await userApi.deleteUser(user._id, {}, token)
-        toast.success(`Account deactivated for ${user.displayName || user.email}`)
+        await userApi.deleteUser(user._id, {}, token);
+        toast.success(`Account deactivated for ${user.displayName || user.email}`);
       } else {
-        await userApi.restoreUser(user._id, token)
-        toast.success(`Account restored for ${user.displayName || user.email}`)
+        await userApi.restoreUser(user._id, token);
+        toast.success(`Account restored for ${user.displayName || user.email}`);
       }
-      fetchUsers()
+      fetchUsers();
     } catch (err) {
-      toast.error(err.message || "Failed to update account status")
+      toast.error(err.message || "Failed to update account status");
     }
-  }
+  };
 
   // Permanent deletion of entire user record (Super Admin only)
   const handlePermanentDeleteConfirm = async () => {
-    if (!permanentDeleteUser) return
-    setActionLoading(true)
+    if (!permanentDeleteUser) return;
+    setActionLoading(true);
     try {
-      await userApi.deleteUser(permanentDeleteUser._id, { permanent: true }, token)
-      toast.success(`Permanently deleted user ${permanentDeleteUser.displayName || permanentDeleteUser.email}`)
-      setPermanentDeleteUser(null)
-      fetchUsers()
+      await userApi.deleteUser(permanentDeleteUser._id, { permanent: true }, token);
+      toast.success(
+        `Permanently deleted user ${permanentDeleteUser.displayName || permanentDeleteUser.email}`,
+      );
+      setPermanentDeleteUser(null);
+      fetchUsers();
     } catch (err) {
-      toast.error(err.message || "Failed to permanently delete user")
+      toast.error(err.message || "Failed to permanently delete user");
     } finally {
-      setActionLoading(false)
+      setActionLoading(false);
     }
-  }
+  };
 
   // Compute stats
   const staffCount = React.useMemo(
     () => users.filter((u) => u.role === "admin" || u.role === "superAdmin").length,
-    [users]
-  )
+    [users],
+  );
   const pendingCount = React.useMemo(
     () => users.filter((u) => u.dashboardAccess?.status === "pending").length,
-    [users]
-  )
+    [users],
+  );
   const activeCount = React.useMemo(
     () => users.filter((u) => u.status === "active").length,
-    [users]
-  )
+    [users],
+  );
 
   return (
     <div className="space-y-6">
@@ -398,7 +403,9 @@ export default function UsersPage() {
           </CardContent>
         </Card>
 
-        <Card className={`shadow-xs ${pendingCount > 0 ? "border-amber-300 bg-amber-50/40 dark:bg-amber-950/20" : ""}`}>
+        <Card
+          className={`shadow-xs ${pendingCount > 0 ? "border-amber-300 bg-amber-50/40 dark:bg-amber-950/20" : ""}`}
+        >
           <CardHeader className="p-4 pb-2">
             <CardTitle className="text-xs font-medium uppercase text-muted-foreground">
               Pending Requests
@@ -424,7 +431,13 @@ export default function UsersPage() {
               />
             </div>
 
-            <Select value={roleFilter} onValueChange={(v) => { setRoleFilter(v); setPage(1); }}>
+            <Select
+              value={roleFilter}
+              onValueChange={(v) => {
+                setRoleFilter(v);
+                setPage(1);
+              }}
+            >
               <SelectTrigger className="h-9">
                 <SelectValue placeholder="All Roles" />
               </SelectTrigger>
@@ -436,7 +449,13 @@ export default function UsersPage() {
               </SelectContent>
             </Select>
 
-            <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1); }}>
+            <Select
+              value={statusFilter}
+              onValueChange={(v) => {
+                setStatusFilter(v);
+                setPage(1);
+              }}
+            >
               <SelectTrigger className="h-9">
                 <SelectValue placeholder="All Statuses" />
               </SelectTrigger>
@@ -449,7 +468,13 @@ export default function UsersPage() {
               </SelectContent>
             </Select>
 
-            <Select value={accessFilter} onValueChange={(v) => { setAccessFilter(v); setPage(1); }}>
+            <Select
+              value={accessFilter}
+              onValueChange={(v) => {
+                setAccessFilter(v);
+                setPage(1);
+              }}
+            >
               <SelectTrigger className="h-9">
                 <SelectValue placeholder="Dashboard Access" />
               </SelectTrigger>
@@ -493,13 +518,27 @@ export default function UsersPage() {
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell><Skeleton className="h-4 w-36" /></TableCell>
-                  <TableCell><Skeleton className="h-5 w-20" /></TableCell>
-                  <TableCell><Skeleton className="h-5 w-24" /></TableCell>
-                  <TableCell><Skeleton className="h-5 w-24" /></TableCell>
-                  <TableCell><Skeleton className="h-5 w-16" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-20" /></TableCell>
-                  <TableCell><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
+                  <TableCell>
+                    <Skeleton className="h-4 w-36" />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className="h-5 w-20" />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className="h-5 w-24" />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className="h-5 w-24" />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className="h-5 w-16" />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className="h-4 w-20" />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className="h-8 w-8 ml-auto" />
+                  </TableCell>
                 </TableRow>
               ))
             ) : users.length === 0 ? (
@@ -512,10 +551,10 @@ export default function UsersPage() {
                       variant="outline"
                       size="sm"
                       onClick={() => {
-                        setSearch("")
-                        setRoleFilter("__all")
-                        setStatusFilter("__all")
-                        setAccessFilter("__all")
+                        setSearch("");
+                        setRoleFilter("__all");
+                        setStatusFilter("__all");
+                        setAccessFilter("__all");
                       }}
                     >
                       Reset Filters
@@ -528,7 +567,7 @@ export default function UsersPage() {
                 const name =
                   user.displayName ||
                   `${user.firstName || ""} ${user.lastName || ""}`.trim() ||
-                  "Unnamed User"
+                  "Unnamed User";
                 const initials =
                   name
                     .split(" ")
@@ -536,12 +575,15 @@ export default function UsersPage() {
                     .map((p) => p[0])
                     .join("")
                     .slice(0, 2)
-                    .toUpperCase() || "US"
+                    .toUpperCase() || "US";
 
-                const isPending = user.dashboardAccess?.status === "pending"
+                const isPending = user.dashboardAccess?.status === "pending";
 
                 return (
-                  <TableRow key={user._id} className={user.isDeleted ? "opacity-60 bg-muted/20" : ""}>
+                  <TableRow
+                    key={user._id}
+                    className={user.isDeleted ? "opacity-60 bg-muted/20" : ""}
+                  >
                     <TableCell>
                       <div className="flex items-center gap-3">
                         <Avatar className="size-9 border">
@@ -570,8 +612,8 @@ export default function UsersPage() {
                           aria-label={`Copy email for ${user.email}`}
                           className="size-6 text-muted-foreground hover:text-foreground"
                           onClick={() => {
-                            navigator.clipboard.writeText(user.email)
-                            toast.success("Email copied")
+                            navigator.clipboard.writeText(user.email);
+                            toast.success("Email copied");
                           }}
                         >
                           <Copy className="size-3" />
@@ -654,10 +696,10 @@ export default function UsersPage() {
                           <DropdownMenuItem
                             onClick={() => {
                               if (!isSuperAdmin) {
-                                toast.error("Super Admin privileges required to change roles")
-                                return
+                                toast.error("Super Admin privileges required to change roles");
+                                return;
                               }
-                              setRoleUser(user)
+                              setRoleUser(user);
                             }}
                           >
                             <Shield className="mr-2 size-4" /> Change Role
@@ -723,7 +765,7 @@ export default function UsersPage() {
                       </DropdownMenu>
                     </TableCell>
                   </TableRow>
-                )
+                );
               })
             )}
           </TableBody>
@@ -815,7 +857,8 @@ export default function UsersPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Entire User Account?</AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently removes <strong>{permanentDeleteUser?.displayName || permanentDeleteUser?.email}</strong>{" "}
+              This permanently removes{" "}
+              <strong>{permanentDeleteUser?.displayName || permanentDeleteUser?.email}</strong>{" "}
               along with their cart and wishlist data from MongoDB. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -832,5 +875,5 @@ export default function UsersPage() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
-  )
+  );
 }

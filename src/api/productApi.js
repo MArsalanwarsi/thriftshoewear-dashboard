@@ -1,6 +1,6 @@
-import { createApiClient, dedupedGet, encodeSegment } from "./client"
+import { createApiClient, dedupedGet, encodeSegment } from "./client";
 
-export const productClient = createApiClient("/products")
+export const productClient = createApiClient("/products");
 
 export const productApi = {
   getProducts: (params = {}, token) => dedupedGet(productClient, "", { params, token }),
@@ -15,6 +15,6 @@ export const productApi = {
     productClient.delete(`/${encodeSegment(id)}`, { params, token }),
   restoreProduct: (id, token) =>
     productClient.patch(`/${encodeSegment(id)}/restore`, {}, { token }),
-}
+};
 
-export default productApi
+export default productApi;

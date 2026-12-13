@@ -1,9 +1,9 @@
-import PageView from "@/components/pages/ProductsPage"
+import PageView from "@/components/pages/ProductsPage";
 
 export const metadata = {
   title: "Products",
-}
+};
 
 export default function Page() {
-  return <PageView />
+  return <PageView />;
 }

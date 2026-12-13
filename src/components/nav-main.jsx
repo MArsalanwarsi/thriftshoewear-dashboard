@@ -1,13 +1,9 @@
-"use client"
+"use client";
 
-import { ChevronRight } from "lucide-react"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible"
+import { ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -17,42 +13,38 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
-} from "@/components/ui/sidebar"
+} from "@/components/ui/sidebar";
 
 export function NavMain({ items = [], label }) {
-  const pathname = usePathname() || "/"
+  const pathname = usePathname() || "/";
 
   const checkActive = (url) => {
-    if (!url) return false
-    if (url === "/") return pathname === "/"
-    return pathname === url || pathname.startsWith(`${url}/`)
-  }
+    if (!url) return false;
+    if (url === "/") return pathname === "/";
+    return pathname === url || pathname.startsWith(`${url}/`);
+  };
 
   return (
     <SidebarGroup>
       <SidebarGroupLabel>{label || items[0]?.platform || "Operations"}</SidebarGroupLabel>
       <SidebarMenu>
         {items.map((item) => {
-          const hasChildren = Array.isArray(item.items) && item.items.length > 0
-          const isItemDirectlyActive = checkActive(item.url)
-          const hasActiveChild = hasChildren && item.items.some((sub) => checkActive(sub.url))
-          const isItemActive = isItemDirectlyActive || hasActiveChild
+          const hasChildren = Array.isArray(item.items) && item.items.length > 0;
+          const isItemDirectlyActive = checkActive(item.url);
+          const hasActiveChild = hasChildren && item.items.some((sub) => checkActive(sub.url));
+          const isItemActive = isItemDirectlyActive || hasActiveChild;
 
           if (!hasChildren) {
             return (
               <SidebarMenuItem key={item.title}>
-                <SidebarMenuButton
-                  asChild
-                  tooltip={item.title}
-                  isActive={isItemDirectlyActive}
-                >
+                <SidebarMenuButton asChild tooltip={item.title} isActive={isItemDirectlyActive}>
                   <Link href={item.url}>
                     {item.icon && <item.icon />}
                     <span>{item.title}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
-            )
+            );
           }
 
           return (
@@ -73,7 +65,7 @@ export function NavMain({ items = [], label }) {
                 <CollapsibleContent>
                   <SidebarMenuSub>
                     {item.items.map((subItem) => {
-                      const isSubActive = checkActive(subItem.url)
+                      const isSubActive = checkActive(subItem.url);
                       return (
                         <SidebarMenuSubItem key={subItem.title}>
                           <SidebarMenuSubButton asChild isActive={isSubActive}>
@@ -83,17 +75,17 @@ export function NavMain({ items = [], label }) {
                             </Link>
                           </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
-                      )
+                      );
                     })}
                   </SidebarMenuSub>
                 </CollapsibleContent>
               </SidebarMenuItem>
             </Collapsible>
-          )
+          );
         })}
       </SidebarMenu>
     </SidebarGroup>
-  )
+  );
 }
 
-export default NavMain
+export default NavMain;

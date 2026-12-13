@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import * as React from "react"
+import * as React from "react";
 import {
   ArrowRight,
   Banknote,
@@ -10,20 +10,14 @@ import {
   ShieldCheck,
   Sparkles,
   Truck,
-} from "lucide-react"
+} from "lucide-react";
 
-import { ImageUpload } from "@/components/common/ImageUpload"
-import { Badge } from "@/components/ui/badge"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
+import { ImageUpload } from "@/components/common/ImageUpload";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 
 const PREVIEW_PILLARS = [
   { label: "1-of-1 Verified Authentic", icon: ShieldCheck },
@@ -31,14 +25,13 @@ const PREVIEW_PILLARS = [
   { label: "Bench-Measured Sizing", icon: Ruler },
   { label: "Transparent PKR Pricing", icon: Banknote },
   { label: "Nationwide COD", icon: Truck },
-]
+];
 
 export function EditorialBannerSettingsCard({ form, onChange }) {
   const headline =
-    form.editorialBannerHeadline ||
-    "Curated 1-of-1 footwear & vintage, authenticated by hand."
-  const ctaText = form.editorialBannerCtaText || "Shop now"
-  const previewImageUrl = (form.editorialBannerImageUrl || "").trim()
+    form.editorialBannerHeadline || "Curated 1-of-1 footwear & vintage, authenticated by hand.";
+  const ctaText = form.editorialBannerCtaText || "Shop now";
+  const previewImageUrl = (form.editorialBannerImageUrl || "").trim();
 
   return (
     <Card>
@@ -50,7 +43,8 @@ export function EditorialBannerSettingsCard({ form, onChange }) {
               Dark Editorial Value Banner
             </CardTitle>
             <CardDescription>
-              Full-width dark editorial statement band displayed directly beneath the Brand Marquee Strip and above the Community Lookbook.
+              Full-width dark editorial statement band displayed directly beneath the Brand Marquee
+              Strip and above the Community Lookbook.
             </CardDescription>
           </div>
 
@@ -119,8 +113,8 @@ export function EditorialBannerSettingsCard({ form, onChange }) {
             <ImageUpload
               value={form.editorialBannerImageUrl || ""}
               onChange={(url, result) => {
-                onChange("editorialBannerImageUrl", url || "")
-                onChange("editorialBannerImagePublicId", result?.key || result?.publicId || "")
+                onChange("editorialBannerImageUrl", url || "");
+                onChange("editorialBannerImagePublicId", result?.key || result?.publicId || "");
               }}
               folder="editorial-banner"
               label="Studio Product Backdrop"
@@ -155,9 +149,12 @@ export function EditorialBannerSettingsCard({ form, onChange }) {
 
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-5 lg:col-span-7">
                 {PREVIEW_PILLARS.map((pillar) => {
-                  const Icon = pillar.icon
+                  const Icon = pillar.icon;
                   return (
-                    <div key={pillar.label} className="flex flex-col items-center gap-2 text-center">
+                    <div
+                      key={pillar.label}
+                      className="flex flex-col items-center gap-2 text-center"
+                    >
                       <span className="flex size-10 items-center justify-center rounded-full border border-[#FAF9F6]/70">
                         <Icon className="size-4 text-[#FAF9F6]" strokeWidth={1.5} />
                       </span>
@@ -165,7 +162,7 @@ export function EditorialBannerSettingsCard({ form, onChange }) {
                         {pillar.label}
                       </span>
                     </div>
-                  )
+                  );
                 })}
               </div>
             </div>
@@ -185,5 +182,5 @@ export function EditorialBannerSettingsCard({ form, onChange }) {
         </div>
       </CardContent>
     </Card>
-  )
+  );
 }

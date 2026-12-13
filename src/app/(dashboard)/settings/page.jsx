@@ -1,9 +1,9 @@
-import PageView from "@/components/pages/SettingsPage"
+import PageView from "@/components/pages/SettingsPage";
 
 export const metadata = {
   title: "Settings",
-}
+};
 
 export default function Page() {
-  return <PageView />
+  return <PageView />;
 }

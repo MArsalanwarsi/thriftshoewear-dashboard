@@ -1,4 +1,4 @@
-import * as React from "react"
+import * as React from "react";
 import {
   Banknote,
   Building2,
@@ -12,15 +12,15 @@ import {
   User,
   Wallet,
   XCircle,
-} from "lucide-react"
-import { Badge } from "@/components/ui/badge"
-import { cn } from "@/lib/utils"
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 /**
  * RoleBadge renders a stylized role tag with icon using semantic badge variants.
  */
 export function RoleBadge({ role }) {
-  const normalized = String(role || "customer").toLowerCase()
+  const normalized = String(role || "customer").toLowerCase();
 
   if (normalized === "superadmin") {
     return (
@@ -28,7 +28,7 @@ export function RoleBadge({ role }) {
         <ShieldAlert className="size-3" />
         Super Admin
       </Badge>
-    )
+    );
   }
 
   if (normalized === "admin") {
@@ -37,7 +37,7 @@ export function RoleBadge({ role }) {
         <ShieldCheck className="size-3" />
         Admin
       </Badge>
-    )
+    );
   }
 
   return (
@@ -45,14 +45,14 @@ export function RoleBadge({ role }) {
       <User className="size-3" />
       Customer
     </Badge>
-  )
+  );
 }
 
 /**
  * AccessStatusBadge renders dashboard access request progression.
  */
 export function AccessStatusBadge({ status }) {
-  const normalized = String(status || "none").toLowerCase()
+  const normalized = String(status || "none").toLowerCase();
 
   switch (normalized) {
     case "pending":
@@ -61,28 +61,28 @@ export function AccessStatusBadge({ status }) {
           <Clock className="size-3" />
           Pending Review
         </Badge>
-      )
+      );
     case "approved":
       return (
         <Badge variant="success" className="font-medium">
           <CheckCircle2 className="size-3" />
           Approved
         </Badge>
-      )
+      );
     case "rejected":
       return (
         <Badge variant="destructive" className="font-medium">
           <XCircle className="size-3" />
           Rejected
         </Badge>
-      )
+      );
     default:
       return (
         <Badge variant="muted" className="text-muted-foreground">
           <Minus className="size-3" />
           None
         </Badge>
-      )
+      );
   }
 }
 
@@ -100,7 +100,7 @@ export function VerificationBadge({ verified }) {
       <Clock className="size-3" />
       Unverified
     </Badge>
-  )
+  );
 }
 
 const PAYMENT_METHOD_STYLES = {
@@ -160,28 +160,25 @@ const PAYMENT_METHOD_STYLES = {
     variant: "muted",
     className: "",
   },
-}
+};
 
 /**
  * PaymentMethodBadge displays stylized payment channels with icons.
  */
 export function PaymentMethodBadge({ method, className }) {
-  const key = String(method || "manual").toLowerCase()
+  const key = String(method || "manual").toLowerCase();
   const config = PAYMENT_METHOD_STYLES[key] || {
     label: String(method || "Manual").replaceAll("_", " "),
     icon: CreditCard,
     variant: "muted",
     className: "",
-  }
-  const IconComp = config.icon
+  };
+  const IconComp = config.icon;
 
   return (
-    <Badge
-      variant={config.variant}
-      className={cn("font-medium", config.className, className)}
-    >
+    <Badge variant={config.variant} className={cn("font-medium", config.className, className)}>
       <IconComp className="size-3" />
       {config.label}
     </Badge>
-  )
+  );
 }

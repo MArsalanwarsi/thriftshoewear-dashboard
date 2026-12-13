@@ -1,8 +1,8 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
+import * as React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -10,8 +10,8 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb"
-import { cn } from "@/lib/utils"
+} from "@/components/ui/breadcrumb";
+import { cn } from "@/lib/utils";
 
 const ROUTE_LABELS = {
   products: "Products",
@@ -30,7 +30,7 @@ const ROUTE_LABELS = {
   logs: "Audit Logs",
   features: "Feature Controls",
   overview: "Overview",
-}
+};
 
 const RESOURCE_SINGULARS = {
   products: "Product",
@@ -43,29 +43,27 @@ const RESOURCE_SINGULARS = {
   reviews: "Review",
   assets: "Asset",
   logs: "Log",
-}
+};
 
 function formatSegmentLabel(segment, prevSegment) {
   if (ROUTE_LABELS[segment]) {
-    return ROUTE_LABELS[segment]
+    return ROUTE_LABELS[segment];
   }
 
   if (/^[a-fA-F0-9]{24}$/.test(segment)) {
-    const singular = prevSegment ? RESOURCE_SINGULARS[prevSegment] || "Item" : "Item"
-    return `${singular} #${segment.slice(-6).toUpperCase()}`
+    const singular = prevSegment ? RESOURCE_SINGULARS[prevSegment] || "Item" : "Item";
+    return `${singular} #${segment.slice(-6).toUpperCase()}`;
   }
 
   if (/^\d+$/.test(segment)) {
-    return `#${segment}`
+    return `#${segment}`;
   }
 
-  return segment
-    .replace(/[-_]/g, " ")
-    .replace(/\b\w/g, (char) => char.toUpperCase())
+  return segment.replace(/[-_]/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
 export function DynamicBreadcrumbs({ className, customItems }) {
-  const pathname = usePathname() || "/"
+  const pathname = usePathname() || "/";
 
   if (customItems && Array.isArray(customItems) && customItems.length > 0) {
     return (
@@ -77,7 +75,7 @@ export function DynamicBreadcrumbs({ className, customItems }) {
             </BreadcrumbLink>
           </BreadcrumbItem>
           {customItems.map((item, index) => {
-            const isLast = index === customItems.length - 1
+            const isLast = index === customItems.length - 1;
             return (
               <React.Fragment key={item.href || index}>
                 <BreadcrumbSeparator />
@@ -91,14 +89,14 @@ export function DynamicBreadcrumbs({ className, customItems }) {
                   )}
                 </BreadcrumbItem>
               </React.Fragment>
-            )
+            );
           })}
         </BreadcrumbList>
       </Breadcrumb>
-    )
+    );
   }
 
-  const pathnames = pathname.split("/").filter(Boolean)
+  const pathnames = pathname.split("/").filter(Boolean);
 
   if (pathnames.length === 0) {
     return (
@@ -109,7 +107,7 @@ export function DynamicBreadcrumbs({ className, customItems }) {
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
-    )
+    );
   }
 
   return (
@@ -122,17 +120,19 @@ export function DynamicBreadcrumbs({ className, customItems }) {
         </BreadcrumbItem>
 
         {pathnames.map((segment, index) => {
-          const isLast = index === pathnames.length - 1
-          const url = `/${pathnames.slice(0, index + 1).join("/")}`
-          const prevSegment = index > 0 ? pathnames[index - 1] : null
-          const label = formatSegmentLabel(segment, prevSegment)
+          const isLast = index === pathnames.length - 1;
+          const url = `/${pathnames.slice(0, index + 1).join("/")}`;
+          const prevSegment = index > 0 ? pathnames[index - 1] : null;
+          const label = formatSegmentLabel(segment, prevSegment);
 
-          const isIntermediate = !isLast && index > 0
-          const itemClasses = isIntermediate ? "hidden md:inline-flex" : undefined
+          const isIntermediate = !isLast && index > 0;
+          const itemClasses = isIntermediate ? "hidden md:inline-flex" : undefined;
 
           return (
             <React.Fragment key={url}>
-              <BreadcrumbSeparator className={isIntermediate ? "hidden md:inline-flex" : undefined} />
+              <BreadcrumbSeparator
+                className={isIntermediate ? "hidden md:inline-flex" : undefined}
+              />
               <BreadcrumbItem className={itemClasses}>
                 {isLast ? (
                   <BreadcrumbPage>{label}</BreadcrumbPage>
@@ -143,11 +143,11 @@ export function DynamicBreadcrumbs({ className, customItems }) {
                 )}
               </BreadcrumbItem>
             </React.Fragment>
-          )
+          );
         })}
       </BreadcrumbList>
     </Breadcrumb>
-  )
+  );
 }
 
-export default DynamicBreadcrumbs
+export default DynamicBreadcrumbs;

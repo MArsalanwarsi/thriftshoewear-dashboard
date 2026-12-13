@@ -1,25 +1,25 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import dynamic from "next/dynamic"
-import { toast } from "sonner"
-import {
-  FolderOpen,
-  Trash2,
-  UploadCloud,
-  X,
-} from "lucide-react"
+import * as React from "react";
+import dynamic from "next/dynamic";
+import { toast } from "sonner";
+import { FolderOpen, Trash2, UploadCloud, X } from "lucide-react";
 
-import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 const MediaGalleryDialog = dynamic(
   () => import("./MediaGalleryDialog").then((m) => m.MediaGalleryDialog),
-  { ssr: false }
-)
-import { ALLOWED_RASTER_MIME, fetchMediaUsage, uploadSingle, validateRasterImages } from "@/api/uploadApi"
-import { compressImageBeforeUpload } from "@/lib/imageCompression"
-import { MediaDeleteAlertDialog } from "./MediaDeleteAlertDialog"
-import { UploadDropzone, UploadProgressBar } from "./UploadDropzone"
+  { ssr: false },
+);
+import {
+  ALLOWED_RASTER_MIME,
+  fetchMediaUsage,
+  uploadSingle,
+  validateRasterImages,
+} from "@/api/uploadApi";
+import { compressImageBeforeUpload } from "@/lib/imageCompression";
+import { MediaDeleteAlertDialog } from "./MediaDeleteAlertDialog";
+import { UploadDropzone, UploadProgressBar } from "./UploadDropzone";
 
 export function ImageUpload({
   value = "",
@@ -32,73 +32,76 @@ export function ImageUpload({
   className = "",
 }) {
   // Support value as string or object { url }
-  const currentUrl = typeof value === "object" && value !== null ? value.url : value || ""
+  const currentUrl = typeof value === "object" && value !== null ? value.url : value || "";
 
-  const [previewUrl, setPreviewUrl] = React.useState("")
-  const [uploading, setUploading] = React.useState(false)
-  const [progress, setProgress] = React.useState(0)
-  const [galleryOpen, setGalleryOpen] = React.useState(false)
-  const [deletePromptOpen, setDeletePromptOpen] = React.useState(false)
+  const [previewUrl, setPreviewUrl] = React.useState("");
+  const [uploading, setUploading] = React.useState(false);
+  const [progress, setProgress] = React.useState(0);
+  const [galleryOpen, setGalleryOpen] = React.useState(false);
+  const [deletePromptOpen, setDeletePromptOpen] = React.useState(false);
 
-  const fileInputRef = React.useRef(null)
+  const fileInputRef = React.useRef(null);
 
   // Handle local file selection
   const handleFile = async (file) => {
-    if (!file) return
-    const check = validateRasterImages([file], { maxFiles: 1, allowedMimeTypes: ALLOWED_RASTER_MIME })
+    if (!file) return;
+    const check = validateRasterImages([file], {
+      maxFiles: 1,
+      allowedMimeTypes: ALLOWED_RASTER_MIME,
+    });
     if (!check.ok) {
-      return toast.error(check.error)
+      return toast.error(check.error);
     }
 
     // Instant local preview
-    const localBlob = URL.createObjectURL(file)
-    setPreviewUrl(localBlob)
-    setUploading(true)
-    setProgress(5)
+    const localBlob = URL.createObjectURL(file);
+    setPreviewUrl(localBlob);
+    setUploading(true);
+    setProgress(5);
 
     try {
-      const optimizedFile = await compressImageBeforeUpload(file)
-      const result = await uploadSingle(optimizedFile, (pct) => setProgress(pct), { folder })
-      setProgress(100)
-      onChange?.(result.url, result)
-      toast.success("Image compressed to WebP and uploaded to Cloudflare R2")
+      const optimizedFile = await compressImageBeforeUpload(file);
+      const result = await uploadSingle(optimizedFile, (pct) => setProgress(pct), { folder });
+      setProgress(100);
+      onChange?.(result.url, result);
+      toast.success("Image compressed to WebP and uploaded to Cloudflare R2");
     } catch (err) {
-      toast.error(err.message || "Upload failed")
+      toast.error(err.message || "Upload failed");
       // Revert preview to currentUrl
-      setPreviewUrl("")
+      setPreviewUrl("");
     } finally {
-      setUploading(false)
-      setProgress(0)
-      if (fileInputRef.current) fileInputRef.current.value = ""
+      setUploading(false);
+      setProgress(0);
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
-  }
+  };
 
   // Handle removal
   const handleClear = () => {
-    setPreviewUrl("")
-    onChange?.("", null)
-  }
+    setPreviewUrl("");
+    onChange?.("", null);
+  };
 
   // Handle gallery picker selection
   const handleGallerySelect = (selected) => {
-    const chosenUrl = typeof selected === "string" ? selected : selected?.url
+    const chosenUrl = typeof selected === "string" ? selected : selected?.url;
     if (chosenUrl) {
-      setPreviewUrl("")
-      onChange?.(chosenUrl, selected)
-      toast.success("Image selected from Media Library")
+      setPreviewUrl("");
+      onChange?.(chosenUrl, selected);
+      toast.success("Image selected from Media Library");
     }
-  }
+  };
 
-  const activeDisplayUrl = previewUrl || currentUrl
+  const activeDisplayUrl = previewUrl || currentUrl;
 
   const aspectClass =
     aspectRatio === "square"
       ? "aspect-square max-h-48"
       : aspectRatio === "video"
-      ? "aspect-video max-h-48"
-      : aspectRatio === "wide"
-      ? "aspect-[21/9] max-h-36"
-      : "min-h-36 max-h-48"
+        ? "aspect-video max-h-48"
+        : aspectRatio === "wide"
+          ? "aspect-[21/9] max-h-36"
+          : "min-h-36 max-h-48";
 
   return (
     <div className={`space-y-1.5 ${className}`}>
@@ -112,7 +115,7 @@ export function ImageUpload({
         disabled={disabled || uploading}
         onChange={(e) => {
           if (e.target.files && e.target.files.length > 0) {
-            handleFile(e.target.files[0])
+            handleFile(e.target.files[0]);
           }
         }}
       />
@@ -126,7 +129,7 @@ export function ImageUpload({
               alt={label || "Uploaded preview"}
               className="max-h-full max-w-full object-contain rounded"
               onError={(e) => {
-                e.currentTarget.style.display = "none"
+                e.currentTarget.style.display = "none";
               }}
             />
           </div>
@@ -225,8 +228,8 @@ export function ImageUpload({
               size="sm"
               className="h-7 text-xs px-2.5 font-medium"
               onClick={(e) => {
-                e.stopPropagation()
-                setGalleryOpen(true)
+                e.stopPropagation();
+                setGalleryOpen(true);
               }}
             >
               <FolderOpen className="mr-1 size-3.5" /> Media Gallery
@@ -235,9 +238,7 @@ export function ImageUpload({
         </UploadDropzone>
       )}
 
-      {helperText && (
-        <p className="text-[11px] text-muted-foreground">{helperText}</p>
-      )}
+      {helperText && <p className="text-[11px] text-muted-foreground">{helperText}</p>}
 
       {/* Media Gallery Dialog */}
       <MediaGalleryDialog
@@ -264,7 +265,7 @@ export function ImageUpload({
         }
       />
     </div>
-  )
+  );
 }
 
-export default ImageUpload
+export default ImageUpload;

@@ -1,6 +1,6 @@
-import { createApiClient, dedupedGet, encodeSegment } from "./client"
+import { createApiClient, dedupedGet, encodeSegment } from "./client";
 
-export const logClient = createApiClient("/logs")
+export const logClient = createApiClient("/logs");
 
 export const logApi = {
   getLogs: (params = {}, token) => dedupedGet(logClient, "", { params, token }),
@@ -10,6 +10,6 @@ export const logApi = {
     logClient.delete(`/${encodeSegment(id)}`, { data: body, token }),
   clearLogs: (body = {}, token) => logClient.delete("", { data: body, token }),
   reportClientLog: (payload, config = {}) => logClient.post("/client", payload, config),
-}
+};
 
-export default logApi
+export default logApi;

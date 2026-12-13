@@ -1,9 +1,9 @@
-"use client"
+"use client";
 
-import Link from "next/link"
-import { ArrowLeft } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /**
  * AdminPageHeader standardizes top page headers across all admin list, detail, and form views.
@@ -21,11 +21,16 @@ export function AdminPageHeader({
   variant = "page",
   className,
 }) {
-  const Heading = titleAs
+  const Heading = titleAs;
 
   if (variant === "detail") {
     return (
-      <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between", className)}>
+      <div
+        className={cn(
+          "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between",
+          className,
+        )}
+      >
         <div className="flex items-start gap-3">
           {backHref ? (
             <Button variant="outline" size="sm" asChild className="mt-0.5 h-8 px-2">
@@ -35,7 +40,14 @@ export function AdminPageHeader({
               </Link>
             </Button>
           ) : onBack ? (
-            <Button variant="outline" size="icon" type="button" onClick={onBack} className="mt-0.5" aria-label="Go back">
+            <Button
+              variant="outline"
+              size="icon"
+              type="button"
+              onClick={onBack}
+              className="mt-0.5"
+              aria-label="Go back"
+            >
               <ArrowLeft className="size-4" />
             </Button>
           ) : null}
@@ -54,11 +66,16 @@ export function AdminPageHeader({
           </div>
         )}
       </div>
-    )
+    );
   }
 
   return (
-    <div className={cn("flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between", className)}>
+    <div
+      className={cn(
+        "flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between",
+        className,
+      )}
+    >
       <div className="space-y-1">
         <div className="flex flex-wrap items-center gap-2.5">
           {backHref && (
@@ -85,7 +102,7 @@ export function AdminPageHeader({
         </div>
       )}
     </div>
-  )
+  );
 }
 
-export default AdminPageHeader
+export default AdminPageHeader;

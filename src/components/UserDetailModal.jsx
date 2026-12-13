@@ -1,25 +1,25 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { Calendar, Mail, MapPin, Phone, Shield, User } from "lucide-react"
-import { formatDate, userDisplayName, userInitials } from "@/lib/format"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Button } from "@/components/ui/button"
+import * as React from "react";
+import { Calendar, Mail, MapPin, Phone, Shield, User } from "lucide-react";
+import { formatDate, userDisplayName, userInitials } from "@/lib/format";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
-import StatusBadge from "@/components/StatusBadge"
-import { AccessStatusBadge, RoleBadge, VerificationBadge } from "@/components/UserBadges"
+} from "@/components/ui/dialog";
+import StatusBadge from "@/components/StatusBadge";
+import { AccessStatusBadge, RoleBadge, VerificationBadge } from "@/components/UserBadges";
 
 export function UserDetailModal({ user, open, onOpenChange }) {
-  if (!user) return null
+  if (!user) return null;
 
-  const displayName = userDisplayName(user)
-  const initials = userInitials(user, "US")
+  const displayName = userDisplayName(user);
+  const initials = userInitials(user, "US");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -91,7 +91,9 @@ export function UserDetailModal({ user, open, onOpenChange }) {
               {user.dashboardAccess?.requestedRole && (
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-muted-foreground">Requested Role</span>
-                  <span className="font-mono font-medium">{user.dashboardAccess.requestedRole}</span>
+                  <span className="font-mono font-medium">
+                    {user.dashboardAccess.requestedRole}
+                  </span>
                 </div>
               )}
               {user.dashboardAccess?.requestedAt && (
@@ -158,5 +160,5 @@ export function UserDetailModal({ user, open, onOpenChange }) {
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

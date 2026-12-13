@@ -1,20 +1,20 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { XCircle } from "lucide-react"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { InlineAlertBanner } from "@/components/common/FeedbackBanners"
-import { StaffActionDialog } from "@/components/StaffActionDialog"
-import { sanitizePlainText } from "@/lib/sanitize"
+import * as React from "react";
+import { XCircle } from "lucide-react";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { InlineAlertBanner } from "@/components/common/FeedbackBanners";
+import { StaffActionDialog } from "@/components/StaffActionDialog";
+import { sanitizePlainText } from "@/lib/sanitize";
 
 function RejectAccessForm({ user, open, onOpenChange, onConfirm, loading, isSuperAdmin }) {
-  const [reviewNotes, setReviewNotes] = React.useState("")
+  const [reviewNotes, setReviewNotes] = React.useState("");
 
   const handleSubmit = (e) => {
-    e.preventDefault()
-    onConfirm({ reviewNotes: sanitizePlainText(reviewNotes, { multiline: true, maxLength: 500 }) })
-  }
+    e.preventDefault();
+    onConfirm({ reviewNotes: sanitizePlainText(reviewNotes, { multiline: true, maxLength: 500 }) });
+  };
 
   return (
     <StaffActionDialog
@@ -50,10 +50,10 @@ function RejectAccessForm({ user, open, onOpenChange, onConfirm, loading, isSupe
         <strong>inactive</strong>.
       </InlineAlertBanner>
     </StaffActionDialog>
-  )
+  );
 }
 
 export function RejectAccessModal(props) {
-  if (!props.open || !props.user) return null
-  return <RejectAccessForm key={props.user._id || props.user.email} {...props} />
+  if (!props.open || !props.user) return null;
+  return <RejectAccessForm key={props.user._id || props.user.email} {...props} />;
 }

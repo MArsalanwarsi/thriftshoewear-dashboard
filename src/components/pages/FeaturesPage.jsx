@@ -1,22 +1,19 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { useSelector } from "react-redux"
-import { toast } from "sonner"
-import { LockKeyhole, RefreshCw, SlidersHorizontal } from "lucide-react"
+import * as React from "react";
+import { useSelector } from "react-redux";
+import { toast } from "sonner";
+import { LockKeyhole, RefreshCw, SlidersHorizontal } from "lucide-react";
 
-import {
-  useGetFeaturesQuery,
-  useUpdateFeaturesMutation,
-} from "@/redux/hooks"
-import { formatDate } from "@/lib/format"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { AdminPageHeader } from "@/components/common/AdminPageHeader"
-import { AccessDeniedCard } from "@/components/common/FeedbackBanners"
-import { SuperAdminAuthDialog } from "@/components/common/OrderActionDialogs"
-import { CardGridSkeleton } from "@/components/common/TableStates"
-import { ToggleSwitchCard } from "@/components/common/ToggleSwitchCard"
+import { useGetFeaturesQuery, useUpdateFeaturesMutation } from "@/redux/hooks";
+import { formatDate } from "@/lib/format";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { AdminPageHeader } from "@/components/common/AdminPageHeader";
+import { AccessDeniedCard } from "@/components/common/FeedbackBanners";
+import { SuperAdminAuthDialog } from "@/components/common/OrderActionDialogs";
+import { CardGridSkeleton } from "@/components/common/TableStates";
+import { ToggleSwitchCard } from "@/components/common/ToggleSwitchCard";
 
 export const FEATURE_CATALOG = [
   {
@@ -64,12 +61,12 @@ export const FEATURE_CATALOG = [
     label: "Catalog Search",
     description: "Controls full-text product search in the storefront header and shop filters.",
   },
-]
+];
 
 export default function FeaturesPage() {
-  const token = useSelector((state) => state.auth?.token)
-  const user = useSelector((state) => state.auth?.user)
-  const isSuperAdmin = user?.role === "superAdmin"
+  const token = useSelector((state) => state.auth?.token);
+  const user = useSelector((state) => state.auth?.user);
+  const isSuperAdmin = user?.role === "superAdmin";
 
   const {
     data: featuresRes,
@@ -77,71 +74,66 @@ export default function FeaturesPage() {
     isFetching,
     error: featuresError,
     refetch: fetchFeatures,
-  } = useGetFeaturesQuery(undefined, { skip: !token || !isSuperAdmin })
-  const [updateFeaturesMutation] = useUpdateFeaturesMutation()
+  } = useGetFeaturesQuery(undefined, { skip: !token || !isSuperAdmin });
+  const [updateFeaturesMutation] = useUpdateFeaturesMutation();
 
-  const features = React.useMemo(
-    () => featuresRes?.data?.features || {},
-    [featuresRes]
-  )
-  const updatedAt = featuresRes?.data?.updatedAt || null
-  const loading = isLoading || isFetching
+  const features = React.useMemo(() => featuresRes?.data?.features || {}, [featuresRes]);
+  const updatedAt = featuresRes?.data?.updatedAt || null;
+  const loading = isLoading || isFetching;
 
-  const [pendingToggle, setPendingToggle] = React.useState(null)
-  const [submitting, setSubmitting] = React.useState(false)
-  const [authError, setAuthError] = React.useState("")
+  const [pendingToggle, setPendingToggle] = React.useState(null);
+  const [submitting, setSubmitting] = React.useState(false);
+  const [authError, setAuthError] = React.useState("");
 
   React.useEffect(() => {
     if (featuresError) {
-      toast.error(featuresError.message || "Failed to load feature controls")
+      toast.error(featuresError.message || "Failed to load feature controls");
     }
-  }, [featuresError])
+  }, [featuresError]);
 
   const openVerificationModal = (item) => {
-    const current = features[item.key] !== false
+    const current = features[item.key] !== false;
     setPendingToggle({
       key: item.key,
       label: item.label,
       nextActive: !current,
-    })
-    setAuthError("")
-  }
+    });
+    setAuthError("");
+  };
 
   const handleConfirmToggle = async (password) => {
-    if (!pendingToggle) return
+    if (!pendingToggle) return;
     if (!password.trim()) {
-      setAuthError("Super admin password is required to unlock feature changes.")
-      return
+      setAuthError("Super admin password is required to unlock feature changes.");
+      return;
     }
 
-    setSubmitting(true)
-    setAuthError("")
+    setSubmitting(true);
+    setAuthError("");
     try {
       await updateFeaturesMutation({
         password,
         key: pendingToggle.key,
         active: pendingToggle.nextActive,
-      }).unwrap()
+      }).unwrap();
       toast.success(
         `${pendingToggle.label} set to ${pendingToggle.nextActive ? "Active" : "Inactive"}.`,
-      )
-      setPendingToggle(null)
+      );
+      setPendingToggle(null);
     } catch (err) {
-      setAuthError(err.message || "Verification failed")
+      setAuthError(err.message || "Verification failed");
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   if (!isSuperAdmin) {
     return (
-      <AccessDeniedCard
-        message="Storefront capability switches are strictly restricted to Super Admin accounts."
-      />
-    )
+      <AccessDeniedCard message="Storefront capability switches are strictly restricted to Super Admin accounts." />
+    );
   }
 
-  const activeCount = FEATURE_CATALOG.filter((item) => features[item.key] !== false).length
+  const activeCount = FEATURE_CATALOG.filter((item) => features[item.key] !== false).length;
 
   return (
     <div className="flex flex-col gap-6">
@@ -174,7 +166,7 @@ export default function FeaturesPage() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {FEATURE_CATALOG.map((item) => {
-            const isActive = features[item.key] !== false
+            const isActive = features[item.key] !== false;
             return (
               <ToggleSwitchCard
                 key={item.key}
@@ -190,7 +182,7 @@ export default function FeaturesPage() {
                 ariaLabel={`Toggle ${item.label}`}
                 tone={isActive ? "default" : "warning"}
               />
-            )
+            );
           })}
         </div>
       )}
@@ -199,8 +191,8 @@ export default function FeaturesPage() {
         open={Boolean(pendingToggle)}
         onOpenChange={(open) => {
           if (!open && !submitting) {
-            setPendingToggle(null)
-            setAuthError("")
+            setPendingToggle(null);
+            setAuthError("");
           }
         }}
         title="Confirm Super Admin Password"
@@ -218,5 +210,5 @@ export default function FeaturesPage() {
         onConfirm={handleConfirmToggle}
       />
     </div>
-  )
+  );
 }

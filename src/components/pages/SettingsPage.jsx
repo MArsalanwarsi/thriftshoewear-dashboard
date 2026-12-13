@@ -1,8 +1,8 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { useSelector } from "react-redux"
-import { toast } from "sonner"
+import * as React from "react";
+import { useSelector } from "react-redux";
+import { toast } from "sonner";
 import {
   AlertTriangle,
   Building2,
@@ -20,41 +20,32 @@ import {
   Store,
   Trash2,
   Truck,
-} from "lucide-react"
+} from "lucide-react";
 
-import {
-  useGetSettingsQuery,
-  useUpdateSettingsMutation,
-} from "@/redux/hooks"
-import { siteApi } from "@/api/siteApi"
-import { isSafeInputUrl, sanitizePlainText } from "@/lib/sanitize"
-import { HeroHeaderSettingsCard } from "@/components/common/HeroHeaderSettingsCard"
-import { SalePopupSettingsCard } from "@/components/common/SalePopupSettingsCard"
-import { EditorialBannerSettingsCard } from "@/components/common/EditorialBannerSettingsCard"
-import { CommunityLookbookSettingsCard } from "@/components/common/CommunityLookbookSettingsCard"
-import { ImageUpload } from "@/components/common/ImageUpload"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { useGetSettingsQuery, useUpdateSettingsMutation } from "@/redux/hooks";
+import { siteApi } from "@/api/siteApi";
+import { isSafeInputUrl, sanitizePlainText } from "@/lib/sanitize";
+import { HeroHeaderSettingsCard } from "@/components/common/HeroHeaderSettingsCard";
+import { SalePopupSettingsCard } from "@/components/common/SalePopupSettingsCard";
+import { EditorialBannerSettingsCard } from "@/components/common/EditorialBannerSettingsCard";
+import { CommunityLookbookSettingsCard } from "@/components/common/CommunityLookbookSettingsCard";
+import { ImageUpload } from "@/components/common/ImageUpload";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
-import { Separator } from "@/components/ui/separator"
-import { Switch } from "@/components/ui/switch"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Textarea } from "@/components/ui/textarea"
+} from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
 
 const DEFAULT_PAYMENT_METHODS = [
   {
@@ -66,19 +57,22 @@ const DEFAULT_PAYMENT_METHODS = [
   {
     method: "bank_transfer",
     label: "Direct Bank Transfer",
-    instructions: "Bank: Meezan Bank | Title: Thrift Shoe Wear | IBAN: PK36MEZN00019283746501 | Send receipt via WhatsApp.",
+    instructions:
+      "Bank: Meezan Bank | Title: Thrift Shoe Wear | IBAN: PK36MEZN00019283746501 | Send receipt via WhatsApp.",
     isEnabled: true,
   },
   {
     method: "easypaisa",
     label: "Easypaisa Mobile Wallet",
-    instructions: "Easypaisa Account: 0300-1234567 | Title: Thrift Shoe Wear | Attach transaction ID at checkout.",
+    instructions:
+      "Easypaisa Account: 0300-1234567 | Title: Thrift Shoe Wear | Attach transaction ID at checkout.",
     isEnabled: true,
   },
   {
     method: "jazzcash",
     label: "JazzCash Mobile Wallet",
-    instructions: "JazzCash Account: 0300-7654321 | Title: Thrift Shoe Wear | Attach transaction ID at checkout.",
+    instructions:
+      "JazzCash Account: 0300-7654321 | Title: Thrift Shoe Wear | Attach transaction ID at checkout.",
     isEnabled: true,
   },
   {
@@ -93,7 +87,7 @@ const DEFAULT_PAYMENT_METHODS = [
     instructions: "Pay securely online with Visa or Mastercard.",
     isEnabled: false,
   },
-]
+];
 
 const SOCIAL_PLATFORMS = [
   { value: "instagram", label: "Instagram" },
@@ -104,7 +98,7 @@ const SOCIAL_PLATFORMS = [
   { value: "youtube", label: "YouTube" },
   { value: "pinterest", label: "Pinterest" },
   { value: "linkedin", label: "LinkedIn" },
-]
+];
 
 const SUPPORTED_CURRENCIES = [
   { value: "PKR", label: "PKR (Pakistani Rupee)" },
@@ -113,7 +107,7 @@ const SUPPORTED_CURRENCIES = [
   { value: "GBP", label: "GBP (British Pound)" },
   { value: "AED", label: "AED (UAE Dirham)" },
   { value: "SAR", label: "SAR (Saudi Riyal)" },
-]
+];
 
 const SUPPORTED_TIMEZONES = [
   { value: "Asia/Karachi", label: "Asia/Karachi (GMT+5)" },
@@ -121,7 +115,7 @@ const SUPPORTED_TIMEZONES = [
   { value: "UTC", label: "UTC (GMT+0)" },
   { value: "Europe/London", label: "Europe/London (GMT+1)" },
   { value: "America/New_York", label: "America/New_York (GMT-5)" },
-]
+];
 
 const initialFormState = {
   // General & Identity
@@ -199,10 +193,10 @@ const initialFormState = {
   editorialBannerCtaUrl: "/shop",
   editorialBannerImageUrl: "",
   editorialBannerImagePublicId: "",
-}
+};
 
 function mapSettingsToForm(settings) {
-  if (!settings) return initialFormState
+  if (!settings) return initialFormState;
 
   const paymentMethods =
     settings.paymentMethods && settings.paymentMethods.length > 0
@@ -213,7 +207,7 @@ function mapSettingsToForm(settings) {
           instructions: pm.instructions || "",
           isEnabled: Boolean(pm.isEnabled),
         }))
-      : DEFAULT_PAYMENT_METHODS
+      : DEFAULT_PAYMENT_METHODS;
 
   const socialLinks = Array.isArray(settings.socialLinks)
     ? settings.socialLinks.map((sl) => ({
@@ -222,7 +216,7 @@ function mapSettingsToForm(settings) {
         url: sl.url || "",
         isActive: sl.isActive !== false,
       }))
-    : []
+    : [];
 
   return {
     siteName: settings.siteName || "",
@@ -272,8 +266,7 @@ function mapSettingsToForm(settings) {
     salePopupImageUrl: settings.salePopup?.image?.url || "",
     salePopupImagePublicId: settings.salePopup?.image?.publicId || "",
     salePopupTitle: settings.salePopup?.title ?? "Archive Sale",
-    salePopupSubtitle:
-      settings.salePopup?.subtitle ?? "Limited-time 1-of-1 markdowns now live.",
+    salePopupSubtitle: settings.salePopup?.subtitle ?? "Limited-time 1-of-1 markdowns now live.",
     salePopupCtaText: settings.salePopup?.ctaText || "Shop Sale",
     salePopupCtaUrl: settings.salePopup?.ctaUrl || "/shop",
     communityLookbook: Array.isArray(settings.communityLookbook)
@@ -295,10 +288,9 @@ function mapSettingsToForm(settings) {
       "Curated 1-of-1 footwear & vintage, authenticated by hand.",
     editorialBannerCtaText: settings.editorialBanner?.ctaText || "Shop now",
     editorialBannerCtaUrl: settings.editorialBanner?.ctaUrl || "/shop",
-    editorialBannerImageUrl:
-      settings.editorialBanner?.image?.url ?? "",
+    editorialBannerImageUrl: settings.editorialBanner?.image?.url ?? "",
     editorialBannerImagePublicId: settings.editorialBanner?.image?.publicId || "",
-  }
+  };
 }
 
 function buildPayload(form) {
@@ -354,7 +346,8 @@ function buildPayload(form) {
     },
     maintenanceMode: {
       isEnabled: Boolean(form.maintenanceEnabled),
-      message: sanitizePlainText(form.maintenanceMessage, { multiline: true, maxLength: 300 }) || null,
+      message:
+        sanitizePlainText(form.maintenanceMessage, { multiline: true, maxLength: 300 }) || null,
     },
     heroHeader: {
       mediaType: form.heroMediaType === "video" ? "video" : "image",
@@ -408,75 +401,79 @@ function buildPayload(form) {
         publicId: String(form.editorialBannerImagePublicId || "").trim() || null,
       },
     },
-  }
+  };
 }
 
 export default function SettingsPage() {
-  const token = useSelector((state) => state.auth?.token)
-  const { data: settingsRes, isLoading, isFetching } = useGetSettingsQuery(undefined, {
+  const token = useSelector((state) => state.auth?.token);
+  const {
+    data: settingsRes,
+    isLoading,
+    isFetching,
+  } = useGetSettingsQuery(undefined, {
     skip: !token,
-  })
-  const [updateSettingsMutation] = useUpdateSettingsMutation()
-  const settingsData = settingsRes?.data?.settings || null
-  const status = isLoading || isFetching ? "loading" : "succeeded"
+  });
+  const [updateSettingsMutation] = useUpdateSettingsMutation();
+  const settingsData = settingsRes?.data?.settings || null;
+  const status = isLoading || isFetching ? "loading" : "succeeded";
   const originalForm = React.useMemo(
     () => (settingsData ? mapSettingsToForm(settingsData) : initialFormState),
-    [settingsData]
-  )
-  const [draftForm, setDraftForm] = React.useState(null)
-  const form = draftForm ?? originalForm
+    [settingsData],
+  );
+  const [draftForm, setDraftForm] = React.useState(null);
+  const form = draftForm ?? originalForm;
   const setForm = React.useCallback(
     (updater) => {
       setDraftForm((prev) => {
-        const base = prev ?? originalForm
-        return typeof updater === "function" ? updater(base) : updater
-      })
+        const base = prev ?? originalForm;
+        return typeof updater === "function" ? updater(base) : updater;
+      });
     },
-    [originalForm]
-  )
-  const [isSaving, setIsSaving] = React.useState(false)
-  const [previewBusy, setPreviewBusy] = React.useState(false)
-  const [activeTab, setActiveTab] = React.useState("general")
+    [originalForm],
+  );
+  const [isSaving, setIsSaving] = React.useState(false);
+  const [previewBusy, setPreviewBusy] = React.useState(false);
+  const [activeTab, setActiveTab] = React.useState("general");
 
   const storefrontUrl = (
     process.env.NEXT_PUBLIC_STOREFRONT_URL || "https://www.thriftshoewear.com"
-  ).replace(/\/+$/, "")
+  ).replace(/\/+$/, "");
 
   const handleDeveloperPreview = async (copyOnly = false) => {
-    setPreviewBusy(true)
+    setPreviewBusy(true);
     try {
-      const res = await siteApi.mintPreviewToken(token)
-      const previewToken = res?.data?.token || res?.token
-      if (!previewToken) throw new Error("Unable to generate preview token")
-      const previewHref = `${storefrontUrl}/api/preview?token=${encodeURIComponent(previewToken)}`
+      const res = await siteApi.mintPreviewToken(token);
+      const previewToken = res?.data?.token || res?.token;
+      if (!previewToken) throw new Error("Unable to generate preview token");
+      const previewHref = `${storefrontUrl}/api/preview?token=${encodeURIComponent(previewToken)}`;
       if (copyOnly && typeof navigator !== "undefined" && navigator.clipboard) {
-        await navigator.clipboard.writeText(previewHref)
-        toast.success("Developer preview link copied (valid for 12 hours)")
+        await navigator.clipboard.writeText(previewHref);
+        toast.success("Developer preview link copied (valid for 12 hours)");
       } else if (typeof window !== "undefined") {
-        window.open(previewHref, "_blank", "noopener,noreferrer")
+        window.open(previewHref, "_blank", "noopener,noreferrer");
       }
     } catch (err) {
-      toast.error(err?.message || "Failed to generate developer preview link")
+      toast.error(err?.message || "Failed to generate developer preview link");
     } finally {
-      setPreviewBusy(false)
+      setPreviewBusy(false);
     }
-  }
+  };
 
   const hasUnsavedChanges = React.useMemo(() => {
-    return draftForm !== null && JSON.stringify(draftForm) !== JSON.stringify(originalForm)
-  }, [draftForm, originalForm])
+    return draftForm !== null && JSON.stringify(draftForm) !== JSON.stringify(originalForm);
+  }, [draftForm, originalForm]);
 
   const handleInputChange = (field, value) => {
-    setForm((prev) => ({ ...prev, [field]: value }))
-  }
+    setForm((prev) => ({ ...prev, [field]: value }));
+  };
 
   const handleReset = () => {
-    setDraftForm(null)
-    toast.info("Unsaved modifications reverted to server state")
-  }
+    setDraftForm(null);
+    toast.info("Unsaved modifications reverted to server state");
+  };
 
   const handleSave = async (e) => {
-    if (e) e.preventDefault()
+    if (e) e.preventDefault();
 
     const urlChecks = [
       ["Announcement link URL", form.announcementUrl, true],
@@ -488,45 +485,49 @@ export default function SettingsPage() {
       ["Editorial banner CTA URL", form.editorialBannerCtaUrl, true],
       ["Editorial banner image URL", form.editorialBannerImageUrl, true],
       ...(form.socialLinks || []).map((sl, i) => [`Social link #${i + 1}`, sl.url, false]),
-      ...(form.communityLookbook || []).map((l, i) => [`Lookbook tile #${i + 1} link URL`, l.postUrl, true]),
-    ]
+      ...(form.communityLookbook || []).map((l, i) => [
+        `Lookbook tile #${i + 1} link URL`,
+        l.postUrl,
+        true,
+      ]),
+    ];
     for (const [label, candidate, allowRelative] of urlChecks) {
       if (String(candidate || "").trim() && !isSafeInputUrl(candidate, { allowRelative })) {
-        toast.error(`${label} must use http://, https://, or a safe relative /path`)
-        return
+        toast.error(`${label} must use http://, https://, or a safe relative /path`);
+        return;
       }
     }
 
-    setIsSaving(true)
+    setIsSaving(true);
 
     try {
-      const payload = buildPayload(form)
-      const res = await updateSettingsMutation(payload).unwrap()
-      setDraftForm(null)
-      toast.success(res?.message || "Store settings updated successfully!")
+      const payload = buildPayload(form);
+      const res = await updateSettingsMutation(payload).unwrap();
+      setDraftForm(null);
+      toast.success(res?.message || "Store settings updated successfully!");
     } catch (err) {
-      toast.error(err.message || "Failed to save settings. Please try again.")
+      toast.error(err.message || "Failed to save settings. Please try again.");
     } finally {
-      setIsSaving(false)
+      setIsSaving(false);
     }
-  }
+  };
 
   // Payment Methods Handlers
   const handleTogglePaymentMethod = (index, isEnabled) => {
     setForm((prev) => {
-      const updated = [...prev.paymentMethods]
-      updated[index] = { ...updated[index], isEnabled }
-      return { ...prev, paymentMethods: updated }
-    })
-  }
+      const updated = [...prev.paymentMethods];
+      updated[index] = { ...updated[index], isEnabled };
+      return { ...prev, paymentMethods: updated };
+    });
+  };
 
   const handleUpdatePaymentMethod = (index, field, value) => {
     setForm((prev) => {
-      const updated = [...prev.paymentMethods]
-      updated[index] = { ...updated[index], [field]: value }
-      return { ...prev, paymentMethods: updated }
-    })
-  }
+      const updated = [...prev.paymentMethods];
+      updated[index] = { ...updated[index], [field]: value };
+      return { ...prev, paymentMethods: updated };
+    });
+  };
 
   // Social Links Handlers
   const handleAddSocialLink = () => {
@@ -541,23 +542,23 @@ export default function SettingsPage() {
           isActive: true,
         },
       ],
-    }))
-  }
+    }));
+  };
 
   const handleRemoveSocialLink = (index) => {
     setForm((prev) => ({
       ...prev,
       socialLinks: prev.socialLinks.filter((_, i) => i !== index),
-    }))
-  }
+    }));
+  };
 
   const handleUpdateSocialLink = (index, field, value) => {
     setForm((prev) => {
-      const updated = [...prev.socialLinks]
-      updated[index] = { ...updated[index], [field]: value }
-      return { ...prev, socialLinks: updated }
-    })
-  }
+      const updated = [...prev.socialLinks];
+      updated[index] = { ...updated[index], [field]: value };
+      return { ...prev, socialLinks: updated };
+    });
+  };
 
   if (status === "loading" && !settingsData) {
     return (
@@ -565,7 +566,7 @@ export default function SettingsPage() {
         <Loader2 className="size-8 animate-spin text-primary" />
         <p className="text-sm font-medium">Loading store settings...</p>
       </div>
-    )
+    );
   }
 
   return (
@@ -589,7 +590,8 @@ export default function SettingsPage() {
             )}
           </div>
           <p className="text-sm text-muted-foreground">
-            Configure global store parameters, payment gateways, fulfillment policies, and storefront appearance.
+            Configure global store parameters, payment gateways, fulfillment policies, and
+            storefront appearance.
           </p>
         </div>
 
@@ -809,7 +811,8 @@ export default function SettingsPage() {
             <CardHeader>
               <CardTitle>Regional & Inventory Preferences</CardTitle>
               <CardDescription>
-                Define your operational currency, timezone, inventory thresholds, and customer authentication rules.
+                Define your operational currency, timezone, inventory thresholds, and customer
+                authentication rules.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -868,7 +871,8 @@ export default function SettingsPage() {
                     onChange={(e) => handleInputChange("lowStockThreshold", e.target.value)}
                   />
                   <p className="text-xs text-muted-foreground">
-                    Variants with quantity at or below this value will display a "Low Stock" warning badge.
+                    Variants with quantity at or below this value will display a "Low Stock" warning
+                    badge.
                   </p>
                 </div>
 
@@ -907,13 +911,16 @@ export default function SettingsPage() {
             <CardHeader>
               <CardTitle>Shipping & Delivery Rates</CardTitle>
               <CardDescription>
-                Configure nationwide standard shipping fees, free shipping incentives, and return policies.
+                Configure nationwide standard shipping fees, free shipping incentives, and return
+                policies.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="defaultShippingFee">Standard Flat Shipping Fee ({form.currency})</Label>
+                  <Label htmlFor="defaultShippingFee">
+                    Standard Flat Shipping Fee ({form.currency})
+                  </Label>
                   <Input
                     id="defaultShippingFee"
                     type="number"
@@ -927,7 +934,9 @@ export default function SettingsPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="freeShippingThreshold">Free Shipping Minimum Subtotal ({form.currency})</Label>
+                  <Label htmlFor="freeShippingThreshold">
+                    Free Shipping Minimum Subtotal ({form.currency})
+                  </Label>
                   <Input
                     id="freeShippingThreshold"
                     type="number"
@@ -936,7 +945,8 @@ export default function SettingsPage() {
                     onChange={(e) => handleInputChange("freeShippingThreshold", e.target.value)}
                   />
                   <p className="text-xs text-muted-foreground">
-                    Orders with total equal to or exceeding this amount receive free shipping. Enter 0 to disable.
+                    Orders with total equal to or exceeding this amount receive free shipping. Enter
+                    0 to disable.
                   </p>
                 </div>
 
@@ -950,7 +960,8 @@ export default function SettingsPage() {
                     placeholder="Enter store return policy details (e.g. Thrift condition disclosures, 7-day parcel inspection window, exchange criteria)..."
                   />
                   <p className="text-xs text-muted-foreground">
-                    Displayed to buyers during checkout and linked across product condition grading badges.
+                    Displayed to buyers during checkout and linked across product condition grading
+                    badges.
                   </p>
                 </div>
               </div>
@@ -966,7 +977,8 @@ export default function SettingsPage() {
             <CardHeader>
               <CardTitle>Payment Gateways & Customer Instructions</CardTitle>
               <CardDescription>
-                Enable or disable payment options and provide exact bank account / wallet instructions for manual verification.
+                Enable or disable payment options and provide exact bank account / wallet
+                instructions for manual verification.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -1000,9 +1012,7 @@ export default function SettingsPage() {
                       <Switch
                         id={`payment-toggle-${index}`}
                         checked={pm.isEnabled}
-                        onCheckedChange={(checked) =>
-                          handleTogglePaymentMethod(index, checked)
-                        }
+                        onCheckedChange={(checked) => handleTogglePaymentMethod(index, checked)}
                       />
                     </div>
                   </div>
@@ -1012,14 +1022,14 @@ export default function SettingsPage() {
                       <Label className="text-xs">Display Title at Checkout</Label>
                       <Input
                         value={pm.label}
-                        onChange={(e) =>
-                          handleUpdatePaymentMethod(index, "label", e.target.value)
-                        }
+                        onChange={(e) => handleUpdatePaymentMethod(index, "label", e.target.value)}
                         placeholder="e.g. Cash on Delivery"
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label className="text-xs">Customer Deposit / Verification Instructions</Label>
+                      <Label className="text-xs">
+                        Customer Deposit / Verification Instructions
+                      </Label>
                       <Input
                         value={pm.instructions || ""}
                         onChange={(e) =>
@@ -1044,7 +1054,8 @@ export default function SettingsPage() {
               <div>
                 <CardTitle>Social Media Channels</CardTitle>
                 <CardDescription>
-                  Connect your store's Instagram, TikTok, Facebook, and WhatsApp channels for footer and header links.
+                  Connect your store's Instagram, TikTok, Facebook, and WhatsApp channels for footer
+                  and header links.
                 </CardDescription>
               </div>
               <Button type="button" size="sm" onClick={handleAddSocialLink}>
@@ -1056,7 +1067,9 @@ export default function SettingsPage() {
                 <div className="flex flex-col items-center justify-center rounded-lg border border-dashed py-8 text-center text-muted-foreground">
                   <Share2 className="size-8 mb-2 opacity-50" />
                   <p className="text-sm font-medium">No social links configured yet.</p>
-                  <p className="text-xs mb-3">Add links to your Instagram catalog and WhatsApp business line.</p>
+                  <p className="text-xs mb-3">
+                    Add links to your Instagram catalog and WhatsApp business line.
+                  </p>
                   <Button type="button" variant="outline" size="sm" onClick={handleAddSocialLink}>
                     <Plus className="mr-1 size-3" /> Add Link
                   </Button>
@@ -1070,9 +1083,7 @@ export default function SettingsPage() {
                     <div className="w-full sm:w-48">
                       <Select
                         value={sl.platform}
-                        onValueChange={(val) =>
-                          handleUpdateSocialLink(index, "platform", val)
-                        }
+                        onValueChange={(val) => handleUpdateSocialLink(index, "platform", val)}
                       >
                         <SelectTrigger>
                           <SelectValue placeholder="Platform" />
@@ -1090,9 +1101,7 @@ export default function SettingsPage() {
                     <div className="flex-1">
                       <Input
                         value={sl.url}
-                        onChange={(e) =>
-                          handleUpdateSocialLink(index, "url", e.target.value)
-                        }
+                        onChange={(e) => handleUpdateSocialLink(index, "url", e.target.value)}
                         placeholder="https://instagram.com/thriftshoewear"
                       />
                     </div>
@@ -1137,14 +1146,13 @@ export default function SettingsPage() {
               <div>
                 <CardTitle>Top Storefront Announcement</CardTitle>
                 <CardDescription>
-                  Display a dynamic promotion or alert ticker banner across the top of the customer storefront.
+                  Display a dynamic promotion or alert ticker banner across the top of the customer
+                  storefront.
                 </CardDescription>
               </div>
               <Switch
                 checked={form.announcementEnabled}
-                onCheckedChange={(checked) =>
-                  handleInputChange("announcementEnabled", checked)
-                }
+                onCheckedChange={(checked) => handleInputChange("announcementEnabled", checked)}
               />
             </CardHeader>
             <CardContent className="space-y-4">
@@ -1159,9 +1167,7 @@ export default function SettingsPage() {
                   id="announcementMessage"
                   maxLength={180}
                   value={form.announcementMessage}
-                  onChange={(e) =>
-                    handleInputChange("announcementMessage", e.target.value)
-                  }
+                  onChange={(e) => handleInputChange("announcementMessage", e.target.value)}
                   placeholder="e.g. Free delivery across Karachi on all sneaker drops above PKR 5,000!"
                   disabled={!form.announcementEnabled}
                 />
@@ -1172,9 +1178,7 @@ export default function SettingsPage() {
                 <Input
                   id="announcementUrl"
                   value={form.announcementUrl}
-                  onChange={(e) =>
-                    handleInputChange("announcementUrl", e.target.value)
-                  }
+                  onChange={(e) => handleInputChange("announcementUrl", e.target.value)}
                   placeholder="/shop or /collections/vintage-sneakers"
                   disabled={!form.announcementEnabled}
                 />
@@ -1184,9 +1188,7 @@ export default function SettingsPage() {
                 <div className="flex items-center gap-2 rounded-md bg-primary/10 px-3 py-2 text-xs font-medium text-primary">
                   <Megaphone className="size-4 shrink-0" />
                   <span>Preview: {form.announcementMessage}</span>
-                  {form.announcementUrl && (
-                    <ExternalLink className="size-3 ml-auto opacity-70" />
-                  )}
+                  {form.announcementUrl && <ExternalLink className="size-3 ml-auto opacity-70" />}
                 </div>
               )}
             </CardContent>
@@ -1205,14 +1207,13 @@ export default function SettingsPage() {
                   )}
                 </div>
                 <CardDescription>
-                  When enabled, storefront visitors are redirected to a maintenance notice screen. Admin dashboard remains accessible.
+                  When enabled, storefront visitors are redirected to a maintenance notice screen.
+                  Admin dashboard remains accessible.
                 </CardDescription>
               </div>
               <Switch
                 checked={form.maintenanceEnabled}
-                onCheckedChange={(checked) =>
-                  handleInputChange("maintenanceEnabled", checked)
-                }
+                onCheckedChange={(checked) => handleInputChange("maintenanceEnabled", checked)}
               />
             </CardHeader>
             <CardContent className="space-y-4">
@@ -1222,9 +1223,7 @@ export default function SettingsPage() {
                   id="maintenanceMessage"
                   rows={3}
                   value={form.maintenanceMessage}
-                  onChange={(e) =>
-                    handleInputChange("maintenanceMessage", e.target.value)
-                  }
+                  onChange={(e) => handleInputChange("maintenanceMessage", e.target.value)}
                   placeholder="We are currently upgrading our thrift inventory servers. We will be back online shortly!"
                   disabled={!form.maintenanceEnabled}
                 />
@@ -1236,7 +1235,8 @@ export default function SettingsPage() {
                 <div className="space-y-1">
                   <p className="text-sm font-semibold">Developer Preview Access</p>
                   <p className="text-xs text-muted-foreground">
-                    Unlock the live storefront on this browser with a signed 12-hour HttpOnly bypass cookie while Maintenance Mode stays active for the public.
+                    Unlock the live storefront on this browser with a signed 12-hour HttpOnly bypass
+                    cookie while Maintenance Mode stays active for the public.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -1282,5 +1282,5 @@ export default function SettingsPage() {
         </TabsContent>
       </Tabs>
     </div>
-  )
+  );
 }

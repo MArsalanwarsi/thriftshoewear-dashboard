@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import * as React from "react"
+import * as React from "react";
 import {
   CheckCircle2,
   Copy,
@@ -12,14 +12,14 @@ import {
   ZoomIn,
   ZoomOut,
   RotateCcw,
-} from "lucide-react"
-import { toast } from "sonner"
-import { useSelector } from "react-redux"
-import { paymentApi } from "@/api/paymentApi"
-import { ImageUpload } from "./common/ImageUpload"
-import { formatCurrency, formatDate } from "../lib/format"
-import { sanitizeSafeUrl } from "../lib/url"
-import { Button } from "./ui/button"
+} from "lucide-react";
+import { toast } from "sonner";
+import { useSelector } from "react-redux";
+import { paymentApi } from "@/api/paymentApi";
+import { ImageUpload } from "./common/ImageUpload";
+import { formatCurrency, formatDate } from "../lib/format";
+import { sanitizeSafeUrl } from "../lib/url";
+import { Button } from "./ui/button";
 import {
   Dialog,
   DialogContent,
@@ -27,7 +27,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "./ui/dialog"
+} from "./ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,20 +37,14 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "./ui/alert-dialog"
-import { Input } from "./ui/input"
-import { Label } from "./ui/label"
-import { Textarea } from "./ui/textarea"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "./ui/select"
-import StatusBadge from "./StatusBadge"
-import { PaymentMethodBadge } from "./UserBadges"
-export { PaymentMethodBadge } from "./UserBadges"
+} from "./ui/alert-dialog";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
+import { Textarea } from "./ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import StatusBadge from "./StatusBadge";
+import { PaymentMethodBadge } from "./UserBadges";
+export { PaymentMethodBadge } from "./UserBadges";
 
 const REJECTION_REASONS = [
   "Transaction ID / Reference not found in account statement",
@@ -59,7 +53,7 @@ const REJECTION_REASONS = [
   "Duplicate receipt submission or already verified",
   "Funds sent to incorrect receiver account",
   "Other / Suspicious transaction proof",
-]
+];
 
 export function PaymentProofModal({
   payment,
@@ -71,104 +65,104 @@ export function PaymentProofModal({
   onProofUpdated,
   pending = false,
 }) {
-  const token = useSelector((state) => state.auth?.token)
-  const [attachingProof, setAttachingProof] = React.useState(false)
+  const token = useSelector((state) => state.auth?.token);
+  const [attachingProof, setAttachingProof] = React.useState(false);
   // Zoom & transform state
-  const [zoom, setZoom] = React.useState(100)
-  const [rotation, setRotation] = React.useState(0)
-  const [selectedProofIndex, setSelectedProofIndex] = React.useState(0)
+  const [zoom, setZoom] = React.useState(100);
+  const [rotation, setRotation] = React.useState(0);
+  const [selectedProofIndex, setSelectedProofIndex] = React.useState(0);
 
   // Rejection prompt state
-  const [showRejectDialog, setShowRejectDialog] = React.useState(false)
-  const [rejectReason, setRejectReason] = React.useState(REJECTION_REASONS[0])
-  const [customRejectReason, setCustomRejectReason] = React.useState("")
-  const [rejectNote, setRejectNote] = React.useState("")
+  const [showRejectDialog, setShowRejectDialog] = React.useState(false);
+  const [rejectReason, setRejectReason] = React.useState(REJECTION_REASONS[0]);
+  const [customRejectReason, setCustomRejectReason] = React.useState("");
+  const [rejectNote, setRejectNote] = React.useState("");
 
   // Approval prompt state
-  const [showApproveDialog, setShowApproveDialog] = React.useState(false)
-  const [approvalNote, setApprovalNote] = React.useState("")
+  const [showApproveDialog, setShowApproveDialog] = React.useState(false);
+  const [approvalNote, setApprovalNote] = React.useState("");
 
   // Reset transforms whenever modal opens for a new payment
   React.useEffect(() => {
-    if (!open) return undefined
-    let active = true
+    if (!open) return undefined;
+    let active = true;
     Promise.resolve().then(() => {
       if (active) {
-        setZoom(100)
-        setRotation(0)
-        setSelectedProofIndex(0)
+        setZoom(100);
+        setRotation(0);
+        setSelectedProofIndex(0);
       }
-    })
+    });
     return () => {
-      active = false
-    }
-  }, [open, payment?._id])
+      active = false;
+    };
+  }, [open, payment?._id]);
 
-  if (!payment) return null
+  if (!payment) return null;
 
-  const proofs = payment.proofs || []
-  const currentProof = proofs[selectedProofIndex] || proofs[0]
-  const rawProofUrl = currentProof?.url
-  const proofUrl = sanitizeSafeUrl(rawProofUrl, { allowRelative: true })
+  const proofs = payment.proofs || [];
+  const currentProof = proofs[selectedProofIndex] || proofs[0];
+  const rawProofUrl = currentProof?.url;
+  const proofUrl = sanitizeSafeUrl(rawProofUrl, { allowRelative: true });
 
   const txId =
     payment.mobileWallet?.transactionId ||
     payment.bankTransfer?.transactionId ||
     payment.transactionId ||
     currentProof?.transactionId ||
-    "N/A"
+    "N/A";
 
   const senderName =
     payment.mobileWallet?.senderName ||
     payment.bankTransfer?.senderAccountTitle ||
     payment.user?.displayName ||
-    "N/A"
+    "N/A";
 
   const senderPhoneOrAcc =
     payment.mobileWallet?.senderPhone ||
     payment.bankTransfer?.senderAccountNumber ||
     payment.user?.primaryPhone ||
-    "N/A"
+    "N/A";
 
   const receiverTitle =
     payment.mobileWallet?.receiverAccountTitle ||
     payment.bankTransfer?.accountTitle ||
-    "Thrift Shoe Wear"
+    "Thrift Shoe Wear";
 
   const receiverAcc =
     payment.mobileWallet?.receiverAccountNumber ||
     payment.bankTransfer?.accountNumber ||
     payment.bankTransfer?.iban ||
-    "Official Store Account"
+    "Official Store Account";
 
   const copyToClipboard = (text, label) => {
-    if (!text || text === "N/A") return
-    navigator.clipboard?.writeText(text)
-    toast.success(`${label} copied to clipboard`)
-  }
+    if (!text || text === "N/A") return;
+    navigator.clipboard?.writeText(text);
+    toast.success(`${label} copied to clipboard`);
+  };
 
-  const handleZoomIn = () => setZoom((z) => Math.min(300, z + 25))
-  const handleZoomOut = () => setZoom((z) => Math.max(50, z - 25))
+  const handleZoomIn = () => setZoom((z) => Math.min(300, z + 25));
+  const handleZoomOut = () => setZoom((z) => Math.max(50, z - 25));
   const handleResetZoom = () => {
-    setZoom(100)
-    setRotation(0)
-  }
-  const handleRotate = () => setRotation((r) => (r + 90) % 360)
+    setZoom(100);
+    setRotation(0);
+  };
+  const handleRotate = () => setRotation((r) => (r + 90) % 360);
 
   const handleConfirmReject = () => {
     const finalReason =
       rejectReason === "Other / Suspicious transaction proof" && customRejectReason.trim()
         ? customRejectReason.trim()
-        : rejectReason
+        : rejectReason;
 
-    onReject(payment, { reason: finalReason, notes: rejectNote })
-    setShowRejectDialog(false)
-  }
+    onReject(payment, { reason: finalReason, notes: rejectNote });
+    setShowRejectDialog(false);
+  };
 
   const handleConfirmApprove = () => {
-    onApprove(payment, { note: approvalNote })
-    setShowApproveDialog(false)
-  }
+    onApprove(payment, { note: approvalNote });
+    setShowApproveDialog(false);
+  };
 
   return (
     <>
@@ -294,9 +288,12 @@ export function PaymentProofModal({
                   <div className="flex flex-col items-center justify-center text-center p-6 space-y-3 text-muted-foreground w-full max-w-sm">
                     <FileQuestion className="size-10 stroke-1 text-muted-foreground/70" />
                     <div className="space-y-1">
-                      <p className="text-sm font-semibold text-foreground">No Receipt Screenshot Uploaded</p>
+                      <p className="text-sm font-semibold text-foreground">
+                        No Receipt Screenshot Uploaded
+                      </p>
                       <p className="text-xs">
-                        Customer placed this order without uploading a receipt. Attach the transfer screenshot below to persist it to Cloudflare R2.
+                        Customer placed this order without uploading a receipt. Attach the transfer
+                        screenshot below to persist it to Cloudflare R2.
                       </p>
                     </div>
                     <div className="w-full text-left pt-1">
@@ -304,13 +301,13 @@ export function PaymentProofModal({
                         folder="payments"
                         label="Attach Receipt"
                         onChange={async (uploadedUrl) => {
-                          if (!uploadedUrl) return
+                          if (!uploadedUrl) return;
                           try {
-                            await paymentApi.attachProof(payment._id, { url: uploadedUrl }, token)
-                            toast.success("Payment receipt uploaded and attached successfully")
-                            onProofUpdated?.()
+                            await paymentApi.attachProof(payment._id, { url: uploadedUrl }, token);
+                            toast.success("Payment receipt uploaded and attached successfully");
+                            onProofUpdated?.();
                           } catch (err) {
-                            toast.error(err.message || "Failed to attach receipt")
+                            toast.error(err.message || "Failed to attach receipt");
                           }
                         }}
                       />
@@ -373,14 +370,14 @@ export function PaymentProofModal({
                       <ImageUpload
                         folder="payments"
                         onChange={async (uploadedUrl) => {
-                          if (!uploadedUrl) return
+                          if (!uploadedUrl) return;
                           try {
-                            await paymentApi.attachProof(payment._id, { url: uploadedUrl }, token)
-                            toast.success("Additional receipt attached successfully")
-                            setAttachingProof(false)
-                            onProofUpdated?.()
+                            await paymentApi.attachProof(payment._id, { url: uploadedUrl }, token);
+                            toast.success("Additional receipt attached successfully");
+                            setAttachingProof(false);
+                            onProofUpdated?.();
                           } catch (err) {
-                            toast.error(err.message || "Failed to attach receipt")
+                            toast.error(err.message || "Failed to attach receipt");
                           }
                         }}
                       />
@@ -419,9 +416,7 @@ export function PaymentProofModal({
                   Transaction Reference
                 </span>
                 <div className="flex items-center justify-between gap-2 p-2 rounded bg-muted/30 border border-border/60">
-                  <code className="text-xs font-mono font-bold text-primary truncate">
-                    {txId}
-                  </code>
+                  <code className="text-xs font-mono font-bold text-primary truncate">{txId}</code>
                   <Button
                     type="button"
                     variant="ghost"
@@ -467,8 +462,12 @@ export function PaymentProofModal({
               {/* Customer Notes */}
               {payment.customerNotes && (
                 <div className="rounded-lg border border-border p-3 bg-muted/10 space-y-1">
-                  <span className="text-xs font-semibold text-muted-foreground">Customer Notes:</span>
-                  <p className="text-xs text-foreground italic">&quot;{payment.customerNotes}&quot;</p>
+                  <span className="text-xs font-semibold text-muted-foreground">
+                    Customer Notes:
+                  </span>
+                  <p className="text-xs text-foreground italic">
+                    &quot;{payment.customerNotes}&quot;
+                  </p>
                 </div>
               )}
 
@@ -647,7 +646,8 @@ export function PaymentProofModal({
             <AlertDialogDescription>
               This will mark payment <strong>{payment.paymentNumber}</strong> for{" "}
               <strong>{formatCurrency(payment.amount, payment.currency)}</strong> as settled and
-              synchronize order <strong>{payment.order?.orderNumber || payment.order}</strong> to paid.
+              synchronize order <strong>{payment.order?.orderNumber || payment.order}</strong> to
+              paid.
             </AlertDialogDescription>
           </AlertDialogHeader>
 
@@ -671,7 +671,7 @@ export function PaymentProofModal({
         </AlertDialogContent>
       </AlertDialog>
     </>
-  )
+  );
 }
 
-export default PaymentProofModal
+export default PaymentProofModal;

@@ -1,7 +1,7 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { LockKeyhole, ShieldCheck, Truck } from "lucide-react"
+import * as React from "react";
+import { LockKeyhole, ShieldCheck, Truck } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,8 +11,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { Button } from "@/components/ui/button"
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -20,29 +20,29 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
-import { Spinner } from "@/components/ui/spinner"
-import { Textarea } from "@/components/ui/textarea"
-import { CANCELLATION_REASONS, COURIER_OPTIONS } from "@/config/orderConstants"
-import { humanize } from "@/lib/format"
-import { isSafeInputUrl, sanitizePlainText } from "@/lib/sanitize"
-import { InlineAlertBanner } from "@/components/common/FeedbackBanners"
-import { toast } from "sonner"
+} from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
+import { CANCELLATION_REASONS, COURIER_OPTIONS } from "@/config/orderConstants";
+import { humanize } from "@/lib/format";
+import { isSafeInputUrl, sanitizePlainText } from "@/lib/sanitize";
+import { InlineAlertBanner } from "@/components/common/FeedbackBanners";
+import { toast } from "sonner";
 
-const DEFAULT_COURIERS = COURIER_OPTIONS
+const DEFAULT_COURIERS = COURIER_OPTIONS;
 const DEFAULT_CANCELLATION_REASONS = CANCELLATION_REASONS.map((label) => ({
   value: label,
   label,
-}))
+}));
 
 /**
  * ConfirmActionDialog wraps Radix AlertDialog cleanly for async confirmations.
@@ -63,7 +63,7 @@ export function ConfirmActionDialog({
     <AlertDialog
       open={open}
       onOpenChange={(next) => {
-        if (!next && !loading) onOpenChange?.(false)
+        if (!next && !loading) onOpenChange?.(false);
       }}
     >
       <AlertDialogContent>
@@ -77,8 +77,8 @@ export function ConfirmActionDialog({
           <AlertDialogAction
             disabled={loading || confirmDisabled}
             onClick={(e) => {
-              e.preventDefault()
-              onConfirm?.()
+              e.preventDefault();
+              onConfirm?.();
             }}
             className={
               confirmVariant === "destructive"
@@ -92,7 +92,7 @@ export function ConfirmActionDialog({
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
-  )
+  );
 }
 
 function CourierDispatchForm({
@@ -105,24 +105,26 @@ function CourierDispatchForm({
   onOpenChange,
   onSubmit,
 }) {
-  const [courier, setCourier] = React.useState(initialCourier || normalizedCouriers[0]?.value || "trax")
-  const [trackingNumber, setTrackingNumber] = React.useState(initialTrackingNumber || "")
-  const [trackingUrl, setTrackingUrl] = React.useState(initialTrackingUrl || "")
+  const [courier, setCourier] = React.useState(
+    initialCourier || normalizedCouriers[0]?.value || "trax",
+  );
+  const [trackingNumber, setTrackingNumber] = React.useState(initialTrackingNumber || "");
+  const [trackingUrl, setTrackingUrl] = React.useState(initialTrackingUrl || "");
 
   const handleSubmit = (e) => {
-    e.preventDefault()
-    const cleanTrackingNumber = sanitizePlainText(trackingNumber, { maxLength: 80 })
-    const cleanTrackingUrl = sanitizePlainText(trackingUrl, { maxLength: 500 })
+    e.preventDefault();
+    const cleanTrackingNumber = sanitizePlainText(trackingNumber, { maxLength: 80 });
+    const cleanTrackingUrl = sanitizePlainText(trackingUrl, { maxLength: 500 });
     if (!cleanTrackingNumber) {
-      toast.error("Tracking number is required.")
-      return
+      toast.error("Tracking number is required.");
+      return;
     }
     if (cleanTrackingUrl && !isSafeInputUrl(cleanTrackingUrl, { allowRelative: false })) {
-      toast.error("Tracking URL must start with http:// or https://")
-      return
+      toast.error("Tracking URL must start with http:// or https://");
+      return;
     }
-    onSubmit?.({ courier, trackingNumber: cleanTrackingNumber, trackingUrl: cleanTrackingUrl })
-  }
+    onSubmit?.({ courier, trackingNumber: cleanTrackingNumber, trackingUrl: cleanTrackingUrl });
+  };
 
   return (
     <DialogContent className="sm:max-w-md">
@@ -180,7 +182,12 @@ function CourierDispatchForm({
           </div>
         </div>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={loading}
+          >
             Cancel
           </Button>
           <Button type="submit" disabled={loading || !trackingNumber.trim()}>
@@ -190,7 +197,7 @@ function CourierDispatchForm({
         </DialogFooter>
       </form>
     </DialogContent>
-  )
+  );
 }
 
 /**
@@ -209,8 +216,8 @@ export function CourierDispatchDialog({
 }) {
   const normalizedCouriers = React.useMemo(
     () => couriers.map((item) => (typeof item === "string" ? { value: item, label: item } : item)),
-    [couriers]
-  )
+    [couriers],
+  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -228,18 +235,18 @@ export function CourierDispatchDialog({
         />
       )}
     </Dialog>
-  )
+  );
 }
 
 function CancelOrderBody({ orderNumber, normalizedReasons, loading, onConfirm }) {
-  const [reasonCode, setReasonCode] = React.useState(normalizedReasons[0]?.value || "")
-  const [customReason, setCustomReason] = React.useState("")
-  const [notes, setNotes] = React.useState("")
+  const [reasonCode, setReasonCode] = React.useState(normalizedReasons[0]?.value || "");
+  const [customReason, setCustomReason] = React.useState("");
+  const [notes, setNotes] = React.useState("");
 
-  const isOther = reasonCode === "other" || reasonCode === "Other administrative reason"
-  const selectedLabel = normalizedReasons.find((r) => r.value === reasonCode)?.label || reasonCode
-  const cleanCustomReason = sanitizePlainText(customReason, { maxLength: 200 })
-  const finalReason = isOther && cleanCustomReason ? cleanCustomReason : selectedLabel
+  const isOther = reasonCode === "other" || reasonCode === "Other administrative reason";
+  const selectedLabel = normalizedReasons.find((r) => r.value === reasonCode)?.label || reasonCode;
+  const cleanCustomReason = sanitizePlainText(customReason, { maxLength: 200 });
+  const finalReason = isOther && cleanCustomReason ? cleanCustomReason : selectedLabel;
 
   return (
     <AlertDialogContent>
@@ -296,12 +303,12 @@ function CancelOrderBody({ orderNumber, normalizedReasons, loading, onConfirm })
         <AlertDialogAction
           disabled={loading || !finalReason}
           onClick={(e) => {
-            e.preventDefault()
+            e.preventDefault();
             onConfirm?.({
               reasonCode,
               reason: finalReason,
               notes: sanitizePlainText(notes, { multiline: true, maxLength: 500 }),
-            })
+            });
           }}
           className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
         >
@@ -310,7 +317,7 @@ function CancelOrderBody({ orderNumber, normalizedReasons, loading, onConfirm })
         </AlertDialogAction>
       </AlertDialogFooter>
     </AlertDialogContent>
-  )
+  );
 }
 
 /**
@@ -326,8 +333,8 @@ export function CancelOrderDialog({
 }) {
   const normalizedReasons = React.useMemo(
     () => reasons.map((item) => (typeof item === "string" ? { value: item, label: item } : item)),
-    [reasons]
-  )
+    [reasons],
+  );
 
   return (
     <AlertDialog open={open} onOpenChange={(next) => !next && !loading && onOpenChange?.(false)}>
@@ -341,7 +348,7 @@ export function CancelOrderDialog({
         />
       )}
     </AlertDialog>
-  )
+  );
 }
 
 function SuperAdminAuthForm({
@@ -357,14 +364,14 @@ function SuperAdminAuthForm({
   onOpenChange,
   onConfirm,
 }) {
-  const [password, setPassword] = React.useState("")
-  const IconComp = icon === "lock" ? LockKeyhole : ShieldCheck
+  const [password, setPassword] = React.useState("");
+  const IconComp = icon === "lock" ? LockKeyhole : ShieldCheck;
 
   const handleSubmit = (e) => {
-    e.preventDefault()
-    if (!password) return
-    onConfirm?.(password)
-  }
+    e.preventDefault();
+    if (!password) return;
+    onConfirm?.(password);
+  };
 
   return (
     <DialogContent className="sm:max-w-md">
@@ -393,7 +400,12 @@ function SuperAdminAuthForm({
           {error && <InlineAlertBanner variant="error">{error}</InlineAlertBanner>}
         </div>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange?.(false)} disabled={loading}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange?.(false)}
+            disabled={loading}
+          >
             Cancel
           </Button>
           <Button type="submit" variant={confirmVariant} disabled={loading || !password}>
@@ -403,7 +415,7 @@ function SuperAdminAuthForm({
         </DialogFooter>
       </form>
     </DialogContent>
-  )
+  );
 }
 
 /**
@@ -442,5 +454,5 @@ export function SuperAdminAuthDialog({
         />
       )}
     </Dialog>
-  )
+  );
 }

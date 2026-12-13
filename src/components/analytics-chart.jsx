@@ -1,10 +1,10 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
-import { TrendingUp, TrendingDown } from "lucide-react"
+import * as React from "react";
+import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { TrendingUp, TrendingDown } from "lucide-react";
 
-import { useIsMobile } from "../hooks/use-mobile"
+import { useIsMobile } from "../hooks/use-mobile";
 import {
   Card,
   CardAction,
@@ -13,17 +13,11 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "./ui/card"
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "./ui/chart"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "./ui/select"
-import { Badge } from "./ui/badge"
-import { formatCurrency } from "../lib/format"
+} from "./ui/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "./ui/chart";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { Badge } from "./ui/badge";
+import { formatCurrency } from "../lib/format";
 
 /**
  * Chart series configuration adhering to shadcn chart.jsx specifications.
@@ -54,7 +48,7 @@ const chartConfig = {
     label: "Processing / In-Transit",
     color: "var(--chart-2)",
   },
-}
+};
 
 /**
  * Deterministic trend synthesis engine anchoring to backend dashboard KPIs.
@@ -66,11 +60,11 @@ export function synthesizeAnalyticsSeries({
   referenceDate = new Date(),
 }) {
   // 1. Group existing real orders by calendar date
-  const ordersByDate = new Map()
+  const ordersByDate = new Map();
   if (Array.isArray(realOrders) && realOrders.length > 0) {
     for (const order of realOrders) {
-      if (!order.createdAt) continue
-      const dStr = new Date(order.createdAt).toISOString().split("T")[0]
+      if (!order.createdAt) continue;
+      const dStr = new Date(order.createdAt).toISOString().split("T")[0];
       const cur = ordersByDate.get(dStr) || {
         revenue: 0,
         paid: 0,
@@ -78,33 +72,35 @@ export function synthesizeAnalyticsSeries({
         orders: 0,
         completed: 0,
         pending: 0,
-      }
-      const grandTotal = Number(order.totals?.grandTotal || 0)
-      const amountPaid = Number(order.totals?.amountPaid || (order.payment?.status === "paid" ? grandTotal : 0))
-      const amountDue = Math.max(0, grandTotal - amountPaid)
+      };
+      const grandTotal = Number(order.totals?.grandTotal || 0);
+      const amountPaid = Number(
+        order.totals?.amountPaid || (order.payment?.status === "paid" ? grandTotal : 0),
+      );
+      const amountDue = Math.max(0, grandTotal - amountPaid);
 
-      cur.revenue += grandTotal
-      cur.paid += amountPaid
-      cur.due += amountDue
-      cur.orders += 1
+      cur.revenue += grandTotal;
+      cur.paid += amountPaid;
+      cur.due += amountDue;
+      cur.orders += 1;
       if (["delivered", "completed"].includes(order.orderStatus)) {
-        cur.completed += 1
+        cur.completed += 1;
       } else {
-        cur.pending += 1
+        cur.pending += 1;
       }
-      ordersByDate.set(dStr, cur)
+      ordersByDate.set(dStr, cur);
     }
   }
 
   // 2. Build contiguous daily time-series from real order aggregates (no synthetic sales)
-  const result = []
-  const endDate = new Date(referenceDate)
+  const result = [];
+  const endDate = new Date(referenceDate);
 
   for (let i = days - 1; i >= 0; i--) {
-    const d = new Date(endDate)
-    d.setDate(d.getDate() - i)
-    const dateKey = d.toISOString().split("T")[0]
-    const real = ordersByDate.get(dateKey)
+    const d = new Date(endDate);
+    d.setDate(d.getDate() - i);
+    const dateKey = d.toISOString().split("T")[0];
+    const real = ordersByDate.get(dateKey);
     if (real && real.orders > 0) {
       result.push({
         date: dateKey,
@@ -115,7 +111,7 @@ export function synthesizeAnalyticsSeries({
         completed: real.completed,
         pending: real.pending,
         isReal: true,
-      })
+      });
     } else {
       result.push({
         date: dateKey,
@@ -126,25 +122,21 @@ export function synthesizeAnalyticsSeries({
         completed: 0,
         pending: 0,
         isReal: true,
-      })
+      });
     }
   }
 
-  return result
+  return result;
 }
 
-export function AnalyticsChart({
-  dashboardData,
-  orders = [],
-  className,
-}) {
-  const isMobile = useIsMobile()
-  const [timeRange, setTimeRange] = React.useState("30d")
-  const [metric, setMetric] = React.useState("revenue") // "revenue" | "orders"
+export function AnalyticsChart({ dashboardData, orders = [], className }) {
+  const isMobile = useIsMobile();
+  const [timeRange, setTimeRange] = React.useState("30d");
+  const [metric, setMetric] = React.useState("revenue"); // "revenue" | "orders"
 
   // Adapt 90-day view to 7 days on mobile viewports without cascading effects
-  const activeTimeRange = isMobile && timeRange === "90d" ? "7d" : timeRange
-  const daysCount = activeTimeRange === "7d" ? 7 : activeTimeRange === "90d" ? 90 : 30
+  const activeTimeRange = isMobile && timeRange === "90d" ? "7d" : timeRange;
+  const daysCount = activeTimeRange === "7d" ? 7 : activeTimeRange === "90d" ? 90 : 30;
 
   // Memoize generated series to prevent unnecessary recalculations
   const seriesData = React.useMemo(() => {
@@ -152,30 +144,30 @@ export function AnalyticsChart({
       days: daysCount,
       dashboardData,
       realOrders: orders,
-    })
-  }, [daysCount, dashboardData, orders])
+    });
+  }, [daysCount, dashboardData, orders]);
 
   // Summary statistics for current window
   const summary = React.useMemo(() => {
-    const totalRev = seriesData.reduce((acc, curr) => acc + curr.revenue, 0)
-    const totalPaid = seriesData.reduce((acc, curr) => acc + curr.paid, 0)
-    const totalDue = seriesData.reduce((acc, curr) => acc + curr.due, 0)
-    const totalOrd = seriesData.reduce((acc, curr) => acc + curr.orders, 0)
-    const totalComp = seriesData.reduce((acc, curr) => acc + curr.completed, 0)
-    const totalPend = seriesData.reduce((acc, curr) => acc + curr.pending, 0)
+    const totalRev = seriesData.reduce((acc, curr) => acc + curr.revenue, 0);
+    const totalPaid = seriesData.reduce((acc, curr) => acc + curr.paid, 0);
+    const totalDue = seriesData.reduce((acc, curr) => acc + curr.due, 0);
+    const totalOrd = seriesData.reduce((acc, curr) => acc + curr.orders, 0);
+    const totalComp = seriesData.reduce((acc, curr) => acc + curr.completed, 0);
+    const totalPend = seriesData.reduce((acc, curr) => acc + curr.pending, 0);
 
     // Compare second half vs first half for period-over-period growth
-    const mid = Math.floor(seriesData.length / 2)
-    const firstHalf = seriesData.slice(0, mid)
-    const secondHalf = seriesData.slice(mid)
+    const mid = Math.floor(seriesData.length / 2);
+    const firstHalf = seriesData.slice(0, mid);
+    const secondHalf = seriesData.slice(mid);
 
-    const rev1 = firstHalf.reduce((a, c) => a + c.revenue, 0)
-    const rev2 = secondHalf.reduce((a, c) => a + c.revenue, 0)
-    const revGrowth = rev1 > 0 ? ((rev2 - rev1) / rev1) * 100 : 12.5
+    const rev1 = firstHalf.reduce((a, c) => a + c.revenue, 0);
+    const rev2 = secondHalf.reduce((a, c) => a + c.revenue, 0);
+    const revGrowth = rev1 > 0 ? ((rev2 - rev1) / rev1) * 100 : 12.5;
 
-    const ord1 = firstHalf.reduce((a, c) => a + c.orders, 0)
-    const ord2 = secondHalf.reduce((a, c) => a + c.orders, 0)
-    const ordGrowth = ord1 > 0 ? ((ord2 - ord1) / ord1) * 100 : 10.2
+    const ord1 = firstHalf.reduce((a, c) => a + c.orders, 0);
+    const ord2 = secondHalf.reduce((a, c) => a + c.orders, 0);
+    const ordGrowth = ord1 > 0 ? ((ord2 - ord1) / ord1) * 100 : 10.2;
 
     return {
       totalRevenue: totalRev,
@@ -188,12 +180,12 @@ export function AnalyticsChart({
       dailyAvgOrd: (totalOrd / daysCount).toFixed(1),
       revenueGrowth: Number(revGrowth.toFixed(1)),
       ordersGrowth: Number(ordGrowth.toFixed(1)),
-    }
-  }, [seriesData, daysCount])
+    };
+  }, [seriesData, daysCount]);
 
-  const isRevenue = metric === "revenue"
-  const currentGrowth = isRevenue ? summary.revenueGrowth : summary.ordersGrowth
-  const isPositiveGrowth = currentGrowth >= 0
+  const isRevenue = metric === "revenue";
+  const currentGrowth = isRevenue ? summary.revenueGrowth : summary.ordersGrowth;
+  const isPositiveGrowth = currentGrowth >= 0;
 
   return (
     <Card className={`@container/card ${className || ""}`}>
@@ -209,7 +201,13 @@ export function AnalyticsChart({
               ) : (
                 <TrendingDown className="size-3 text-rose-600 dark:text-rose-400" />
               )}
-              <span className={isPositiveGrowth ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}>
+              <span
+                className={
+                  isPositiveGrowth
+                    ? "text-emerald-600 dark:text-emerald-400"
+                    : "text-rose-600 dark:text-rose-400"
+                }
+              >
                 {isPositiveGrowth ? "+" : ""}
                 {currentGrowth}%
               </span>
@@ -296,12 +294,28 @@ export function AnalyticsChart({
           <AreaChart data={seriesData} margin={{ left: 12, right: 12, top: 10, bottom: 0 }}>
             <defs>
               <linearGradient id="fillPrimary" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor={isRevenue ? "var(--color-paid)" : "var(--color-completed)"} stopOpacity={0.8} />
-                <stop offset="95%" stopColor={isRevenue ? "var(--color-paid)" : "var(--color-completed)"} stopOpacity={0.05} />
+                <stop
+                  offset="5%"
+                  stopColor={isRevenue ? "var(--color-paid)" : "var(--color-completed)"}
+                  stopOpacity={0.8}
+                />
+                <stop
+                  offset="95%"
+                  stopColor={isRevenue ? "var(--color-paid)" : "var(--color-completed)"}
+                  stopOpacity={0.05}
+                />
               </linearGradient>
               <linearGradient id="fillSecondary" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor={isRevenue ? "var(--color-due)" : "var(--color-pending)"} stopOpacity={0.7} />
-                <stop offset="95%" stopColor={isRevenue ? "var(--color-due)" : "var(--color-pending)"} stopOpacity={0.05} />
+                <stop
+                  offset="5%"
+                  stopColor={isRevenue ? "var(--color-due)" : "var(--color-pending)"}
+                  stopOpacity={0.7}
+                />
+                <stop
+                  offset="95%"
+                  stopColor={isRevenue ? "var(--color-due)" : "var(--color-pending)"}
+                  stopOpacity={0.05}
+                />
               </linearGradient>
             </defs>
             <CartesianGrid vertical={false} strokeDasharray="3 3" className="stroke-border/50" />
@@ -312,11 +326,11 @@ export function AnalyticsChart({
               tickMargin={8}
               minTickGap={28}
               tickFormatter={(value) => {
-                const date = new Date(value)
+                const date = new Date(value);
                 return date.toLocaleDateString("en-US", {
                   month: "short",
                   day: "numeric",
-                })
+                });
               }}
             />
             <YAxis
@@ -326,9 +340,9 @@ export function AnalyticsChart({
               width={56}
               tickFormatter={(value) => {
                 if (isRevenue) {
-                  return value >= 1000 ? `${(value / 1000).toFixed(0)}k` : value
+                  return value >= 1000 ? `${(value / 1000).toFixed(0)}k` : value;
                 }
-                return value
+                return value;
               }}
             />
             <ChartTooltip
@@ -342,16 +356,16 @@ export function AnalyticsChart({
                       month: "short",
                       day: "numeric",
                       year: "numeric",
-                    })
+                    });
                   }}
                   formatter={(val, name) => {
-                    const formatted = isRevenue ? formatCurrency(val) : `${val} orders`
+                    const formatted = isRevenue ? formatCurrency(val) : `${val} orders`;
                     return (
                       <div className="flex w-full items-center justify-between gap-3 text-xs">
                         <span className="text-muted-foreground capitalize">{name}:</span>
                         <span className="font-mono font-medium text-foreground">{formatted}</span>
                       </div>
-                    )
+                    );
                   }}
                 />
               }
@@ -412,7 +426,10 @@ export function AnalyticsChart({
                 <span>Due: {formatCurrency(summary.totalDue)}</span>
               </div>
               <div className="text-muted-foreground">
-                Total: <span className="font-semibold text-foreground">{formatCurrency(summary.totalRevenue)}</span>
+                Total:{" "}
+                <span className="font-semibold text-foreground">
+                  {formatCurrency(summary.totalRevenue)}
+                </span>
               </div>
             </>
           ) : (
@@ -426,7 +443,8 @@ export function AnalyticsChart({
                 <span>Processing: {summary.totalPending}</span>
               </div>
               <div className="text-muted-foreground">
-                Total Orders: <span className="font-semibold text-foreground">{summary.totalOrders}</span>
+                Total Orders:{" "}
+                <span className="font-semibold text-foreground">{summary.totalOrders}</span>
               </div>
             </>
           )}
@@ -435,12 +453,14 @@ export function AnalyticsChart({
         <div className="text-xs text-muted-foreground">
           Average Run Rate:{" "}
           <span className="font-semibold text-foreground">
-            {isRevenue ? `${formatCurrency(summary.dailyAvgRev)}/day` : `${summary.dailyAvgOrd} orders/day`}
+            {isRevenue
+              ? `${formatCurrency(summary.dailyAvgRev)}/day`
+              : `${summary.dailyAvgOrd} orders/day`}
           </span>
         </div>
       </CardFooter>
     </Card>
-  )
+  );
 }
 
-export default AnalyticsChart
+export default AnalyticsChart;

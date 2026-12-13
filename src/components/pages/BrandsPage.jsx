@@ -1,17 +1,17 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { Plus, RefreshCw, Search, Trash2, RotateCcw, Pencil, Sparkles } from "lucide-react"
-import { toast } from "sonner"
-import { brandApi } from "@/api/brandApi"
-import { useSelector } from "react-redux"
-import { ImageUpload } from "@/components/common/ImageUpload"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import * as React from "react";
+import { Plus, RefreshCw, Search, Trash2, RotateCcw, Pencil, Sparkles } from "lucide-react";
+import { toast } from "sonner";
+import { brandApi } from "@/api/brandApi";
+import { useSelector } from "react-redux";
+import { ImageUpload } from "@/components/common/ImageUpload";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -19,7 +19,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
+} from "@/components/ui/dialog";
 import {
   Table,
   TableBody,
@@ -27,7 +27,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
+} from "@/components/ui/table";
 
 const EMPTY_FORM = {
   name: "",
@@ -37,62 +37,68 @@ const EMPTY_FORM = {
   sortOrder: 0,
   isActive: true,
   showInMarquee: true,
-}
+};
 
 export default function BrandsPage() {
-  const token = useSelector((state) => state.auth?.token)
-  const [brands, setBrands] = React.useState([])
-  const [loading, setLoading] = React.useState(true)
-  const [search, setSearch] = React.useState("")
-  const [includeDeleted, setIncludeDeleted] = React.useState(false)
-  const [dialogOpen, setDialogOpen] = React.useState(false)
-  const [editing, setEditing] = React.useState(null)
-  const [form, setForm] = React.useState(EMPTY_FORM)
-  const [saving, setSaving] = React.useState(false)
+  const token = useSelector((state) => state.auth?.token);
+  const [brands, setBrands] = React.useState([]);
+  const [loading, setLoading] = React.useState(true);
+  const [search, setSearch] = React.useState("");
+  const [includeDeleted, setIncludeDeleted] = React.useState(false);
+  const [dialogOpen, setDialogOpen] = React.useState(false);
+  const [editing, setEditing] = React.useState(null);
+  const [form, setForm] = React.useState(EMPTY_FORM);
+  const [saving, setSaving] = React.useState(false);
 
   const loadBrands = React.useCallback(async () => {
-    setLoading(true)
+    setLoading(true);
     try {
       const res = await brandApi.getBrands(
-        { includeDeleted: includeDeleted ? "true" : "false", ...(search.trim() ? { search: search.trim() } : {}) },
-        token
-      )
-      setBrands(res?.data?.brands || [])
+        {
+          includeDeleted: includeDeleted ? "true" : "false",
+          ...(search.trim() ? { search: search.trim() } : {}),
+        },
+        token,
+      );
+      setBrands(res?.data?.brands || []);
     } catch (err) {
-      toast.error(err?.message || "Failed to load brands")
+      toast.error(err?.message || "Failed to load brands");
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }, [includeDeleted, search, token])
+  }, [includeDeleted, search, token]);
 
   React.useEffect(() => {
-    let active = true
-    ;(async () => {
+    let active = true;
+    (async () => {
       try {
         const res = await brandApi.getBrands(
-          { includeDeleted: includeDeleted ? "true" : "false", ...(search.trim() ? { search: search.trim() } : {}) },
-          token
-        )
-        if (active) setBrands(res?.data?.brands || [])
+          {
+            includeDeleted: includeDeleted ? "true" : "false",
+            ...(search.trim() ? { search: search.trim() } : {}),
+          },
+          token,
+        );
+        if (active) setBrands(res?.data?.brands || []);
       } catch (err) {
-        if (active) toast.error(err?.message || "Failed to load brands")
+        if (active) toast.error(err?.message || "Failed to load brands");
       } finally {
-        if (active) setLoading(false)
+        if (active) setLoading(false);
       }
-    })()
+    })();
     return () => {
-      active = false
-    }
-  }, [includeDeleted, search, token])
+      active = false;
+    };
+  }, [includeDeleted, search, token]);
 
   const openCreate = () => {
-    setEditing(null)
-    setForm(EMPTY_FORM)
-    setDialogOpen(true)
-  }
+    setEditing(null);
+    setForm(EMPTY_FORM);
+    setDialogOpen(true);
+  };
 
   const openEdit = (brand) => {
-    setEditing(brand)
+    setEditing(brand);
     setForm({
       name: brand.name || "",
       logoUrl: brand.logoUrl || "",
@@ -101,17 +107,17 @@ export default function BrandsPage() {
       sortOrder: Number(brand.sortOrder) || 0,
       isActive: brand.isActive !== false,
       showInMarquee: brand.showInMarquee !== false,
-    })
-    setDialogOpen(true)
-  }
+    });
+    setDialogOpen(true);
+  };
 
   const handleSave = async (e) => {
-    e.preventDefault()
+    e.preventDefault();
     if (!form.name.trim()) {
-      toast.error("Brand name is required")
-      return
+      toast.error("Brand name is required");
+      return;
     }
-    setSaving(true)
+    setSaving(true);
     try {
       const payload = {
         name: form.name.trim(),
@@ -121,42 +127,42 @@ export default function BrandsPage() {
         sortOrder: Number(form.sortOrder) || 0,
         isActive: Boolean(form.isActive),
         showInMarquee: Boolean(form.showInMarquee),
-      }
+      };
       if (editing?._id) {
-        await brandApi.updateBrand(editing._id, payload, token)
-        toast.success("Brand updated")
+        await brandApi.updateBrand(editing._id, payload, token);
+        toast.success("Brand updated");
       } else {
-        await brandApi.createBrand(payload, token)
-        toast.success("Brand created")
+        await brandApi.createBrand(payload, token);
+        toast.success("Brand created");
       }
-      setDialogOpen(false)
-      loadBrands()
+      setDialogOpen(false);
+      loadBrands();
     } catch (err) {
-      toast.error(err?.message || "Failed to save brand")
+      toast.error(err?.message || "Failed to save brand");
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }
+  };
 
   const handleDelete = async (brand) => {
     try {
-      await brandApi.deleteBrand(brand._id, token)
-      toast.success(`Deleted ${brand.name}`)
-      loadBrands()
+      await brandApi.deleteBrand(brand._id, token);
+      toast.success(`Deleted ${brand.name}`);
+      loadBrands();
     } catch (err) {
-      toast.error(err?.message || "Failed to delete brand")
+      toast.error(err?.message || "Failed to delete brand");
     }
-  }
+  };
 
   const handleRestore = async (brand) => {
     try {
-      await brandApi.restoreBrand(brand._id, token)
-      toast.success(`Restored ${brand.name}`)
-      loadBrands()
+      await brandApi.restoreBrand(brand._id, token);
+      toast.success(`Restored ${brand.name}`);
+      loadBrands();
     } catch (err) {
-      toast.error(err?.message || "Failed to restore brand")
+      toast.error(err?.message || "Failed to restore brand");
     }
-  }
+  };
 
   return (
     <div className="space-y-6">
@@ -241,7 +247,9 @@ export default function BrandsPage() {
                         <span>{brand.name}</span>
                       </div>
                     </TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground">{brand.slug}</TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground">
+                      {brand.slug}
+                    </TableCell>
                     <TableCell>
                       {brand.isDeleted ? (
                         <Badge variant="destructive">Deleted</Badge>
@@ -264,15 +272,30 @@ export default function BrandsPage() {
                     <TableCell className="text-right space-x-1">
                       {!brand.isDeleted ? (
                         <>
-                          <Button variant="ghost" size="icon" onClick={() => openEdit(brand)} aria-label={`Edit ${brand.name}`}>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => openEdit(brand)}
+                            aria-label={`Edit ${brand.name}`}
+                          >
                             <Pencil className="size-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" onClick={() => handleDelete(brand)} aria-label={`Delete ${brand.name}`}>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleDelete(brand)}
+                            aria-label={`Delete ${brand.name}`}
+                          >
                             <Trash2 className="size-4 text-destructive" />
                           </Button>
                         </>
                       ) : (
-                        <Button variant="ghost" size="icon" onClick={() => handleRestore(brand)} aria-label={`Restore ${brand.name}`}>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleRestore(brand)}
+                          aria-label={`Restore ${brand.name}`}
+                        >
                           <RotateCcw className="size-4" />
                         </Button>
                       )}
@@ -290,7 +313,8 @@ export default function BrandsPage() {
           <DialogHeader>
             <DialogTitle>{editing ? "Edit Brand" : "Add Brand"}</DialogTitle>
             <DialogDescription>
-              Brands appear in the Add Product dropdown and, when enabled, in the Storefront Homepage Marquee.
+              Brands appear in the Add Product dropdown and, when enabled, in the Storefront
+              Homepage Marquee.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSave} className="space-y-4">
@@ -351,7 +375,9 @@ export default function BrandsPage() {
               <label className="flex items-center gap-2 text-sm cursor-pointer">
                 <Switch
                   checked={form.showInMarquee}
-                  onCheckedChange={(checked) => setForm((prev) => ({ ...prev, showInMarquee: checked }))}
+                  onCheckedChange={(checked) =>
+                    setForm((prev) => ({ ...prev, showInMarquee: checked }))
+                  }
                 />
                 Show in Marquee
               </label>
@@ -369,5 +395,5 @@ export default function BrandsPage() {
         </DialogContent>
       </Dialog>
     </div>
-  )
+  );
 }

@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import * as React from "react"
+import * as React from "react";
 import {
   Activity,
   BadgeDollarSign,
@@ -19,13 +19,13 @@ import {
   Truck,
   UserCheck,
   Users,
-} from "lucide-react"
-import { useSelector } from "react-redux"
-import Link from "next/link"
-import { hasModuleAccess } from "@/config/modules"
-import { BrandLogo } from "@/components/BrandLogo"
-import { NavMain } from "@/components/nav-main"
-import { NavUser } from "@/components/nav-user"
+} from "lucide-react";
+import { useSelector } from "react-redux";
+import Link from "next/link";
+import { hasModuleAccess } from "@/config/modules";
+import { BrandLogo } from "@/components/BrandLogo";
+import { NavMain } from "@/components/nav-main";
+import { NavUser } from "@/components/nav-user";
 import {
   Sidebar,
   SidebarContent,
@@ -35,7 +35,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
-} from "@/components/ui/sidebar"
+} from "@/components/ui/sidebar";
 
 export const navData = {
   navMain: [
@@ -170,11 +170,11 @@ export const navData = {
       icon: SlidersHorizontal,
     },
   ],
-}
+};
 
 export function AppSidebar({ ...props }) {
-  const user = useSelector((state) => state.auth?.user)
-  const isSuperAdmin = user?.role === "superAdmin"
+  const user = useSelector((state) => state.auth?.user);
+  const isSuperAdmin = user?.role === "superAdmin";
 
   const visibleOperationsNav = React.useMemo(() => {
     return navData.navMain
@@ -185,20 +185,16 @@ export function AppSidebar({ ...props }) {
               ...item,
               items: item.items.filter((sub) => !sub.superAdminOnly || isSuperAdmin),
             }
-          : item
-      )
-  }, [user, isSuperAdmin])
+          : item,
+      );
+  }, [user, isSuperAdmin]);
 
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton
-              asChild
-              size="lg"
-              className="data-[slot=sidebar-menu-button]:p-1.5!"
-            >
+            <SidebarMenuButton asChild size="lg" className="data-[slot=sidebar-menu-button]:p-1.5!">
               <Link href="/">
                 <BrandLogo variant="sidebar" />
               </Link>
@@ -215,7 +211,7 @@ export function AppSidebar({ ...props }) {
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
-  )
+  );
 }
 
-export default AppSidebar
+export default AppSidebar;

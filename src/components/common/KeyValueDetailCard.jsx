@@ -1,12 +1,12 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { CopyButton } from "@/components/common/CopyButton"
-import { cn } from "@/lib/utils"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CopyButton } from "@/components/common/CopyButton";
+import { cn } from "@/lib/utils";
 
 const COLS_CLASS = {
   1: "grid-cols-1",
   2: "grid-cols-1 sm:grid-cols-2",
   3: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
-}
+};
 
 /**
  * KeyValueDetailCard standardizes read-only metadata summary cards across order, payment, user, and log inspections.
@@ -27,14 +27,21 @@ export function KeyValueDetailCard({
         .map((row) => (
           <div key={row.label} className={cn("space-y-0.5", row.fullWidth && "sm:col-span-full")}>
             <dt className="text-xs font-medium text-muted-foreground">{row.label}</dt>
-            <dd className={cn("flex items-center gap-1.5 font-medium text-foreground break-words", row.mono && "font-mono text-xs")}>
+            <dd
+              className={cn(
+                "flex items-center gap-1.5 font-medium text-foreground break-words",
+                row.mono && "font-mono text-xs",
+              )}
+            >
               <span>{row.value || "—"}</span>
-              {row.copyable && row.value && <CopyButton value={row.value} label={`Copy ${row.label}`} />}
+              {row.copyable && row.value && (
+                <CopyButton value={row.value} label={`Copy ${row.label}`} />
+              )}
             </dd>
           </div>
         ))}
     </dl>
-  )
+  );
 
   if (variant === "bordered-box") {
     return (
@@ -48,7 +55,7 @@ export function KeyValueDetailCard({
         {grid}
         {footer}
       </div>
-    )
+    );
   }
 
   return (
@@ -66,7 +73,7 @@ export function KeyValueDetailCard({
         {footer}
       </CardContent>
     </Card>
-  )
+  );
 }
 
-export default KeyValueDetailCard
+export default KeyValueDetailCard;

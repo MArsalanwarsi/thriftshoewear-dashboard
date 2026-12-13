@@ -1,12 +1,12 @@
-"use client"
+"use client";
 
-import { Moon, Sun } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { useTheme } from "@/components/theme-provider"
+import { Moon, Sun } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useTheme } from "@/components/theme-provider";
 
 export function ModeToggle() {
-  const { theme, toggleTheme } = useTheme()
-  const isDark = theme === "dark"
+  const { theme, toggleTheme } = useTheme();
+  const isDark = theme === "dark";
 
   return (
     <Button
@@ -29,5 +29,5 @@ export function ModeToggle() {
         }`}
       />
     </Button>
-  )
+  );
 }

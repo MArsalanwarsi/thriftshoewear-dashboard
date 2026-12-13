@@ -1,15 +1,15 @@
-"use client"
+"use client";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
-import { cn } from "@/lib/utils"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
 
 const TONE_MAP = {
   default: "",
   warning: "border-amber-300 bg-amber-50/40 dark:border-amber-900/50 dark:bg-amber-950/20",
   destructive: "border-destructive/60 bg-destructive/5",
-}
+};
 
 /**
  * ToggleSwitchCard unifies labeled Switch cards and rows across Features, Settings, Coupons, and Product forms.
@@ -31,11 +31,23 @@ export function ToggleSwitchCard({
 }) {
   if (variant === "compact") {
     return (
-      <label className={cn("flex cursor-pointer items-center gap-2 text-sm", disabled && "opacity-60", className)}>
-        <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} aria-label={ariaLabel || title} />
+      <label
+        className={cn(
+          "flex cursor-pointer items-center gap-2 text-sm",
+          disabled && "opacity-60",
+          className,
+        )}
+      >
+        <Switch
+          id={id}
+          checked={checked}
+          onCheckedChange={onCheckedChange}
+          disabled={disabled}
+          aria-label={ariaLabel || title}
+        />
         <span>{title}</span>
       </label>
-    )
+    );
   }
 
   if (variant === "row") {
@@ -44,7 +56,7 @@ export function ToggleSwitchCard({
         className={cn(
           "flex items-center justify-between gap-4 rounded-lg border p-4",
           TONE_MAP[tone],
-          className
+          className,
         )}
       >
         <div className="space-y-1">
@@ -65,7 +77,7 @@ export function ToggleSwitchCard({
           aria-label={ariaLabel || title}
         />
       </div>
-    )
+    );
   }
 
   return (
@@ -89,7 +101,7 @@ export function ToggleSwitchCard({
       </CardHeader>
       {children && <CardContent>{children}</CardContent>}
     </Card>
-  )
+  );
 }
 
-export default ToggleSwitchCard
+export default ToggleSwitchCard;

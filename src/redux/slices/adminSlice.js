@@ -1,9 +1,9 @@
-import { createSlice } from "@reduxjs/toolkit"
+import { createSlice } from "@reduxjs/toolkit";
 import {
   adminInitialState,
   bindAdminExtraReducers,
   clearMutationReducer,
-} from "../reducers/adminReducer"
+} from "../reducers/adminReducer";
 import {
   createRecord,
   deleteRecord,
@@ -13,8 +13,8 @@ import {
   runRecordAction,
   updateRecord,
   updateSettings,
-} from "../services/adminService"
-import { logout } from "./authSlice"
+} from "../services/adminService";
+import { logout } from "./authSlice";
 
 const adminSlice = createSlice({
   name: "admin",
@@ -23,9 +23,9 @@ const adminSlice = createSlice({
     clearMutation: clearMutationReducer,
   },
   extraReducers: (builder) => bindAdminExtraReducers(builder, { logoutAction: logout }),
-})
+});
 
-export const { clearMutation } = adminSlice.actions
+export const { clearMutation } = adminSlice.actions;
 export {
   createRecord,
   deleteRecord,
@@ -35,5 +35,5 @@ export {
   runRecordAction,
   updateRecord,
   updateSettings,
-}
-export default adminSlice.reducer
+};
+export default adminSlice.reducer;

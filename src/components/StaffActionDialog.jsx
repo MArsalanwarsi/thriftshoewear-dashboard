@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -8,11 +8,11 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
-import { Spinner } from "@/components/ui/spinner"
-import { InlineAlertBanner } from "@/components/common/FeedbackBanners"
-import { userDisplayName } from "@/lib/format"
-import { cn } from "@/lib/utils"
+} from "@/components/ui/dialog";
+import { Spinner } from "@/components/ui/spinner";
+import { InlineAlertBanner } from "@/components/common/FeedbackBanners";
+import { userDisplayName } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 /**
  * StaffActionDialog provides a shared modal shell for Super Admin user & access workflows.
@@ -38,9 +38,9 @@ export function StaffActionDialog({
   maxWidthClass = "sm:max-w-lg",
   children,
 }) {
-  if (!user) return null
+  if (!user) return null;
 
-  const displayName = userDisplayName(user)
+  const displayName = userDisplayName(user);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -93,7 +93,7 @@ export function StaffActionDialog({
         </form>
       </DialogContent>
     </Dialog>
-  )
+  );
 }
 
-export default StaffActionDialog
+export default StaffActionDialog;

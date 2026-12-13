@@ -1,8 +1,8 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { useRouter, useParams } from "next/navigation"
-import { useSelector } from "react-redux"
+import * as React from "react";
+import { useRouter, useParams } from "next/navigation";
+import { useSelector } from "react-redux";
 import {
   AlertCircle,
   ArrowLeft,
@@ -17,24 +17,19 @@ import {
   Truck,
   User,
   XCircle,
-} from "lucide-react"
-import { toast } from "sonner"
+} from "lucide-react";
+import { toast } from "sonner";
 
-import { orderApi } from "@/api/orderApi"
-import { formatCurrency, formatDate, humanize } from "@/lib/format"
-import { sanitizeSafeUrl } from "@/lib/url"
-import StatusBadge from "@/components/StatusBadge"
-import { CopyButton } from "@/components/common/CopyButton"
-import { CancelOrderDialog, CourierDispatchDialog } from "@/components/common/OrderActionDialogs"
+import { orderApi } from "@/api/orderApi";
+import { formatCurrency, formatDate, humanize } from "@/lib/format";
+import { sanitizeSafeUrl } from "@/lib/url";
+import StatusBadge from "@/components/StatusBadge";
+import { CopyButton } from "@/components/common/CopyButton";
+import { CancelOrderDialog, CourierDispatchDialog } from "@/components/common/OrderActionDialogs";
 
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -42,78 +37,78 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
-import { Separator } from "@/components/ui/separator"
-import { Skeleton } from "@/components/ui/skeleton"
+} from "@/components/ui/table";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function OrderDetailPage() {
-  const { id } = useParams()
-  const router = useRouter()
-  const token = useSelector((state) => state.auth?.token)
+  const { id } = useParams();
+  const router = useRouter();
+  const token = useSelector((state) => state.auth?.token);
 
   // Order data states
-  const [order, setOrder] = React.useState(null)
-  const [loading, setLoading] = React.useState(true)
-  const [error, setError] = React.useState(null)
-  const [mutating, setMutating] = React.useState(false)
+  const [order, setOrder] = React.useState(null);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState(null);
+  const [mutating, setMutating] = React.useState(false);
 
   // Dialog visibility state
-  const [showDispatchDialog, setShowDispatchDialog] = React.useState(false)
-  const [showCancelDialog, setShowCancelDialog] = React.useState(false)
+  const [showDispatchDialog, setShowDispatchDialog] = React.useState(false);
+  const [showCancelDialog, setShowCancelDialog] = React.useState(false);
 
   // Fetch Order Details
   const fetchOrder = React.useCallback(async () => {
-    if (!token || !id) return
+    if (!token || !id) return;
     try {
-      setLoading(true)
-      setError(null)
-      const res = await orderApi.getOrder(id, token)
-      const data = res?.data?.order || res?.data || res?.order
-      if (!data) throw new Error("Order not found")
-      setOrder(data)
+      setLoading(true);
+      setError(null);
+      const res = await orderApi.getOrder(id, token);
+      const data = res?.data?.order || res?.data || res?.order;
+      if (!data) throw new Error("Order not found");
+      setOrder(data);
     } catch (err) {
-      setError(err.message || "Failed to load order details")
-      toast.error(err.message || "Order not found")
+      setError(err.message || "Failed to load order details");
+      toast.error(err.message || "Order not found");
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }, [id, token])
+  }, [id, token]);
 
   React.useEffect(() => {
-    let active = true
+    let active = true;
     Promise.resolve().then(() => {
-      if (active) fetchOrder()
-    })
+      if (active) fetchOrder();
+    });
     return () => {
-      active = false
-    }
-  }, [fetchOrder])
+      active = false;
+    };
+  }, [fetchOrder]);
 
   // Status Transition Handler
   const handleTransition = async (nextStatus) => {
     try {
-      setMutating(true)
-      const res = await orderApi.updateOrderStatus(id, { status: nextStatus }, token)
-      const updated = res?.data?.order || res?.order
-      if (updated) setOrder(updated)
-      else fetchOrder()
-      toast.success(`Order advanced to ${humanize(nextStatus)}`)
+      setMutating(true);
+      const res = await orderApi.updateOrderStatus(id, { status: nextStatus }, token);
+      const updated = res?.data?.order || res?.order;
+      if (updated) setOrder(updated);
+      else fetchOrder();
+      toast.success(`Order advanced to ${humanize(nextStatus)}`);
     } catch (err) {
-      toast.error(err.message || "Status update failed")
+      toast.error(err.message || "Status update failed");
     } finally {
-      setMutating(false)
+      setMutating(false);
     }
-  }
+  };
 
   // Dispatch Shipment Handler
   const handleDispatchSubmit = async ({ courier, trackingNumber, trackingUrl }) => {
     if (!trackingNumber.trim()) {
-      toast.error("Tracking number is required")
-      return
+      toast.error("Tracking number is required");
+      return;
     }
 
     try {
-      setMutating(true)
+      setMutating(true);
       const res = await orderApi.updateOrderStatus(
         id,
         {
@@ -122,24 +117,24 @@ export default function OrderDetailPage() {
           trackingNumber: trackingNumber.trim(),
           trackingUrl: trackingUrl.trim() || undefined,
         },
-        token
-      )
-      const updated = res?.data?.order || res?.order
-      if (updated) setOrder(updated)
-      else fetchOrder()
-      setShowDispatchDialog(false)
-      toast.success(`Order dispatched with ${humanize(courier)}`)
+        token,
+      );
+      const updated = res?.data?.order || res?.order;
+      if (updated) setOrder(updated);
+      else fetchOrder();
+      setShowDispatchDialog(false);
+      toast.success(`Order dispatched with ${humanize(courier)}`);
     } catch (err) {
-      toast.error(err.message || "Dispatch update failed")
+      toast.error(err.message || "Dispatch update failed");
     } finally {
-      setMutating(false)
+      setMutating(false);
     }
-  }
+  };
 
   // Cancel Order Handler
   const handleCancelSubmit = async ({ reason, notes }) => {
     try {
-      setMutating(true)
+      setMutating(true);
       const res = await orderApi.updateOrderStatus(
         id,
         {
@@ -147,19 +142,19 @@ export default function OrderDetailPage() {
           reason,
           notes: notes?.trim() || undefined,
         },
-        token
-      )
-      const updated = res?.data?.order || res?.order
-      if (updated) setOrder(updated)
-      else fetchOrder()
-      setShowCancelDialog(false)
-      toast.success("Order cancelled and stock inventory restored")
+        token,
+      );
+      const updated = res?.data?.order || res?.order;
+      if (updated) setOrder(updated);
+      else fetchOrder();
+      setShowCancelDialog(false);
+      toast.success("Order cancelled and stock inventory restored");
     } catch (err) {
-      toast.error(err.message || "Cancellation failed")
+      toast.error(err.message || "Cancellation failed");
     } finally {
-      setMutating(false)
+      setMutating(false);
     }
-  }
+  };
 
   if (loading) {
     return (
@@ -174,7 +169,7 @@ export default function OrderDetailPage() {
           <Skeleton className="h-96 rounded-xl" />
         </div>
       </div>
-    )
+    );
   }
 
   if (error || !order) {
@@ -182,22 +177,24 @@ export default function OrderDetailPage() {
       <div className="flex flex-col items-center justify-center p-12 text-center space-y-4">
         <AlertCircle className="size-12 text-destructive/80" />
         <h2 className="text-xl font-bold">Failed to load order</h2>
-        <p className="text-sm text-muted-foreground">{error || "The requested order could not be located."}</p>
+        <p className="text-sm text-muted-foreground">
+          {error || "The requested order could not be located."}
+        </p>
         <Button onClick={() => router.push("/orders")} variant="outline">
           <ArrowLeft className="mr-2 size-4" />
           Back to Orders
         </Button>
       </div>
-    )
+    );
   }
 
-  const customer = order.customerSnapshot || order.user || {}
-  const shipping = order.shippingAddress || {}
-  const items = order.items || []
-  const totals = order.totals || {}
-  const payment = order.payment || {}
-  const currentStatus = order.orderStatus
-  const isCancelled = currentStatus === "cancelled"
+  const customer = order.customerSnapshot || order.user || {};
+  const shipping = order.shippingAddress || {};
+  const items = order.items || [];
+  const totals = order.totals || {};
+  const payment = order.payment || {};
+  const currentStatus = order.orderStatus;
+  const isCancelled = currentStatus === "cancelled";
 
   // 5-Stage Stepper mapping
   const pipelineSteps = [
@@ -206,7 +203,7 @@ export default function OrderDetailPage() {
     { key: "packed", label: "Packed", icon: Boxes },
     { key: "shipped", label: "Shipped", icon: Truck },
     { key: "delivered", label: "Delivered", icon: CheckCircle2 },
-  ]
+  ];
 
   const statusRanks = {
     placed: 1,
@@ -216,9 +213,9 @@ export default function OrderDetailPage() {
     shipped: 4,
     delivered: 5,
     cancelled: -1,
-  }
+  };
 
-  const currentRank = statusRanks[currentStatus] || 1
+  const currentRank = statusRanks[currentStatus] || 1;
 
   return (
     <div className="space-y-6">
@@ -236,10 +233,13 @@ export default function OrderDetailPage() {
           </Button>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold font-mono tracking-tight">
-                {order.orderNumber}
-              </h1>
-              <CopyButton value={order.orderNumber} label="Copy order number" successMessage="Order number copied to clipboard" className="h-6 w-6" />
+              <h1 className="text-xl font-bold font-mono tracking-tight">{order.orderNumber}</h1>
+              <CopyButton
+                value={order.orderNumber}
+                label="Copy order number"
+                successMessage="Order number copied to clipboard"
+                className="h-6 w-6"
+              />
               <StatusBadge value={currentStatus} />
               <StatusBadge value={payment.status} />
             </div>
@@ -250,7 +250,12 @@ export default function OrderDetailPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => window.print()} className="h-8 text-xs">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => window.print()}
+            className="h-8 text-xs"
+          >
             <Printer className="mr-1.5 size-3.5" />
             Print Receipt
           </Button>
@@ -265,7 +270,8 @@ export default function OrderDetailPage() {
               Fulfillment Stage Pipeline
             </CardTitle>
             <span className="text-xs font-medium">
-              Current Status: <strong className="capitalize text-foreground">{humanize(currentStatus)}</strong>
+              Current Status:{" "}
+              <strong className="capitalize text-foreground">{humanize(currentStatus)}</strong>
             </span>
           </div>
         </CardHeader>
@@ -284,12 +290,15 @@ export default function OrderDetailPage() {
           ) : (
             <div className="grid grid-cols-5 gap-2 relative">
               {pipelineSteps.map((step, idx) => {
-                const isPassed = currentRank > idx + 1
-                const isCurrent = currentRank === idx + 1
-                const Icon = step.icon
+                const isPassed = currentRank > idx + 1;
+                const isCurrent = currentRank === idx + 1;
+                const Icon = step.icon;
 
                 return (
-                  <div key={step.key} className="flex flex-col items-center text-center relative group">
+                  <div
+                    key={step.key}
+                    className="flex flex-col items-center text-center relative group"
+                  >
                     {/* Connecting Bar */}
                     {idx < pipelineSteps.length - 1 && (
                       <div
@@ -324,7 +333,7 @@ export default function OrderDetailPage() {
                       {step.label}
                     </span>
                   </div>
-                )
+                );
               })}
             </div>
           )}
@@ -378,16 +387,14 @@ export default function OrderDetailPage() {
                 )}
 
                 {currentStatus === "processing" && (
-                  <Button
-                    size="sm"
-                    disabled={mutating}
-                    onClick={() => handleTransition("packed")}
-                  >
+                  <Button size="sm" disabled={mutating} onClick={() => handleTransition("packed")}>
                     Mark as Packed
                   </Button>
                 )}
 
-                {(currentStatus === "packed" || currentStatus === "confirmed" || currentStatus === "processing") && (
+                {(currentStatus === "packed" ||
+                  currentStatus === "confirmed" ||
+                  currentStatus === "processing") && (
                   <Button
                     size="sm"
                     variant={currentStatus === "packed" ? "default" : "outline"}
@@ -435,9 +442,7 @@ export default function OrderDetailPage() {
           {/* Order Items Table */}
           <Card>
             <CardHeader className="p-4 pb-2">
-              <CardTitle className="text-sm font-semibold">
-                Order Items ({items.length})
-              </CardTitle>
+              <CardTitle className="text-sm font-semibold">Order Items ({items.length})</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <Table>
@@ -472,7 +477,11 @@ export default function OrderDetailPage() {
                             </p>
                             <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground mt-0.5">
                               <span className="font-mono">SKU: {item.sku}</span>
-                              {item.size && <span>· Size: <strong className="text-foreground">{item.size}</strong></span>}
+                              {item.size && (
+                                <span>
+                                  · Size: <strong className="text-foreground">{item.size}</strong>
+                                </span>
+                              )}
                               {item.color && <span>· Color: {item.color}</span>}
                             </div>
                           </div>
@@ -488,7 +497,10 @@ export default function OrderDetailPage() {
                         {item.quantity}
                       </TableCell>
                       <TableCell className="text-right text-xs font-bold text-foreground">
-                        {formatCurrency((item.finalPrice || item.regularPrice) * item.quantity, totals.currency)}
+                        {formatCurrency(
+                          (item.finalPrice || item.regularPrice) * item.quantity,
+                          totals.currency,
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -504,9 +516,14 @@ export default function OrderDetailPage() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Truck className="size-4 text-sky-600 dark:text-sky-400" />
-                    <CardTitle className="text-sm font-semibold">Shipment Dispatch Details</CardTitle>
+                    <CardTitle className="text-sm font-semibold">
+                      Shipment Dispatch Details
+                    </CardTitle>
                   </div>
-                  <Badge variant="outline" className="border-sky-300 text-sky-700 dark:text-sky-300 capitalize text-xs">
+                  <Badge
+                    variant="outline"
+                    className="border-sky-300 text-sky-700 dark:text-sky-300 capitalize text-xs"
+                  >
                     {order.shipping?.deliveryStatus || "in_transit"}
                   </Badge>
                 </div>
@@ -515,7 +532,9 @@ export default function OrderDetailPage() {
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   <div>
                     <span className="text-muted-foreground block">Courier:</span>
-                    <strong className="text-foreground capitalize">{humanize(order.shipping.courierName)}</strong>
+                    <strong className="text-foreground capitalize">
+                      {humanize(order.shipping.courierName)}
+                    </strong>
                   </div>
                   <div>
                     <span className="text-muted-foreground block">Tracking Number:</span>
@@ -563,14 +582,21 @@ export default function OrderDetailPage() {
               <CardContent className="p-4 pt-2">
                 <div className="space-y-3 relative before:absolute before:inset-0 before:left-3 before:w-0.5 before:bg-muted">
                   {order.timeline.map((event, i) => (
-                    <div key={event._id || i} className="flex items-start gap-3 relative z-10 text-xs">
+                    <div
+                      key={event._id || i}
+                      className="flex items-start gap-3 relative z-10 text-xs"
+                    >
                       <div className="size-6 rounded-full bg-background border-2 border-primary/60 flex items-center justify-center shrink-0">
                         <Clock className="size-3 text-primary" />
                       </div>
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold capitalize text-foreground">{event.status}</span>
-                          <span className="text-muted-foreground text-[11px]">{formatDate(event.changedAt)}</span>
+                          <span className="font-semibold capitalize text-foreground">
+                            {event.status}
+                          </span>
+                          <span className="text-muted-foreground text-[11px]">
+                            {formatDate(event.changedAt)}
+                          </span>
                         </div>
                         <p className="text-muted-foreground">{event.message}</p>
                       </div>
@@ -627,7 +653,9 @@ export default function OrderDetailPage() {
                 </div>
                 <div className="flex justify-between text-xs text-muted-foreground pt-1">
                   <span>Amount Paid:</span>
-                  <span className="text-emerald-600 font-medium">{formatCurrency(totals.amountPaid || 0, totals.currency)}</span>
+                  <span className="text-emerald-600 font-medium">
+                    {formatCurrency(totals.amountPaid || 0, totals.currency)}
+                  </span>
                 </div>
                 {totals.amountDue > 0 && (
                   <div className="flex justify-between text-xs text-amber-600 font-semibold">
@@ -654,12 +682,19 @@ export default function OrderDetailPage() {
               <div className="space-y-1 text-muted-foreground">
                 <p>Email: {customer.email || "No email on record"}</p>
                 <p>Phone: {customer.phone || shipping.phone || "Not set"}</p>
-                <p>Customer Type: <strong className="capitalize text-foreground">{customer.customerType || "retail"}</strong></p>
+                <p>
+                  Customer Type:{" "}
+                  <strong className="capitalize text-foreground">
+                    {customer.customerType || "retail"}
+                  </strong>
+                </p>
               </div>
 
               {order.customerNotes && (
                 <div className="mt-3 pt-2 border-t border-border/40">
-                  <span className="text-[11px] font-semibold text-muted-foreground uppercase">Customer Order Notes:</span>
+                  <span className="text-[11px] font-semibold text-muted-foreground uppercase">
+                    Customer Order Notes:
+                  </span>
                   <p className="text-xs text-foreground italic mt-0.5 bg-muted/30 p-2 rounded-md">
                     &quot;{order.customerNotes}&quot;
                   </p>
@@ -677,12 +712,20 @@ export default function OrderDetailPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 text-xs space-y-1 text-muted-foreground">
-              <p className="font-semibold text-foreground text-sm">{shipping.fullName || customer.fullName}</p>
+              <p className="font-semibold text-foreground text-sm">
+                {shipping.fullName || customer.fullName}
+              </p>
               <p>{shipping.addressLine1}</p>
               {shipping.addressLine2 && <p>{shipping.addressLine2}</p>}
               <p>{[shipping.area, shipping.city, shipping.province].filter(Boolean).join(", ")}</p>
-              <p>{[shipping.postalCode, shipping.country || "Pakistan"].filter(Boolean).join(", ")}</p>
-              {shipping.phone && <p className="pt-1">Contact: <strong className="text-foreground">{shipping.phone}</strong></p>}
+              <p>
+                {[shipping.postalCode, shipping.country || "Pakistan"].filter(Boolean).join(", ")}
+              </p>
+              {shipping.phone && (
+                <p className="pt-1">
+                  Contact: <strong className="text-foreground">{shipping.phone}</strong>
+                </p>
+              )}
               {shipping.landmark && (
                 <p className="text-[11px] italic pt-1 text-muted-foreground/80">
                   Landmark: {shipping.landmark}
@@ -712,5 +755,5 @@ export default function OrderDetailPage() {
         onConfirm={handleCancelSubmit}
       />
     </div>
-  )
+  );
 }

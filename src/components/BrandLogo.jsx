@@ -1,5 +1,5 @@
-import { PackageCheck } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { PackageCheck } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 /**
  * BrandLogo renders the Thrift Shoe Wear admin brand mark + wordmark across auth & sidebar shells.
@@ -18,7 +18,7 @@ export function BrandLogo({ variant = "auth", className }) {
           </span>
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -31,7 +31,7 @@ export function BrandLogo({ variant = "auth", className }) {
         <p className="text-xs text-muted-foreground">Admin operations dashboard</p>
       </div>
     </div>
-  )
+  );
 }
 
-export default BrandLogo
+export default BrandLogo;

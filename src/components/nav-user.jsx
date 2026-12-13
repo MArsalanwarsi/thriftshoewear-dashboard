@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 import {
   ChevronsUpDown,
@@ -7,15 +7,11 @@ import {
   Settings,
   UserCheck,
   Users,
-} from "lucide-react"
-import { useDispatch, useSelector } from "react-redux"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@/components/ui/avatar"
+} from "lucide-react";
+import { useDispatch, useSelector } from "react-redux";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,44 +20,42 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+} from "@/components/ui/dropdown-menu";
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
-} from "@/components/ui/sidebar"
-import { RoleBadge } from "@/components/UserBadges"
-import { userDisplayName, userInitials } from "@/lib/format"
-import { logout, logoutRemote } from "@/redux/slices/authSlice"
+} from "@/components/ui/sidebar";
+import { RoleBadge } from "@/components/UserBadges";
+import { userDisplayName, userInitials } from "@/lib/format";
+import { logout, logoutRemote } from "@/redux/slices/authSlice";
 
 export function NavUser({ user: propUser }) {
-  const { isMobile } = useSidebar()
-  const dispatch = useDispatch()
-  const router = useRouter()
+  const { isMobile } = useSidebar();
+  const dispatch = useDispatch();
+  const router = useRouter();
 
-  const reduxUser = useSelector((state) => state.auth?.user)
-  const user = propUser || reduxUser
+  const reduxUser = useSelector((state) => state.auth?.user);
+  const user = propUser || reduxUser;
 
-  const displayName = userDisplayName(user, "Staff Member")
-  const email = user?.email || "Authenticated Staff"
-  const role = user?.role || "admin"
+  const displayName = userDisplayName(user, "Staff Member");
+  const email = user?.email || "Authenticated Staff";
+  const role = user?.role || "admin";
   const avatarUrl =
-    typeof user?.avatar === "string"
-      ? user.avatar
-      : user?.avatar?.url || user?.profile_pic || ""
+    typeof user?.avatar === "string" ? user.avatar : user?.avatar?.url || user?.profile_pic || "";
 
-  const initials = userInitials(user, "AD")
+  const initials = userInitials(user, "AD");
 
   const handleLogout = async () => {
     try {
-      dispatch(logout())
-      await dispatch(logoutRemote())
+      dispatch(logout());
+      await dispatch(logoutRemote());
     } catch {
       // In case redux dispatch is unavailable
     }
-    router.push("/login")
-  }
+    router.push("/login");
+  };
 
   return (
     <SidebarMenu>
@@ -129,7 +123,10 @@ export function NavUser({ user: propUser }) {
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <Link href="/users/access-requests" className="flex items-center gap-2 cursor-pointer">
+                <Link
+                  href="/users/access-requests"
+                  className="flex items-center gap-2 cursor-pointer"
+                >
                   <UserCheck className="size-4" />
                   <span>Access Requests</span>
                 </Link>
@@ -147,7 +144,7 @@ export function NavUser({ user: propUser }) {
         </DropdownMenu>
       </SidebarMenuItem>
     </SidebarMenu>
-  )
+  );
 }
 
-export default NavUser
+export default NavUser;

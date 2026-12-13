@@ -1,9 +1,9 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { useDispatch } from "react-redux"
-import { useRouter } from "next/navigation"
-import { toast } from "sonner"
+import * as React from "react";
+import { useDispatch } from "react-redux";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   Laptop,
   Loader2,
@@ -13,120 +13,114 @@ import {
   ShieldCheck,
   Smartphone,
   Tablet,
-} from "lucide-react"
+} from "lucide-react";
 
-import { userApi } from "@/api/userApi"
-import { logout, logoutRemote } from "@/redux/slices/authSlice"
-import { AdminPageHeader } from "@/components/common/AdminPageHeader"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { userApi } from "@/api/userApi";
+import { logout, logoutRemote } from "@/redux/slices/authSlice";
+import { AdminPageHeader } from "@/components/common/AdminPageHeader";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 function DeviceIcon({ deviceType }) {
-  if (deviceType === "mobile") return <Smartphone className="size-4 text-muted-foreground" />
-  if (deviceType === "tablet") return <Tablet className="size-4 text-muted-foreground" />
-  return <Laptop className="size-4 text-muted-foreground" />
+  if (deviceType === "mobile") return <Smartphone className="size-4 text-muted-foreground" />;
+  if (deviceType === "tablet") return <Tablet className="size-4 text-muted-foreground" />;
+  return <Laptop className="size-4 text-muted-foreground" />;
 }
 
 function formatSessionTimestamp(value) {
-  if (!value) return "Recently"
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return "Recently"
+  if (!value) return "Recently";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Recently";
   return date.toLocaleString("en-PK", {
     dateStyle: "medium",
     timeStyle: "short",
-  })
+  });
 }
 
 export default function SessionsPage() {
-  const dispatch = useDispatch()
-  const router = useRouter()
-  const [sessions, setSessions] = React.useState([])
-  const [loading, setLoading] = React.useState(true)
-  const [busyId, setBusyId] = React.useState("")
-  const [revokingAll, setRevokingAll] = React.useState(false)
+  const dispatch = useDispatch();
+  const router = useRouter();
+  const [sessions, setSessions] = React.useState([]);
+  const [loading, setLoading] = React.useState(true);
+  const [busyId, setBusyId] = React.useState("");
+  const [revokingAll, setRevokingAll] = React.useState(false);
 
   const fetchSessions = React.useCallback(async () => {
-    const res = await userApi.getSessions()
-    const list = res?.data?.sessions || res?.sessions || []
-    return Array.isArray(list) ? list : []
-  }, [])
+    const res = await userApi.getSessions();
+    const list = res?.data?.sessions || res?.sessions || [];
+    return Array.isArray(list) ? list : [];
+  }, []);
 
   const handleRefresh = async () => {
-    setLoading(true)
+    setLoading(true);
     try {
-      setSessions(await fetchSessions())
+      setSessions(await fetchSessions());
     } catch (err) {
-      toast.error(err?.message || "Failed to load active sessions")
+      toast.error(err?.message || "Failed to load active sessions");
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   React.useEffect(() => {
-    let active = true
+    let active = true;
     fetchSessions()
       .then((list) => {
-        if (active) setSessions(list)
+        if (active) setSessions(list);
       })
       .catch((err) => {
-        if (active) toast.error(err?.message || "Failed to load active sessions")
+        if (active) toast.error(err?.message || "Failed to load active sessions");
       })
       .finally(() => {
-        if (active) setLoading(false)
-      })
+        if (active) setLoading(false);
+      });
     return () => {
-      active = false
-    }
-  }, [fetchSessions])
+      active = false;
+    };
+  }, [fetchSessions]);
 
   const handleRevokeSession = async (session) => {
-    const sid = session?.sessionId
-    if (!sid) return
-    setBusyId(sid)
+    const sid = session?.sessionId;
+    if (!sid) return;
+    setBusyId(sid);
     try {
-      const res = await userApi.revokeSession(sid)
-      const revokedCurrent = Boolean(res?.data?.revokedCurrent ?? session.isCurrent)
+      const res = await userApi.revokeSession(sid);
+      const revokedCurrent = Boolean(res?.data?.revokedCurrent ?? session.isCurrent);
       if (revokedCurrent) {
-        dispatch(logout())
-        await dispatch(logoutRemote())
-        router.replace("/login")
-        return
+        dispatch(logout());
+        await dispatch(logoutRemote());
+        router.replace("/login");
+        return;
       }
-      setSessions((prev) => prev.filter((item) => item.sessionId !== sid))
-      toast.success(`Signed out ${session.deviceLabel || "device"}`)
+      setSessions((prev) => prev.filter((item) => item.sessionId !== sid));
+      toast.success(`Signed out ${session.deviceLabel || "device"}`);
     } catch (err) {
-      toast.error(err?.message || "Could not sign out remote session")
+      toast.error(err?.message || "Could not sign out remote session");
     } finally {
-      setBusyId("")
+      setBusyId("");
     }
-  }
+  };
 
   const handleRevokeOthers = async () => {
-    setRevokingAll(true)
+    setRevokingAll(true);
     try {
-      const res = await userApi.revokeOtherSessions()
-      const count = Number(res?.data?.revokedCount || 0)
-      setSessions((prev) => prev.filter((item) => item.isCurrent))
+      const res = await userApi.revokeOtherSessions();
+      const count = Number(res?.data?.revokedCount || 0);
+      setSessions((prev) => prev.filter((item) => item.isCurrent));
       toast.success(
         count > 0
           ? `Signed out of ${count} other active device${count === 1 ? "" : "s"}`
-          : "No other active sessions found"
-      )
+          : "No other active sessions found",
+      );
     } catch (err) {
-      toast.error(err?.message || "Failed to sign out other devices")
+      toast.error(err?.message || "Failed to sign out other devices");
     } finally {
-      setRevokingAll(false)
+      setRevokingAll(false);
     }
-  }
+  };
 
-  const otherCount = sessions.filter((s) => !s.isCurrent).length
+  const otherCount = sessions.filter((s) => !s.isCurrent).length;
 
   return (
     <div className="space-y-6">
@@ -165,7 +159,8 @@ export default function SessionsPage() {
             <CardTitle>Active Devices ({sessions.length})</CardTitle>
           </div>
           <CardDescription>
-            Each sign-in creates a tracked session across Storefront and Dashboard so you can log out remote devices anytime.
+            Each sign-in creates a tracked session across Storefront and Dashboard so you can log
+            out remote devices anytime.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -175,7 +170,8 @@ export default function SessionsPage() {
             </div>
           ) : sessions.length === 0 ? (
             <div className="py-10 text-center text-sm text-muted-foreground">
-              No tracked sessions found for your current token. Sign out and back in to register this device.
+              No tracked sessions found for your current token. Sign out and back in to register
+              this device.
             </div>
           ) : (
             <div className="divide-y">
@@ -204,7 +200,8 @@ export default function SessionsPage() {
                       </div>
                       <p className="text-xs text-muted-foreground">
                         {session.location ? `${session.location} • ` : ""}
-                        IP: {session.ip || "Unknown"} • Last active {formatSessionTimestamp(session.lastActiveAt)}
+                        IP: {session.ip || "Unknown"} • Last active{" "}
+                        {formatSessionTimestamp(session.lastActiveAt)}
                       </p>
                       <p className="text-[11px] text-muted-foreground">
                         Signed in: {formatSessionTimestamp(session.createdAt)}
@@ -232,5 +229,5 @@ export default function SessionsPage() {
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }

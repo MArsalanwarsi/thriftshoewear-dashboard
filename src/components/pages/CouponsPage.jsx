@@ -1,7 +1,7 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { useSelector } from "react-redux"
+import * as React from "react";
+import { useSelector } from "react-redux";
 import {
   Check,
   ChevronLeft,
@@ -19,12 +19,12 @@ import {
   TicketPercent,
   Trash2,
   X,
-} from "lucide-react"
-import { toast } from "sonner"
+} from "lucide-react";
+import { toast } from "sonner";
 
-import { couponApi } from "@/api/couponApi"
-import { formatCurrency, formatDate } from "@/lib/format"
-import { sanitizePlainText } from "@/lib/sanitize"
+import { couponApi } from "@/api/couponApi";
+import { formatCurrency, formatDate } from "@/lib/format";
+import { sanitizePlainText } from "@/lib/sanitize";
 import {
   Table,
   TableBody,
@@ -32,24 +32,21 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
-import {
-  Card,
-  CardContent,
-} from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Badge } from "@/components/ui/badge"
-import { Switch } from "@/components/ui/switch"
-import { Textarea } from "@/components/ui/textarea"
+} from "@/components/ui/table";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "@/components/ui/select";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -57,7 +54,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+} from "@/components/ui/dropdown-menu";
 import {
   Dialog,
   DialogContent,
@@ -65,7 +62,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
+} from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -75,30 +72,30 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { Skeleton } from "@/components/ui/skeleton"
-import StatusBadge from "@/components/StatusBadge"
+} from "@/components/ui/alert-dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import StatusBadge from "@/components/StatusBadge";
 
 const DISCOUNT_TYPES = [
   { value: "percentage", label: "Percentage (%)" },
   { value: "fixed", label: "Fixed Amount (PKR)" },
   { value: "free_shipping", label: "Free Shipping" },
-]
+];
 
 const COUPON_STATUSES = [
   { value: "active", label: "Active" },
   { value: "draft", label: "Draft" },
   { value: "inactive", label: "Inactive" },
   { value: "expired", label: "Expired" },
-]
+];
 
 const toDateTimeLocal = (dateString) => {
-  if (!dateString) return ""
-  const date = new Date(dateString)
-  if (Number.isNaN(date.getTime())) return ""
-  const offset = date.getTimezoneOffset() * 60000
-  return new Date(date.getTime() - offset).toISOString().slice(0, 16)
-}
+  if (!dateString) return "";
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return "";
+  const offset = date.getTimezoneOffset() * 60000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+};
 
 const defaultCouponForm = {
   code: "",
@@ -119,125 +116,128 @@ const defaultCouponForm = {
   newCustomerOnly: false,
   allowWithSaleItems: true,
   allowWithOtherCoupons: false,
-}
+};
 
 export default function CouponsPage() {
-  const token = useSelector((state) => state.auth?.token)
+  const token = useSelector((state) => state.auth?.token);
 
   // Data states
-  const [coupons, setCoupons] = React.useState([])
-  const [pagination, setPagination] = React.useState({ total: 0, page: 1, limit: 20, pages: 1 })
-  const [loading, setLoading] = React.useState(true)
-  const [refreshing, setRefreshing] = React.useState(false)
+  const [coupons, setCoupons] = React.useState([]);
+  const [pagination, setPagination] = React.useState({ total: 0, page: 1, limit: 20, pages: 1 });
+  const [loading, setLoading] = React.useState(true);
+  const [refreshing, setRefreshing] = React.useState(false);
 
   // Filters
-  const [search, setSearch] = React.useState("")
-  const [debouncedSearch, setDebouncedSearch] = React.useState("")
-  const [statusFilter, setStatusFilter] = React.useState("__all")
-  const [typeFilter, setTypeFilter] = React.useState("__all")
-  const [includeDeleted, setIncludeDeleted] = React.useState(false)
-  const [page, setPage] = React.useState(1)
+  const [search, setSearch] = React.useState("");
+  const [debouncedSearch, setDebouncedSearch] = React.useState("");
+  const [statusFilter, setStatusFilter] = React.useState("__all");
+  const [typeFilter, setTypeFilter] = React.useState("__all");
+  const [includeDeleted, setIncludeDeleted] = React.useState(false);
+  const [page, setPage] = React.useState(1);
 
   // Form modal
-  const [dialogOpen, setDialogOpen] = React.useState(false)
-  const [editingCoupon, setEditingCoupon] = React.useState(null)
-  const [formData, setFormData] = React.useState(defaultCouponForm)
-  const [formErrors, setFormErrors] = React.useState({})
-  const [submitting, setSubmitting] = React.useState(false)
+  const [dialogOpen, setDialogOpen] = React.useState(false);
+  const [editingCoupon, setEditingCoupon] = React.useState(null);
+  const [formData, setFormData] = React.useState(defaultCouponForm);
+  const [formErrors, setFormErrors] = React.useState({});
+  const [submitting, setSubmitting] = React.useState(false);
 
   // Usages drawer / modal
-  const [usagesCoupon, setUsagesCoupon] = React.useState(null)
-  const [usagesList, setUsagesList] = React.useState([])
-  const [usagesLoading, setUsagesLoading] = React.useState(false)
+  const [usagesCoupon, setUsagesCoupon] = React.useState(null);
+  const [usagesList, setUsagesList] = React.useState([]);
+  const [usagesLoading, setUsagesLoading] = React.useState(false);
 
   // Delete modal
-  const [deleteTarget, setDeleteTarget] = React.useState(null)
-  const [actionPending, setActionPending] = React.useState(false)
+  const [deleteTarget, setDeleteTarget] = React.useState(null);
+  const [actionPending, setActionPending] = React.useState(false);
 
   // Copied code feedback
-  const [copiedCode, setCopiedCode] = React.useState("")
+  const [copiedCode, setCopiedCode] = React.useState("");
 
   // Debounce search
   React.useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedSearch(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [search])
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   // Fetch Coupons
-  const fetchCoupons = React.useCallback(async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true)
-    else setLoading(true)
+  const fetchCoupons = React.useCallback(
+    async (isRefresh = false) => {
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
 
-    try {
-      const params = {
-        page,
-        limit: 20,
-        includeDeleted: includeDeleted ? "true" : undefined,
+      try {
+        const params = {
+          page,
+          limit: 20,
+          includeDeleted: includeDeleted ? "true" : undefined,
+        };
+        if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
+        if (statusFilter !== "__all") params.status = statusFilter;
+        if (typeFilter !== "__all") params.discountType = typeFilter;
+
+        const res = await couponApi.getCoupons(params, token);
+        const list = res.data?.coupons || [];
+        const meta = res.meta || { total: list.length, page: 1, pages: 1, limit: 20 };
+
+        setCoupons(list);
+        setPagination(meta);
+      } catch (err) {
+        toast.error(err.message || "Failed to load coupons");
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
       }
-      if (debouncedSearch.trim()) params.search = debouncedSearch.trim()
-      if (statusFilter !== "__all") params.status = statusFilter
-      if (typeFilter !== "__all") params.discountType = typeFilter
-
-      const res = await couponApi.getCoupons(params, token)
-      const list = res.data?.coupons || []
-      const meta = res.meta || { total: list.length, page: 1, pages: 1, limit: 20 }
-
-      setCoupons(list)
-      setPagination(meta)
-    } catch (err) {
-      toast.error(err.message || "Failed to load coupons")
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
-    }
-  }, [token, page, debouncedSearch, statusFilter, typeFilter, includeDeleted])
+    },
+    [token, page, debouncedSearch, statusFilter, typeFilter, includeDeleted],
+  );
 
   React.useEffect(() => {
-    let active = true
+    let active = true;
     Promise.resolve().then(() => {
-      if (active) fetchCoupons()
-    })
+      if (active) fetchCoupons();
+    });
     return () => {
-      active = false
-    }
-  }, [fetchCoupons])
+      active = false;
+    };
+  }, [fetchCoupons]);
 
   // Copy code handler
   const handleCopyCode = (code) => {
-    navigator.clipboard.writeText(code)
-    setCopiedCode(code)
-    toast.success(`Coupon code ${code} copied to clipboard!`)
-    setTimeout(() => setCopiedCode(""), 2000)
-  }
+    navigator.clipboard.writeText(code);
+    setCopiedCode(code);
+    toast.success(`Coupon code ${code} copied to clipboard!`);
+    setTimeout(() => setCopiedCode(""), 2000);
+  };
 
   // Quick Status Toggle
   const handleToggleStatus = async (coupon) => {
-    const nextStatus = coupon.status === "active" ? "inactive" : "active"
+    const nextStatus = coupon.status === "active" ? "inactive" : "active";
     try {
-      await couponApi.updateCoupon(coupon._id, { status: nextStatus }, token)
-      toast.success(`Coupon "${coupon.code}" set to ${nextStatus}`)
+      await couponApi.updateCoupon(coupon._id, { status: nextStatus }, token);
+      toast.success(`Coupon "${coupon.code}" set to ${nextStatus}`);
       setCoupons((prev) =>
-        prev.map((c) => (c._id === coupon._id ? { ...c, status: nextStatus } : c))
-      )
+        prev.map((c) => (c._id === coupon._id ? { ...c, status: nextStatus } : c)),
+      );
     } catch (err) {
-      toast.error(err.message || "Failed to update coupon status")
+      toast.error(err.message || "Failed to update coupon status");
     }
-  }
+  };
 
   // Open Create Dialog
   const handleOpenCreate = () => {
-    setEditingCoupon(null)
-    setFormData(defaultCouponForm)
-    setFormErrors({})
-    setDialogOpen(true)
-  }
+    setEditingCoupon(null);
+    setFormData(defaultCouponForm);
+    setFormErrors({});
+    setDialogOpen(true);
+  };
 
   // Open Edit Dialog
   const handleOpenEdit = (coupon) => {
-    setEditingCoupon(coupon)
+    setEditingCoupon(coupon);
     setFormData({
       code: coupon.code || "",
       title: coupon.title || "",
@@ -257,58 +257,59 @@ export default function CouponsPage() {
       newCustomerOnly: Boolean(coupon.conditions?.newCustomerOnly),
       allowWithSaleItems: coupon.conditions?.allowWithSaleItems !== false,
       allowWithOtherCoupons: Boolean(coupon.conditions?.allowWithOtherCoupons),
-    })
-    setFormErrors({})
-    setDialogOpen(true)
-  }
+    });
+    setFormErrors({});
+    setDialogOpen(true);
+  };
 
   // Validate Form
   const validateForm = () => {
-    const errors = {}
-    if (!formData.code.trim()) errors.code = "Coupon code is required"
+    const errors = {};
+    if (!formData.code.trim()) errors.code = "Coupon code is required";
     else if (!/^[A-Z0-9_-]+$/.test(formData.code.trim().toUpperCase())) {
-      errors.code = "Only letters, numbers, hyphens, and underscores are allowed"
+      errors.code = "Only letters, numbers, hyphens, and underscores are allowed";
     } else if (formData.code.trim().length < 3) {
-      errors.code = "Code must be at least 3 characters"
+      errors.code = "Code must be at least 3 characters";
     }
 
-    if (!formData.title.trim()) errors.title = "Coupon title is required"
+    if (!formData.title.trim()) errors.title = "Coupon title is required";
 
     if (formData.discountType === "percentage") {
-      const val = Number(formData.discountValue)
+      const val = Number(formData.discountValue);
       if (Number.isNaN(val) || val <= 0 || val > 100) {
-        errors.discountValue = "Percentage discount must be between 1 and 100"
+        errors.discountValue = "Percentage discount must be between 1 and 100";
       }
     } else if (formData.discountType === "fixed") {
-      const val = Number(formData.discountValue)
+      const val = Number(formData.discountValue);
       if (Number.isNaN(val) || val <= 0) {
-        errors.discountValue = "Fixed discount amount must be greater than 0"
+        errors.discountValue = "Fixed discount amount must be greater than 0";
       }
     }
 
-    if (!formData.startsAt) errors.startsAt = "Start date is required"
-    if (!formData.endsAt) errors.endsAt = "End date is required"
+    if (!formData.startsAt) errors.startsAt = "Start date is required";
+    if (!formData.endsAt) errors.endsAt = "End date is required";
     if (formData.startsAt && formData.endsAt) {
       if (new Date(formData.endsAt) <= new Date(formData.startsAt)) {
-        errors.endsAt = "End date must be after start date"
+        errors.endsAt = "End date must be after start date";
       }
     }
 
-    setFormErrors(errors)
-    return Object.keys(errors).length === 0
-  }
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
 
   // Save Coupon (Create / Update)
   const handleSaveCoupon = async (e) => {
-    e.preventDefault()
-    if (!validateForm()) return
+    e.preventDefault();
+    if (!validateForm()) return;
 
-    setSubmitting(true)
+    setSubmitting(true);
     try {
       const payload = {
         code: sanitizePlainText(formData.code, { maxLength: 40 }).toUpperCase(),
         title: sanitizePlainText(formData.title, { maxLength: 100 }),
-        description: sanitizePlainText(formData.description, { multiline: true, maxLength: 300 }) || null,
+        description:
+          sanitizePlainText(formData.description, { multiline: true, maxLength: 300 }) || null,
         discountType: formData.discountType,
         discountValue:
           formData.discountType === "free_shipping" ? 0 : Number(formData.discountValue),
@@ -328,7 +329,8 @@ export default function CouponsPage() {
         status: formData.status,
         applicability: {
           appliesTo: formData.appliesTo,
-          productTypes: formData.appliesTo === "specific_product_types" ? formData.productTypes : [],
+          productTypes:
+            formData.appliesTo === "specific_product_types" ? formData.productTypes : [],
         },
         conditions: {
           firstOrderOnly: formData.firstOrderOnly,
@@ -336,78 +338,78 @@ export default function CouponsPage() {
           allowWithSaleItems: formData.allowWithSaleItems,
           allowWithOtherCoupons: formData.allowWithOtherCoupons,
         },
-      }
+      };
 
       if (editingCoupon) {
-        await couponApi.updateCoupon(editingCoupon._id, payload, token)
-        toast.success(`Coupon "${payload.code}" updated successfully`)
+        await couponApi.updateCoupon(editingCoupon._id, payload, token);
+        toast.success(`Coupon "${payload.code}" updated successfully`);
       } else {
-        await couponApi.createCoupon(payload, token)
-        toast.success(`Coupon "${payload.code}" created successfully`)
+        await couponApi.createCoupon(payload, token);
+        toast.success(`Coupon "${payload.code}" created successfully`);
       }
 
-      setDialogOpen(false)
-      fetchCoupons(true)
+      setDialogOpen(false);
+      fetchCoupons(true);
     } catch (err) {
-      toast.error(err.message || "Failed to save coupon")
+      toast.error(err.message || "Failed to save coupon");
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   // Delete Coupon
   const handleDeleteCoupon = async () => {
-    if (!deleteTarget) return
-    setActionPending(true)
+    if (!deleteTarget) return;
+    setActionPending(true);
     try {
-      await couponApi.deleteCoupon(deleteTarget._id, token)
-      toast.success(`Coupon "${deleteTarget.code}" archived successfully`)
-      setDeleteTarget(null)
-      fetchCoupons(true)
+      await couponApi.deleteCoupon(deleteTarget._id, token);
+      toast.success(`Coupon "${deleteTarget.code}" archived successfully`);
+      setDeleteTarget(null);
+      fetchCoupons(true);
     } catch (err) {
-      toast.error(err.message || "Failed to archive coupon")
+      toast.error(err.message || "Failed to archive coupon");
     } finally {
-      setActionPending(false)
+      setActionPending(false);
     }
-  }
+  };
 
   // Restore Coupon
   const handleRestoreCoupon = async (coupon) => {
     try {
-      await couponApi.restoreCoupon(coupon._id, token)
-      toast.success(`Coupon "${coupon.code}" restored to draft status`)
-      fetchCoupons(true)
+      await couponApi.restoreCoupon(coupon._id, token);
+      toast.success(`Coupon "${coupon.code}" restored to draft status`);
+      fetchCoupons(true);
     } catch (err) {
-      toast.error(err.message || "Failed to restore coupon")
+      toast.error(err.message || "Failed to restore coupon");
     }
-  }
+  };
 
   // View Redemptions
   const handleViewUsages = async (coupon) => {
-    setUsagesCoupon(coupon)
-    setUsagesLoading(true)
+    setUsagesCoupon(coupon);
+    setUsagesLoading(true);
     try {
-      const res = await couponApi.getCouponUsages({ coupon: coupon._id, limit: 50 }, token)
-      setUsagesList(res.data?.usages || [])
+      const res = await couponApi.getCouponUsages({ coupon: coupon._id, limit: 50 }, token);
+      setUsagesList(res.data?.usages || []);
     } catch (err) {
-      toast.error(err.message || "Failed to load coupon redemption history")
-      setUsagesList([])
+      toast.error(err.message || "Failed to load coupon redemption history");
+      setUsagesList([]);
     } finally {
-      setUsagesLoading(false)
+      setUsagesLoading(false);
     }
-  }
+  };
 
   // Computed summary metrics
   const stats = React.useMemo(() => {
-    const total = pagination.total || coupons.length
-    const activeCount = coupons.filter((c) => c.status === "active" && !c.isDeleted).length
+    const total = pagination.total || coupons.length;
+    const activeCount = coupons.filter((c) => c.status === "active" && !c.isDeleted).length;
     const totalDiscounts = coupons.reduce(
       (sum, c) => sum + (c.usageStats?.totalDiscountGiven || 0),
-      0
-    )
-    const totalUsed = coupons.reduce((sum, c) => sum + (c.usageStats?.totalUsed || 0), 0)
-    return { total, activeCount, totalDiscounts, totalUsed }
-  }, [coupons, pagination])
+      0,
+    );
+    const totalUsed = coupons.reduce((sum, c) => sum + (c.usageStats?.totalUsed || 0), 0);
+    return { total, activeCount, totalDiscounts, totalUsed };
+  }, [coupons, pagination]);
 
   return (
     <div className="space-y-4">
@@ -508,26 +510,42 @@ export default function CouponsPage() {
                 )}
               </div>
 
-              <Select value={statusFilter} onValueChange={(val) => { setStatusFilter(val); setPage(1); }}>
+              <Select
+                value={statusFilter}
+                onValueChange={(val) => {
+                  setStatusFilter(val);
+                  setPage(1);
+                }}
+              >
                 <SelectTrigger className="w-[140px] text-sm">
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__all">All Statuses</SelectItem>
                   {COUPON_STATUSES.map((s) => (
-                    <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                    <SelectItem key={s.value} value={s.value}>
+                      {s.label}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
 
-              <Select value={typeFilter} onValueChange={(val) => { setTypeFilter(val); setPage(1); }}>
+              <Select
+                value={typeFilter}
+                onValueChange={(val) => {
+                  setTypeFilter(val);
+                  setPage(1);
+                }}
+              >
                 <SelectTrigger className="w-[150px] text-sm">
                   <SelectValue placeholder="Discount Type" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__all">All Discount Types</SelectItem>
                   {DISCOUNT_TYPES.map((t) => (
-                    <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                    <SelectItem key={t.value} value={t.value}>
+                      {t.label}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -538,9 +556,15 @@ export default function CouponsPage() {
                 <Switch
                   id="include-deleted-coupons"
                   checked={includeDeleted}
-                  onCheckedChange={(val) => { setIncludeDeleted(val); setPage(1); }}
+                  onCheckedChange={(val) => {
+                    setIncludeDeleted(val);
+                    setPage(1);
+                  }}
                 />
-                <Label htmlFor="include-deleted-coupons" className="text-xs text-muted-foreground cursor-pointer">
+                <Label
+                  htmlFor="include-deleted-coupons"
+                  className="text-xs text-muted-foreground cursor-pointer"
+                >
                   Show Archived
                 </Label>
               </div>
@@ -550,11 +574,11 @@ export default function CouponsPage() {
                   variant="ghost"
                   size="sm"
                   onClick={() => {
-                    setSearch("")
-                    setStatusFilter("__all")
-                    setTypeFilter("__all")
-                    setIncludeDeleted(false)
-                    setPage(1)
+                    setSearch("");
+                    setStatusFilter("__all");
+                    setTypeFilter("__all");
+                    setIncludeDeleted(false);
+                    setPage(1);
                   }}
                   className="text-xs"
                 >
@@ -584,12 +608,25 @@ export default function CouponsPage() {
               {loading ? (
                 Array.from({ length: 5 }).map((_, idx) => (
                   <TableRow key={idx}>
-                    <TableCell><Skeleton className="h-5 w-32 mb-1" /><Skeleton className="h-3 w-44" /></TableCell>
-                    <TableCell><Skeleton className="h-5 w-24" /></TableCell>
-                    <TableCell><Skeleton className="h-5 w-36" /></TableCell>
-                    <TableCell><Skeleton className="h-5 w-20" /></TableCell>
-                    <TableCell><Skeleton className="h-6 w-16 mx-auto" /></TableCell>
-                    <TableCell><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
+                    <TableCell>
+                      <Skeleton className="h-5 w-32 mb-1" />
+                      <Skeleton className="h-3 w-44" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-5 w-24" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-5 w-36" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-5 w-20" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-6 w-16 mx-auto" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-8 w-8 ml-auto" />
+                    </TableCell>
                   </TableRow>
                 ))
               ) : coupons.length === 0 ? (
@@ -598,8 +635,15 @@ export default function CouponsPage() {
                     <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
                       <TicketPercent className="size-8 stroke-[1.5]" />
                       <p className="text-sm font-medium">No coupons found</p>
-                      <p className="text-xs">Create your first coupon discount campaign to get started.</p>
-                      <Button size="sm" variant="outline" onClick={handleOpenCreate} className="mt-2">
+                      <p className="text-xs">
+                        Create your first coupon discount campaign to get started.
+                      </p>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={handleOpenCreate}
+                        className="mt-2"
+                      >
                         <Plus className="mr-1.5 size-3.5" />
                         Create Coupon
                       </Button>
@@ -608,15 +652,18 @@ export default function CouponsPage() {
                 </TableRow>
               ) : (
                 coupons.map((coupon) => {
-                  const now = new Date()
-                  const startsAt = new Date(coupon.validity?.startsAt)
-                  const endsAt = new Date(coupon.validity?.endsAt)
-                  const isExpired = endsAt < now
-                  const isUpcoming = startsAt > now
-                  const isExpiringSoon = !isExpired && endsAt - now < 3 * 86400000
+                  const now = new Date();
+                  const startsAt = new Date(coupon.validity?.startsAt);
+                  const endsAt = new Date(coupon.validity?.endsAt);
+                  const isExpired = endsAt < now;
+                  const isUpcoming = startsAt > now;
+                  const isExpiringSoon = !isExpired && endsAt - now < 3 * 86400000;
 
                   return (
-                    <TableRow key={coupon._id} className={coupon.isDeleted ? "opacity-60 bg-muted/20" : ""}>
+                    <TableRow
+                      key={coupon._id}
+                      className={coupon.isDeleted ? "opacity-60 bg-muted/20" : ""}
+                    >
                       {/* Code & Title */}
                       <TableCell>
                         <div className="space-y-1">
@@ -638,9 +685,13 @@ export default function CouponsPage() {
                               )}
                             </Button>
                           </div>
-                          <p className="text-xs font-medium text-foreground line-clamp-1">{coupon.title}</p>
+                          <p className="text-xs font-medium text-foreground line-clamp-1">
+                            {coupon.title}
+                          </p>
                           {coupon.description && (
-                            <p className="text-[11px] text-muted-foreground line-clamp-1">{coupon.description}</p>
+                            <p className="text-[11px] text-muted-foreground line-clamp-1">
+                              {coupon.description}
+                            </p>
                           )}
                         </div>
                       </TableCell>
@@ -650,17 +701,26 @@ export default function CouponsPage() {
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-1.5">
                             {coupon.discountType === "percentage" && (
-                              <Badge variant="outline" className="font-semibold text-emerald-600 border-emerald-300 dark:border-emerald-800">
+                              <Badge
+                                variant="outline"
+                                className="font-semibold text-emerald-600 border-emerald-300 dark:border-emerald-800"
+                              >
                                 {coupon.discountValue}% Off
                               </Badge>
                             )}
                             {coupon.discountType === "fixed" && (
-                              <Badge variant="outline" className="font-semibold text-sky-600 border-sky-300 dark:border-sky-800">
+                              <Badge
+                                variant="outline"
+                                className="font-semibold text-sky-600 border-sky-300 dark:border-sky-800"
+                              >
                                 {formatCurrency(coupon.discountValue)} Off
                               </Badge>
                             )}
                             {coupon.discountType === "free_shipping" && (
-                              <Badge variant="outline" className="font-semibold text-amber-600 border-amber-300 dark:border-amber-800">
+                              <Badge
+                                variant="outline"
+                                className="font-semibold text-amber-600 border-amber-300 dark:border-amber-800"
+                              >
                                 Free Shipping
                               </Badge>
                             )}
@@ -691,11 +751,20 @@ export default function CouponsPage() {
                           </div>
                           <div>
                             {isExpired ? (
-                              <Badge variant="destructive" className="text-[10px] py-0 px-1.5">Expired</Badge>
+                              <Badge variant="destructive" className="text-[10px] py-0 px-1.5">
+                                Expired
+                              </Badge>
                             ) : isUpcoming ? (
-                              <Badge variant="outline" className="text-[10px] py-0 px-1.5 text-sky-600 border-sky-300">Upcoming</Badge>
+                              <Badge
+                                variant="outline"
+                                className="text-[10px] py-0 px-1.5 text-sky-600 border-sky-300"
+                              >
+                                Upcoming
+                              </Badge>
                             ) : isExpiringSoon ? (
-                              <Badge variant="warning" className="text-[10px] py-0 px-1.5">Expiring Soon</Badge>
+                              <Badge variant="warning" className="text-[10px] py-0 px-1.5">
+                                Expiring Soon
+                              </Badge>
                             ) : null}
                           </div>
                         </div>
@@ -707,7 +776,8 @@ export default function CouponsPage() {
                           <div className="text-xs font-medium">
                             {coupon.usageStats?.totalUsed || 0}
                             <span className="text-muted-foreground font-normal">
-                              {" "}/ {coupon.usageLimit?.totalLimit ?? "Unlimited"}
+                              {" "}
+                              / {coupon.usageLimit?.totalLimit ?? "Unlimited"}
                             </span>
                           </div>
                           <p className="text-[11px] text-muted-foreground">
@@ -734,7 +804,9 @@ export default function CouponsPage() {
                                 checked={coupon.status === "active"}
                                 onCheckedChange={() => handleToggleStatus(coupon)}
                                 disabled={isExpired}
-                                title={isExpired ? "Cannot activate expired coupon" : "Toggle active"}
+                                title={
+                                  isExpired ? "Cannot activate expired coupon" : "Toggle active"
+                                }
                               />
                             </>
                           )}
@@ -745,7 +817,12 @@ export default function CouponsPage() {
                       <TableCell className="text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="size-8" aria-label={`Coupon actions for ${coupon.code || coupon._id}`}>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="size-8"
+                              aria-label={`Coupon actions for ${coupon.code || coupon._id}`}
+                            >
                               <MoreHorizontal className="size-4" />
                             </Button>
                           </DropdownMenuTrigger>
@@ -786,7 +863,7 @@ export default function CouponsPage() {
                         </DropdownMenu>
                       </TableCell>
                     </TableRow>
-                  )
+                  );
                 })
               )}
             </TableBody>
@@ -894,7 +971,9 @@ export default function CouponsPage() {
                     </SelectTrigger>
                     <SelectContent>
                       {DISCOUNT_TYPES.map((t) => (
-                        <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                        <SelectItem key={t.value} value={t.value}>
+                          {t.label}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -903,7 +982,9 @@ export default function CouponsPage() {
                 {formData.discountType !== "free_shipping" && (
                   <div className="space-y-1.5">
                     <Label htmlFor="discount-val">
-                      {formData.discountType === "percentage" ? "Percentage (% off) *" : "Fixed Value (PKR) *"}
+                      {formData.discountType === "percentage"
+                        ? "Percentage (% off) *"
+                        : "Fixed Value (PKR) *"}
                     </Label>
                     <Input
                       id="discount-val"
@@ -927,7 +1008,9 @@ export default function CouponsPage() {
                       type="number"
                       placeholder="e.g. 2500 (blank = no cap)"
                       value={formData.maxDiscountAmount}
-                      onChange={(e) => setFormData({ ...formData, maxDiscountAmount: e.target.value })}
+                      onChange={(e) =>
+                        setFormData({ ...formData, maxDiscountAmount: e.target.value })
+                      }
                     />
                   </div>
                 )}
@@ -959,7 +1042,9 @@ export default function CouponsPage() {
                     value={formData.startsAt}
                     onChange={(e) => setFormData({ ...formData, startsAt: e.target.value })}
                   />
-                  {formErrors.startsAt && <p className="text-xs text-destructive">{formErrors.startsAt}</p>}
+                  {formErrors.startsAt && (
+                    <p className="text-xs text-destructive">{formErrors.startsAt}</p>
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="end-date">End Date & Time *</Label>
@@ -969,7 +1054,9 @@ export default function CouponsPage() {
                     value={formData.endsAt}
                     onChange={(e) => setFormData({ ...formData, endsAt: e.target.value })}
                   />
-                  {formErrors.endsAt && <p className="text-xs text-destructive">{formErrors.endsAt}</p>}
+                  {formErrors.endsAt && (
+                    <p className="text-xs text-destructive">{formErrors.endsAt}</p>
+                  )}
                 </div>
               </div>
             </div>
@@ -1026,28 +1113,36 @@ export default function CouponsPage() {
                 <label className="flex items-center gap-2 cursor-pointer">
                   <Switch
                     checked={formData.allowWithSaleItems}
-                    onCheckedChange={(checked) => setFormData({ ...formData, allowWithSaleItems: checked })}
+                    onCheckedChange={(checked) =>
+                      setFormData({ ...formData, allowWithSaleItems: checked })
+                    }
                   />
                   <span>Allow on sale items</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <Switch
                     checked={formData.firstOrderOnly}
-                    onCheckedChange={(checked) => setFormData({ ...formData, firstOrderOnly: checked })}
+                    onCheckedChange={(checked) =>
+                      setFormData({ ...formData, firstOrderOnly: checked })
+                    }
                   />
                   <span>First-time order only</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <Switch
                     checked={formData.newCustomerOnly}
-                    onCheckedChange={(checked) => setFormData({ ...formData, newCustomerOnly: checked })}
+                    onCheckedChange={(checked) =>
+                      setFormData({ ...formData, newCustomerOnly: checked })
+                    }
                   />
                   <span>New customers only</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <Switch
                     checked={formData.allowWithOtherCoupons}
-                    onCheckedChange={(checked) => setFormData({ ...formData, allowWithOtherCoupons: checked })}
+                    onCheckedChange={(checked) =>
+                      setFormData({ ...formData, allowWithOtherCoupons: checked })
+                    }
                   />
                   <span>Allow coupon stacking</span>
                 </label>
@@ -1055,7 +1150,12 @@ export default function CouponsPage() {
             </div>
 
             <DialogFooter className="pt-2">
-              <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={submitting}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDialogOpen(false)}
+                disabled={submitting}
+              >
                 Cancel
               </Button>
               <Button type="submit" disabled={submitting}>
@@ -1100,7 +1200,9 @@ export default function CouponsPage() {
                   <TableRow key={usage._id}>
                     <TableCell>
                       <div className="text-xs font-medium">
-                        {usage.user?.displayName || `${usage.user?.firstName || ""} ${usage.user?.lastName || ""}`.trim() || "Customer"}
+                        {usage.user?.displayName ||
+                          `${usage.user?.firstName || ""} ${usage.user?.lastName || ""}`.trim() ||
+                          "Customer"}
                       </div>
                       <div className="text-[11px] text-muted-foreground">{usage.user?.email}</div>
                     </TableCell>
@@ -1122,12 +1224,16 @@ export default function CouponsPage() {
       </Dialog>
 
       {/* Delete / Archive Alert Dialog */}
-      <AlertDialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Archive Coupon &quot;{deleteTarget?.code}&quot;?</AlertDialogTitle>
             <AlertDialogDescription>
-              Archiving this coupon will deactivate it immediately. Existing order histories will remain preserved, and you can restore it at any time.
+              Archiving this coupon will deactivate it immediately. Existing order histories will
+              remain preserved, and you can restore it at any time.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -1144,5 +1250,5 @@ export default function CouponsPage() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
-  )
+  );
 }

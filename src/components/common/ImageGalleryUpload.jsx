@@ -1,8 +1,8 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import dynamic from "next/dynamic"
-import { toast } from "sonner"
+import * as React from "react";
+import dynamic from "next/dynamic";
+import { toast } from "sonner";
 import {
   ArrowLeft,
   ArrowRight,
@@ -12,20 +12,25 @@ import {
   Star,
   Trash2,
   UploadCloud,
-} from "lucide-react"
+} from "lucide-react";
 
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 const MediaGalleryDialog = dynamic(
   () => import("./MediaGalleryDialog").then((m) => m.MediaGalleryDialog),
-  { ssr: false }
-)
-import { ALLOWED_RASTER_MIME, fetchMediaUsage, uploadMultiple, validateRasterImages } from "@/api/uploadApi"
-import { compressImageBeforeUpload } from "@/lib/imageCompression"
-import { MediaDeleteAlertDialog } from "./MediaDeleteAlertDialog"
-import { AdminEmptyState } from "./TableStates"
-import { UploadDropzone } from "./UploadDropzone"
+  { ssr: false },
+);
+import {
+  ALLOWED_RASTER_MIME,
+  fetchMediaUsage,
+  uploadMultiple,
+  validateRasterImages,
+} from "@/api/uploadApi";
+import { compressImageBeforeUpload } from "@/lib/imageCompression";
+import { MediaDeleteAlertDialog } from "./MediaDeleteAlertDialog";
+import { AdminEmptyState } from "./TableStates";
+import { UploadDropzone } from "./UploadDropzone";
 
 export function ImageGalleryUpload({
   images = [],
@@ -34,58 +39,60 @@ export function ImageGalleryUpload({
   maxFiles = 3,
   disabled = false,
 }) {
-  const [uploading, setUploading] = React.useState(false)
-  const [progress, setProgress] = React.useState(0)
-  const [galleryOpen, setGalleryOpen] = React.useState(false)
-  const [deletingImage, setDeletingImage] = React.useState(null)
+  const [uploading, setUploading] = React.useState(false);
+  const [progress, setProgress] = React.useState(0);
+  const [galleryOpen, setGalleryOpen] = React.useState(false);
+  const [deletingImage, setDeletingImage] = React.useState(null);
 
-  const fileInputRef = React.useRef(null)
+  const fileInputRef = React.useRef(null);
 
   // Ensure safe array
-  const imageList = Array.isArray(images) ? images : []
+  const imageList = Array.isArray(images) ? images : [];
 
   // Ensure exactly one image has isPrimary if list is non-empty
   const normalizeImages = (list) => {
-    if (list.length === 0) return []
-    const hasPrimary = list.some((img) => img.isPrimary)
+    if (list.length === 0) return [];
+    const hasPrimary = list.some((img) => img.isPrimary);
     if (!hasPrimary) {
-      return list.map((img, i) => ({ ...img, isPrimary: i === 0 }))
+      return list.map((img, i) => ({ ...img, isPrimary: i === 0 }));
     }
-    return list
-  }
+    return list;
+  };
 
   // Handle files upload
   const handleUploadFiles = async (files) => {
-    if (!files || files.length === 0) return
-    const fileList = Array.from(files)
+    if (!files || files.length === 0) return;
+    const fileList = Array.from(files);
 
-    const remainingSlots = maxFiles - imageList.length
+    const remainingSlots = maxFiles - imageList.length;
     if (remainingSlots <= 0) {
-      return toast.error(`Maximum capacity reached (${maxFiles} images)`)
+      return toast.error(`Maximum capacity reached (${maxFiles} images)`);
     }
 
-    const filesToUpload = fileList.slice(0, remainingSlots)
+    const filesToUpload = fileList.slice(0, remainingSlots);
     if (fileList.length > remainingSlots) {
-      toast.warning(`Only ${remainingSlots} slots available. Uploading first ${remainingSlots} images.`)
+      toast.warning(
+        `Only ${remainingSlots} slots available. Uploading first ${remainingSlots} images.`,
+      );
     }
 
     const check = validateRasterImages(filesToUpload, {
       maxFiles: remainingSlots,
       allowedMimeTypes: ALLOWED_RASTER_MIME,
-    })
+    });
     if (!check.ok) {
-      return toast.error(check.error)
+      return toast.error(check.error);
     }
 
-    setUploading(true)
-    setProgress(10)
+    setUploading(true);
+    setProgress(10);
 
     try {
       const compressedFiles = await Promise.all(
-        filesToUpload.map((file) => compressImageBeforeUpload(file))
-      )
-      const res = await uploadMultiple(compressedFiles, (pct) => setProgress(pct), { folder })
-      const uploadedFiles = res.files || []
+        filesToUpload.map((file) => compressImageBeforeUpload(file)),
+      );
+      const res = await uploadMultiple(compressedFiles, (pct) => setProgress(pct), { folder });
+      const uploadedFiles = res.files || [];
 
       const newImages = uploadedFiles.map((file, idx) => ({
         url: file.url,
@@ -94,79 +101,81 @@ export function ImageGalleryUpload({
         isPrimary: imageList.length === 0 && idx === 0,
         size: file.size,
         format: file.format,
-      }))
+      }));
 
-      const updated = normalizeImages([...imageList, ...newImages])
-      onChange?.(updated)
+      const updated = normalizeImages([...imageList, ...newImages]);
+      onChange?.(updated);
       toast.success(
-        `Added ${newImages.length} image${newImages.length > 1 ? "s" : ""} to product gallery`
-      )
+        `Added ${newImages.length} image${newImages.length > 1 ? "s" : ""} to product gallery`,
+      );
     } catch (err) {
-      toast.error(err.message || "Failed to upload images")
+      toast.error(err.message || "Failed to upload images");
     } finally {
-      setUploading(false)
-      setProgress(0)
-      if (fileInputRef.current) fileInputRef.current.value = ""
+      setUploading(false);
+      setProgress(0);
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
-  }
+  };
 
   // Primary toggle
   const setPrimary = (index) => {
     const updated = imageList.map((img, i) => ({
       ...img,
       isPrimary: i === index,
-    }))
-    onChange?.(updated)
-  }
+    }));
+    onChange?.(updated);
+  };
 
   // Reorder: Move Left
   const moveLeft = (index) => {
-    if (index <= 0) return
-    const updated = [...imageList]
-    const [moved] = updated.splice(index, 1)
-    updated.splice(index - 1, 0, moved)
-    onChange?.(normalizeImages(updated))
-  }
+    if (index <= 0) return;
+    const updated = [...imageList];
+    const [moved] = updated.splice(index, 1);
+    updated.splice(index - 1, 0, moved);
+    onChange?.(normalizeImages(updated));
+  };
 
   // Reorder: Move Right
   const moveRight = (index) => {
-    if (index >= imageList.length - 1) return
-    const updated = [...imageList]
-    const [moved] = updated.splice(index, 1)
-    updated.splice(index + 1, 0, moved)
-    onChange?.(normalizeImages(updated))
-  }
+    if (index >= imageList.length - 1) return;
+    const updated = [...imageList];
+    const [moved] = updated.splice(index, 1);
+    updated.splice(index + 1, 0, moved);
+    onChange?.(normalizeImages(updated));
+  };
 
   // Alt text change
   const handleAltChange = (index, val) => {
-    const clean = String(val ?? "").replace(/[<>]/g, "").slice(0, 140)
-    const updated = imageList.map((img, i) => (i === index ? { ...img, altText: clean } : img))
-    onChange?.(updated)
-  }
+    const clean = String(val ?? "")
+      .replace(/[<>]/g, "")
+      .slice(0, 140);
+    const updated = imageList.map((img, i) => (i === index ? { ...img, altText: clean } : img));
+    onChange?.(updated);
+  };
 
   // Detach photo from gallery without cloud deletion
   const detachImage = (index) => {
-    const updated = imageList.filter((_, i) => i !== index)
-    onChange?.(normalizeImages(updated))
-  }
+    const updated = imageList.filter((_, i) => i !== index);
+    onChange?.(normalizeImages(updated));
+  };
 
   // Handle selection from Media Library
   const handleMediaSelect = (selected) => {
-    const selectedArray = Array.isArray(selected) ? selected : [selected]
-    if (selectedArray.length === 0) return
+    const selectedArray = Array.isArray(selected) ? selected : [selected];
+    if (selectedArray.length === 0) return;
 
-    const remainingSlots = maxFiles - imageList.length
+    const remainingSlots = maxFiles - imageList.length;
     if (remainingSlots <= 0) {
-      return toast.error(`Maximum capacity reached (${maxFiles} images)`)
+      return toast.error(`Maximum capacity reached (${maxFiles} images)`);
     }
 
-    const newItems = []
+    const newItems = [];
     selectedArray.forEach((item) => {
-      if (newItems.length >= remainingSlots) return
-      const url = item.url || item
-      if (!url) return
+      if (newItems.length >= remainingSlots) return;
+      const url = item.url || item;
+      if (!url) return;
       // Prevent duplicates
-      if (imageList.some((img) => img.url === url)) return
+      if (imageList.some((img) => img.url === url)) return;
 
       newItems.push({
         url,
@@ -175,21 +184,21 @@ export function ImageGalleryUpload({
         isPrimary: imageList.length === 0 && newItems.length === 0,
         size: item.size,
         format: item.format,
-      })
-    })
+      });
+    });
 
     if (selectedArray.length > remainingSlots) {
-      toast.warning(`Maximum ${maxFiles} images allowed. Added first ${newItems.length}.`)
+      toast.warning(`Maximum ${maxFiles} images allowed. Added first ${newItems.length}.`);
     }
 
     if (newItems.length > 0) {
-      const updated = normalizeImages([...imageList, ...newItems])
-      onChange?.(updated)
+      const updated = normalizeImages([...imageList, ...newItems]);
+      onChange?.(updated);
       toast.success(
-        `Added ${newItems.length} image${newItems.length > 1 ? "s" : ""} from Media Library`
-      )
+        `Added ${newItems.length} image${newItems.length > 1 ? "s" : ""} from Media Library`,
+      );
     }
-  }
+  };
 
   return (
     <div className="space-y-4">
@@ -217,9 +226,7 @@ export function ImageGalleryUpload({
           <UploadCloud className="size-6" />
         </div>
         <div className="space-y-0.5">
-          <p className="text-sm font-semibold text-foreground">
-            Drag and drop product photos here
-          </p>
+          <p className="text-sm font-semibold text-foreground">Drag and drop product photos here</p>
           <p className="text-xs text-muted-foreground">
             Automatic WebP conversion at 82% quality, max 1800x1800 resolution. EXIF stripped.
           </p>
@@ -272,7 +279,7 @@ export function ImageGalleryUpload({
                   loading="lazy"
                   className="size-full object-cover transition-transform duration-200 group-hover:scale-105"
                   onError={(e) => {
-                    e.currentTarget.style.display = "none"
+                    e.currentTarget.style.display = "none";
                   }}
                 />
 
@@ -381,19 +388,19 @@ export function ImageGalleryUpload({
         target={deletingImage}
         checkUsage={fetchMediaUsage}
         onOpenChange={(nextOpen) => {
-          if (!nextOpen) setDeletingImage(null)
+          if (!nextOpen) setDeletingImage(null);
         }}
         onDeleted={(removed) => {
-          const updated = imageList.filter((img) => img.url !== removed?.url)
-          onChange?.(normalizeImages(updated))
+          const updated = imageList.filter((img) => img.url !== removed?.url);
+          onChange?.(normalizeImages(updated));
         }}
         title="Remove Photo from Product?"
         confirmLabel="Delete from R2 Permanently"
         extraDescription={
           <ul className="list-disc pl-4 space-y-1">
             <li>
-              <strong className="text-foreground">Detach Only:</strong> Removes this photo from
-              this product form while keeping the image file safe in Cloudflare R2.
+              <strong className="text-foreground">Detach Only:</strong> Removes this photo from this
+              product form while keeping the image file safe in Cloudflare R2.
             </li>
             <li>
               <strong className="text-foreground">Delete from R2 Permanently:</strong> Expunges
@@ -407,10 +414,10 @@ export function ImageGalleryUpload({
             variant="outline"
             size="sm"
             onClick={() => {
-              const idx = imageList.findIndex((img) => img.url === deletingImage?.url)
-              if (idx !== -1) detachImage(idx)
-              setDeletingImage(null)
-              toast.info("Photo detached from product")
+              const idx = imageList.findIndex((img) => img.url === deletingImage?.url);
+              if (idx !== -1) detachImage(idx);
+              setDeletingImage(null);
+              toast.info("Photo detached from product");
             }}
           >
             Detach Only
@@ -418,7 +425,7 @@ export function ImageGalleryUpload({
         }
       />
     </div>
-  )
+  );
 }
 
-export default ImageGalleryUpload
+export default ImageGalleryUpload;

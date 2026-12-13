@@ -1,13 +1,13 @@
-"use client"
+"use client";
 
-import { useEffect } from "react"
-import Link from "next/link"
-import { Button } from "@/components/ui/button"
+import { useEffect } from "react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 export default function GlobalError({ error, reset }) {
   useEffect(() => {
-    console.error("[Dashboard Error Boundary]", error)
-  }, [error])
+    console.error("[Dashboard Error Boundary]", error);
+  }, [error]);
 
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 p-6 text-center">
@@ -24,5 +24,5 @@ export default function GlobalError({ error, reset }) {
         </Button>
       </div>
     </div>
-  )
+  );
 }

@@ -1,5 +1,5 @@
-import { BrandLogo } from "@/components/BrandLogo"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card"
+import { BrandLogo } from "@/components/BrandLogo";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 
 export default function AuthFrame({ title, description, children }) {
   return (
@@ -15,5 +15,5 @@ export default function AuthFrame({ title, description, children }) {
         </Card>
       </div>
     </main>
-  )
+  );
 }

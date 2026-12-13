@@ -1,8 +1,8 @@
-import { configureStore } from "@reduxjs/toolkit"
-import adminReducer from "./slices/adminSlice"
-import authReducer from "./slices/authSlice"
-import dashboardDataReducer from "./slices/dashboardDataSlice"
-import themeReducer from "./slices/themeSlice"
+import { configureStore } from "@reduxjs/toolkit";
+import adminReducer from "./slices/adminSlice";
+import authReducer from "./slices/authSlice";
+import dashboardDataReducer from "./slices/dashboardDataSlice";
+import themeReducer from "./slices/themeSlice";
 
 export const store = configureStore({
   reducer: {
@@ -11,6 +11,6 @@ export const store = configureStore({
     theme: themeReducer,
     dashboardData: dashboardDataReducer,
   },
-})
+});
 
-export default store
+export default store;
