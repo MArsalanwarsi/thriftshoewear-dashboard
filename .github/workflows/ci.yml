@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - main
+      - test
   pull_request:
     branches:
       - main
+      - test
 
 permissions:
   contents: read
@@ -41,6 +43,12 @@ jobs:
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: "Format Check (oxfmt)"
+        run: pnpm run format:check
+
+      - name: "Security Dependency Audit"
+        run: pnpm audit --prod --audit-level=high
+
       - name: "Step 1/7: Static Linting (oxlint)"
         run: pnpm run lint
 
@@ -61,3 +69,37 @@ jobs:
 
       - name: "Step 7/7: Full E2E (All 24 Routes Smoke, 33 Responsive Viewports, RBAC, Logs & Zero-PII Storage)"
         run: pnpm run test:e2e
+
+  promote-to-main:
+    name: Promote test to main
+    needs: [dashboard-ci]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/test' && success()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Merge test into main and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main test
+          git checkout -B main origin/main
+          git merge origin/test --no-edit
+          git push origin main
+
+  hold-on-test:
+    name: Hold on test branch (Promotion Blocked)
+    needs: [dashboard-ci]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/test' && failure()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report test failure and block main push
+        run: |
+          echo "### Dashboard CI/Security Gate Failed" >> "$GITHUB_STEP_SUMMARY"
+          echo "Changes remain on the \`test\` branch and were NOT promoted to \`main\`. Inspect failed job logs above." >> "$GITHUB_STEP_SUMMARY"
+          exit 1
