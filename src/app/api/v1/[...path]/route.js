@@ -222,6 +222,7 @@ async function handleProxy(req, context) {
     typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
       ? AbortSignal.timeout(8000)
       : undefined
+  const isSafeRead = ["GET", "HEAD", "OPTIONS"].includes(req.method.toUpperCase())
   try {
     upstream = await fetch(targetUrl, {
       method: req.method,
@@ -230,7 +231,7 @@ async function handleProxy(req, context) {
       redirect: "manual",
       signal: getTimeoutSignal(),
     })
-    if (upstream.status >= 502 && backendBase === PRIMARY_BACKEND_API_URL) {
+    if (isSafeRead && upstream.status >= 502 && backendBase === PRIMARY_BACKEND_API_URL) {
       const fallbackUrl = `${FALLBACK_BACKEND_API_URL}/${encodedPath}${incomingUrl.search}`
       const fallbackRes = await fetch(fallbackUrl, {
         method: req.method,
@@ -242,7 +243,7 @@ async function handleProxy(req, context) {
       if (fallbackRes) upstream = fallbackRes
     }
   } catch (err) {
-    if (backendBase === PRIMARY_BACKEND_API_URL) {
+    if (isSafeRead && backendBase === PRIMARY_BACKEND_API_URL) {
       try {
         const fallbackUrl = `${FALLBACK_BACKEND_API_URL}/${encodedPath}${incomingUrl.search}`
         upstream = await fetch(fallbackUrl, {

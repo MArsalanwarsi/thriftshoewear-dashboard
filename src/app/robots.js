@@ -5,8 +5,8 @@ export default function robots() {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/login", "/register"],
-        disallow: ["/reset-password/", "/verify-email/", "/~offline", "/api/"],
+        allow: ["/"],
+        disallow: ["/login", "/register", "/forgot-password", "/reset-password/", "/verify-email/", "/~offline", "/api/"],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,

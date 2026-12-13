@@ -35,7 +35,7 @@ test("GEO & Technical SEO: robots.js, sitemap.js, llms.txt, llms-full.txt, and J
   assert.ok(robots.rules[0].allow.includes("/"))
 
   const sitemapEntries = sitemapMod.default()
-  assert.ok(sitemapEntries.some((entry) => entry.url.endsWith("/login")))
+  assert.ok(!sitemapEntries.some((entry) => entry.url.endsWith("/login") || entry.url.endsWith("/register")))
 
   const llms = fs.readFileSync(path.join(projectRoot, "public/llms.txt"), "utf8")
   const llmsFull = fs.readFileSync(path.join(projectRoot, "public/llms-full.txt"), "utf8")

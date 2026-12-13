@@ -69,7 +69,8 @@ test("Package & App Layout: Vite and react-router-dom removed, Next.js 16 App Ro
 
   const sitemapMod = await import("../../src/app/sitemap.js")
   const entries = sitemapMod.default()
-  assert.ok(entries.length >= 3)
+  assert.ok(entries.length >= 1)
+  assert.ok(!entries.some((entry) => entry.url.endsWith("/login")))
 
   const manifestMod = await import("../../src/app/manifest.js")
   const manifest = manifestMod.default()

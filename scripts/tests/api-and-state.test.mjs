@@ -101,8 +101,24 @@ test("Same-origin BFF proxy forwards cookies, rewrites Set-Cookie, and fails ove
   }
 
   try {
-    const req = new Request("https://dashboard.thriftshoewear.com/api/v1/auth/login", {
+    const postReq = new Request("https://dashboard.thriftshoewear.com/api/v1/auth/login", {
       method: "POST",
+      headers: {
+        "content-type": "application/json",
+        cookie: "tsw_auth=prior",
+      },
+      body: JSON.stringify({ email: "root@thrift.com", password: "pw" }),
+    })
+
+    const postRes = await proxyPost(postReq, { params: Promise.resolve({ path: ["auth", "login"] }) })
+    assert.equal(postRes.status, 503)
+    assert.equal(
+      requestedUrls.some((u) => u.startsWith("https://thriftshoewear-backend.vercel.app/")),
+      false,
+    )
+
+    const req = new Request("https://dashboard.thriftshoewear.com/api/v1/auth/me", {
+      method: "GET",
       headers: {
         "content-type": "application/json",
         cookie: "tsw_auth=prior",
@@ -115,12 +131,11 @@ test("Same-origin BFF proxy forwards cookies, rewrites Set-Cookie, and fails ove
         // Ensure spoofed client header is never trusted blindly
         "x-tsw-client-country": "SPOOF",
       },
-      body: JSON.stringify({ email: "root@thrift.com", password: "pw" }),
     })
 
-    const res = await proxyPost(req, { params: Promise.resolve({ path: ["auth", "login"] }) })
+    const res = await proxyGet(req, { params: Promise.resolve({ path: ["auth", "me"] }) })
     assert.equal(res.status, 200)
-    assert.ok(requestedUrls.some((u) => u.startsWith("https://thriftshoewear-backend.vercel.app/api/v1/auth/login")))
+    assert.ok(requestedUrls.some((u) => u.startsWith("https://thriftshoewear-backend.vercel.app/api/v1/auth/me")))
     assert.equal(upstreamHeaders.get("cookie"), "tsw_auth=prior")
     assert.equal(upstreamHeaders.get("x-tsw-forwarded-by"), "thriftshoewear-bff")
     assert.equal(upstreamHeaders.get("x-tsw-client-ip"), "39.42.100.12")
@@ -136,11 +151,10 @@ test("Same-origin BFF proxy forwards cookies, rewrites Set-Cookie, and fails ove
     assert.match(setCookies[0], /Secure/i)
 
     const localReq = new Request("http://127.0.0.1:3145/api/v1/site/features", {
-      method: "POST",
-      headers: { "content-type": "application/json", origin: "http://127.0.0.1:3145" },
-      body: JSON.stringify({}),
+      method: "GET",
+      headers: { origin: "http://127.0.0.1:3145" },
     })
-    await proxyPost(localReq, { params: Promise.resolve({ path: ["site", "features"] }) })
+    await proxyGet(localReq, { params: Promise.resolve({ path: ["site", "features"] }) })
     assert.equal(upstreamHeaders.get("origin"), null)
 
     const prevEnv = process.env.BACKEND_API_URL

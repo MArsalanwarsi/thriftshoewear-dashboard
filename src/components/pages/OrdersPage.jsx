@@ -121,6 +121,7 @@ export default function OrdersPage() {
       if (statusTab !== "__all") params.orderStatus = statusTab
       if (paymentStatusFilter !== "__all") params.paymentStatus = paymentStatusFilter
       if (paymentMethodFilter !== "__all") params.paymentMethod = paymentMethodFilter
+      if (debouncedSearch.trim()) params.q = debouncedSearch.trim()
 
       const res = await orderApi.getOrders(params, token)
 
@@ -137,20 +138,7 @@ export default function OrdersPage() {
         pages: Math.ceil(fetchedList.length / 20) || 1,
       }
 
-      // Filter client-side search across orderNumber, customer name, email, phone
-      let filtered = fetchedList
-      if (debouncedSearch.trim()) {
-        const query = debouncedSearch.trim().toLowerCase()
-        filtered = fetchedList.filter((item) => {
-          const ordNum = String(item.orderNumber || "").toLowerCase()
-          const custName = String(item.customerSnapshot?.fullName || item.user?.displayName || "").toLowerCase()
-          const email = String(item.customerSnapshot?.email || item.user?.email || "").toLowerCase()
-          const phone = String(item.customerSnapshot?.phone || item.shippingAddress?.phone || "").toLowerCase()
-          return ordNum.includes(query) || custName.includes(query) || email.includes(query) || phone.includes(query)
-        })
-      }
-
-      setOrders(filtered)
+      setOrders(fetchedList)
       setPagination(meta)
     } catch (err) {
       toast.error(err.message || "Failed to load orders")

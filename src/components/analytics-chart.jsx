@@ -61,15 +61,10 @@ const chartConfig = {
  */
 export function synthesizeAnalyticsSeries({
   days = 30,
-  dashboardData = null,
+  dashboardData: _dashboardData = null,
   realOrders = [],
   referenceDate = new Date(),
 }) {
-  const raw = dashboardData?.data || dashboardData || {}
-  const totalRevenue = Number(raw?.revenue?.revenue ?? raw?.grandTotal ?? raw?.revenue ?? 0)
-  const totalPaid = Number(raw?.revenue?.paid ?? raw?.amountPaid ?? 0)
-  const totalOrdersCount = Number(raw?.counts?.orders ?? raw?.orders ?? 0)
-
   // 1. Group existing real orders by calendar date
   const ordersByDate = new Map()
   if (Array.isArray(realOrders) && realOrders.length > 0) {
@@ -101,34 +96,14 @@ export function synthesizeAnalyticsSeries({
     }
   }
 
-  // 2. Synthesize baseline curve over specified days
+  // 2. Build contiguous daily time-series from real order aggregates (no synthetic sales)
   const result = []
   const endDate = new Date(referenceDate)
-  const windowWeight = days === 7 ? 0.15 : days === 30 ? 0.45 : 0.85
-  const targetWindowRevenue = totalRevenue > 0 ? totalRevenue * windowWeight : 45000 * (days / 30)
-  const targetWindowOrders = totalOrdersCount > 0 ? Math.max(1, Math.round(totalOrdersCount * windowWeight)) : Math.round(15 * (days / 30))
-
-  const baseDailyRevenue = targetWindowRevenue / days
-  const baseDailyOrders = targetWindowOrders / days
-  const paidRatio = totalRevenue > 0 ? totalPaid / totalRevenue : 0.82
 
   for (let i = days - 1; i >= 0; i--) {
     const d = new Date(endDate)
     d.setDate(d.getDate() - i)
     const dateKey = d.toISOString().split("T")[0]
-    const dayOfWeek = d.getDay()
-
-    // Cyclical weekend volume boost (Friday, Saturday, Sunday)
-    const weekendMultiplier = dayOfWeek === 5 || dayOfWeek === 6 || dayOfWeek === 0 ? 1.32 : 0.94
-
-    // Deterministic pseudo-random variation based on string hash (zero random jitter)
-    let hash = 0
-    for (let c = 0; c < dateKey.length; c++) {
-      hash = (hash << 5) - hash + dateKey.charCodeAt(c)
-      hash |= 0
-    }
-    const pseudoNoise = 0.88 + (Math.abs(hash) % 30) / 100
-
     const real = ordersByDate.get(dateKey)
     if (real && real.orders > 0) {
       result.push({
@@ -142,22 +117,15 @@ export function synthesizeAnalyticsSeries({
         isReal: true,
       })
     } else {
-      const dayRev = Math.max(0, Math.round(baseDailyRevenue * weekendMultiplier * pseudoNoise))
-      const dayPaid = Math.round(dayRev * paidRatio)
-      const dayDue = Math.max(0, dayRev - dayPaid)
-      const dayOrd = Math.max(0, Math.round(baseDailyOrders * weekendMultiplier * pseudoNoise))
-      const dayComp = Math.round(dayOrd * 0.72)
-      const dayPend = Math.max(0, dayOrd - dayComp)
-
       result.push({
         date: dateKey,
-        revenue: dayRev,
-        paid: dayPaid,
-        due: dayDue,
-        orders: dayOrd,
-        completed: dayComp,
-        pending: dayPend,
-        isReal: false,
+        revenue: 0,
+        paid: 0,
+        due: 0,
+        orders: 0,
+        completed: 0,
+        pending: 0,
+        isReal: true,
       })
     }
   }

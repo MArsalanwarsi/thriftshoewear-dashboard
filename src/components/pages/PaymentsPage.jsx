@@ -555,6 +555,7 @@ export default function PaymentsPage() {
 
       {/* Proof Inspector Dialog */}
       <PaymentProofModal
+        key={inspectingPayment?._id || "none"}
         payment={inspectingPayment}
         open={Boolean(inspectingPayment)}
         onClose={() => setInspectingPayment(null)}
