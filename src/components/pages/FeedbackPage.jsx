@@ -44,6 +44,16 @@ import {
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { useVirtualRows } from "@/hooks/useVirtualRows";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const SENTIMENT_META = {
   good: { label: "Happy", emoji: "😊", badgeVariant: "success" },
@@ -70,6 +80,8 @@ export default function FeedbackPage() {
   const [nextStatus, setNextStatus] = React.useState("reviewed");
   const [adminNote, setAdminNote] = React.useState("");
   const [saving, setSaving] = React.useState(false);
+  const [busyId, setBusyId] = React.useState("");
+  const [deleteTarget, setDeleteTarget] = React.useState(null);
 
   React.useEffect(() => {
     const timer = setTimeout(() => {
@@ -141,6 +153,8 @@ export default function FeedbackPage() {
   };
 
   const handleQuickResolve = async (item) => {
+    if (!item?._id || busyId) return;
+    setBusyId(item._id);
     try {
       await updateFeedbackMutation({
         id: item._id,
@@ -149,15 +163,23 @@ export default function FeedbackPage() {
       toast.success("Marked feedback as resolved");
     } catch (err) {
       toast.error(err.message || "Failed to resolve feedback");
+    } finally {
+      setBusyId("");
     }
   };
 
-  const handleDelete = async (item) => {
+  const handleConfirmDelete = async (e) => {
+    e?.preventDefault?.();
+    if (!deleteTarget?._id || busyId) return;
+    setBusyId(deleteTarget._id);
     try {
-      await deleteFeedbackMutation(item._id).unwrap();
+      await deleteFeedbackMutation(deleteTarget._id).unwrap();
       toast.success("Feedback archived");
+      setDeleteTarget(null);
     } catch (err) {
       toast.error(err.message || "Failed to delete feedback");
+    } finally {
+      setBusyId("");
     }
   };
 
@@ -343,6 +365,7 @@ export default function FeedbackPage() {
                               <Button
                                 variant="ghost"
                                 size="icon"
+                                disabled={Boolean(busyId)}
                                 aria-label="Mark feedback resolved"
                                 onClick={() => handleQuickResolve(item)}
                               >
@@ -352,8 +375,9 @@ export default function FeedbackPage() {
                             <Button
                               variant="ghost"
                               size="icon"
+                              disabled={Boolean(busyId)}
                               aria-label="Delete feedback"
-                              onClick={() => handleDelete(item)}
+                              onClick={() => setDeleteTarget(item)}
                             >
                               <Trash2 className="size-4 text-destructive" />
                             </Button>
@@ -475,6 +499,32 @@ export default function FeedbackPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open && !busyId) setDeleteTarget(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Archive Feedback</AlertDialogTitle>
+            <AlertDialogDescription>
+              Archive this customer feedback entry? It will be hidden from the active queue.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={Boolean(busyId)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDelete}
+              disabled={Boolean(busyId)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {busyId ? "Archiving..." : "Archive"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

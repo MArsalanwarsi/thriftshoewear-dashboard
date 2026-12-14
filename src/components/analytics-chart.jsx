@@ -55,17 +55,45 @@ const chartConfig = {
  */
 export function synthesizeAnalyticsSeries({
   days = 30,
-  dashboardData: _dashboardData = null,
+  dashboardData = null,
   realOrders = [],
   referenceDate = new Date(),
 }) {
-  // 1. Group existing real orders by calendar date
+  // 1. Seed from backend dashboardData.salesTrend if available, then merge/prefer realOrders
   const ordersByDate = new Map();
+  const trendList =
+    dashboardData?.salesTrend ||
+    dashboardData?.data?.salesTrend ||
+    dashboardData?.analytics?.salesTrend ||
+    [];
+  if (Array.isArray(trendList) && trendList.length > 0) {
+    for (const point of trendList) {
+      const rawDate = point?.date || point?._id || point?.day;
+      if (!rawDate) continue;
+      const d = new Date(rawDate);
+      if (Number.isNaN(d.getTime())) continue;
+      const dStr = d.toISOString().split("T")[0];
+      const revenue = Number(point?.revenue ?? point?.grandTotal ?? 0);
+      const paid = Number(point?.paid ?? point?.amountPaid ?? 0);
+      const due = Math.max(0, Number(point?.due ?? point?.amountDue ?? revenue - paid));
+      const orders = Number(point?.orders ?? point?.count ?? 0);
+      ordersByDate.set(dStr, {
+        revenue,
+        paid,
+        due,
+        orders,
+        completed: Number(point?.completed ?? 0),
+        pending: Number(point?.pending ?? 0),
+      });
+    }
+  }
+
   if (Array.isArray(realOrders) && realOrders.length > 0) {
+    const recentByDate = new Map();
     for (const order of realOrders) {
       if (!order.createdAt) continue;
       const dStr = new Date(order.createdAt).toISOString().split("T")[0];
-      const cur = ordersByDate.get(dStr) || {
+      const cur = recentByDate.get(dStr) || {
         revenue: 0,
         paid: 0,
         due: 0,
@@ -88,7 +116,12 @@ export function synthesizeAnalyticsSeries({
       } else {
         cur.pending += 1;
       }
-      ordersByDate.set(dStr, cur);
+      recentByDate.set(dStr, cur);
+    }
+    if (!ordersByDate.size) {
+      for (const [k, v] of recentByDate.entries()) {
+        ordersByDate.set(k, v);
+      }
     }
   }
 
@@ -163,11 +196,11 @@ export function AnalyticsChart({ dashboardData, orders = [], className }) {
 
     const rev1 = firstHalf.reduce((a, c) => a + c.revenue, 0);
     const rev2 = secondHalf.reduce((a, c) => a + c.revenue, 0);
-    const revGrowth = rev1 > 0 ? ((rev2 - rev1) / rev1) * 100 : 12.5;
+    const revGrowth = rev1 > 0 ? ((rev2 - rev1) / rev1) * 100 : 0;
 
     const ord1 = firstHalf.reduce((a, c) => a + c.orders, 0);
     const ord2 = secondHalf.reduce((a, c) => a + c.orders, 0);
-    const ordGrowth = ord1 > 0 ? ((ord2 - ord1) / ord1) * 100 : 10.2;
+    const ordGrowth = ord1 > 0 ? ((ord2 - ord1) / ord1) * 100 : 0;
 
     return {
       totalRevenue: totalRev,
@@ -349,6 +382,7 @@ export function AnalyticsChart({ dashboardData, orders = [], className }) {
               cursor={{ stroke: "var(--border)", strokeWidth: 1, strokeDasharray: "4 4" }}
               content={
                 <ChartTooltipContent
+                  config={chartConfig}
                   indicator="dot"
                   labelFormatter={(value) => {
                     return new Date(value).toLocaleDateString("en-US", {

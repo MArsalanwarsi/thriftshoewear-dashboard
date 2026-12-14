@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { ImageUpload } from "@/components/common/ImageUpload";
+import { isSafeInputUrl } from "@/lib/sanitize";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -31,7 +32,12 @@ export function EditorialBannerSettingsCard({ form, onChange }) {
   const headline =
     form.editorialBannerHeadline || "Curated 1-of-1 footwear & vintage, authenticated by hand.";
   const ctaText = form.editorialBannerCtaText || "Shop now";
-  const previewImageUrl = (form.editorialBannerImageUrl || "").trim();
+  const rawPreviewImageUrl = (form.editorialBannerImageUrl || "").trim();
+  const previewImageUrl =
+    isSafeInputUrl(rawPreviewImageUrl, { allowRelative: true }) &&
+    !/[()'"\\\n\r]/.test(rawPreviewImageUrl)
+      ? rawPreviewImageUrl
+      : "";
 
   return (
     <Card>

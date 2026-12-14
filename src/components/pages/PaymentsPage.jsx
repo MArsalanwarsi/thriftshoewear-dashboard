@@ -48,6 +48,16 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import StatusBadge from "@/components/StatusBadge";
 import { PaymentMethodBadge, PaymentProofModal } from "@/components/PaymentProofModal";
 
@@ -69,6 +79,7 @@ export default function PaymentsPage() {
 
   // Inspector modal & mutation state
   const [inspectingPayment, setInspectingPayment] = React.useState(null);
+  const [confirmApprovePayment, setConfirmApprovePayment] = React.useState(null);
   const [actionPending, setActionPending] = React.useState(false);
 
   // Search debounce
@@ -221,7 +232,9 @@ export default function PaymentsPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Card className="p-3.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Paid Volume</span>
+            <span className="text-xs font-medium text-muted-foreground">
+              Paid Volume (this page)
+            </span>
             <BadgeDollarSign className="size-4 text-emerald-600" />
           </div>
           <p className="text-xl font-bold mt-1 text-foreground">
@@ -232,7 +245,7 @@ export default function PaymentsPage() {
         <Card className="p-3.5 border-amber-200 dark:border-amber-900/50 bg-amber-50/20 dark:bg-amber-950/10">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
-              Awaiting Verification
+              Awaiting (this page)
             </span>
             <Clock className="size-4 text-amber-600" />
           </div>
@@ -243,7 +256,7 @@ export default function PaymentsPage() {
 
         <Card className="p-3.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Verified Transfers</span>
+            <span className="text-xs font-medium text-muted-foreground">Verified (this page)</span>
             <CheckCircle2 className="size-4 text-blue-600" />
           </div>
           <p className="text-xl font-bold mt-1 text-foreground">{metrics.verifiedCount}</p>
@@ -251,7 +264,7 @@ export default function PaymentsPage() {
 
         <Card className="p-3.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Failed / Rejected</span>
+            <span className="text-xs font-medium text-muted-foreground">Failed (this page)</span>
             <AlertCircle className="size-4 text-destructive" />
           </div>
           <p className="text-xl font-bold mt-1 text-foreground">{metrics.failedCount}</p>
@@ -515,10 +528,11 @@ export default function PaymentsPage() {
 
                           {p.status !== "paid" && (
                             <DropdownMenuItem
-                              onClick={() => handleApprove(p, { note: "Direct approval" })}
+                              disabled={actionPending}
+                              onClick={() => setConfirmApprovePayment(p)}
                             >
                               <CheckCircle2 className="size-3.5 mr-2 text-emerald-600" />
-                              Approve & Mark Paid
+                              Approve &amp; Mark Paid
                             </DropdownMenuItem>
                           )}
 
@@ -586,6 +600,42 @@ export default function PaymentsPage() {
         }}
         pending={actionPending}
       />
+
+      {/* Inline Approve Confirmation Dialog */}
+      <AlertDialog
+        open={Boolean(confirmApprovePayment)}
+        onOpenChange={(open) => {
+          if (!open && !actionPending) setConfirmApprovePayment(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Approve Payment &amp; Mark Paid</AlertDialogTitle>
+            <AlertDialogDescription>
+              Mark payment <strong>{confirmApprovePayment?.paymentNumber}</strong> (
+              {formatCurrency(
+                confirmApprovePayment?.amount || 0,
+                confirmApprovePayment?.currency || "PKR",
+              )}
+              ) as paid?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={actionPending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={actionPending}
+              onClick={async (e) => {
+                e.preventDefault();
+                if (!confirmApprovePayment || actionPending) return;
+                await handleApprove(confirmApprovePayment, { note: "Direct approval" });
+                setConfirmApprovePayment(null);
+              }}
+            >
+              {actionPending ? "Approving..." : "Confirm Paid"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

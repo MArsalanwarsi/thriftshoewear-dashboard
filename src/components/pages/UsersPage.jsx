@@ -278,6 +278,7 @@ export default function UsersPage() {
   };
 
   // Quick action: Soft Delete / Restore
+  const togglingUserRef = React.useRef(new Set());
   const handleToggleDelete = async (user) => {
     if (!isSuperAdmin) {
       toast.error("Super Admin privileges required to deactivate accounts");
@@ -288,6 +289,8 @@ export default function UsersPage() {
       toast.error("Cannot deactivate the last active Super Admin account");
       return;
     }
+    if (togglingUserRef.current.has(user._id)) return;
+    togglingUserRef.current.add(user._id);
     try {
       if (isDeleting) {
         await userApi.deleteUser(user._id, {}, token);
@@ -299,6 +302,8 @@ export default function UsersPage() {
       fetchUsers();
     } catch (err) {
       toast.error(err.message || "Failed to update account status");
+    } finally {
+      togglingUserRef.current.delete(user._id);
     }
   };
 
@@ -851,7 +856,7 @@ export default function UsersPage() {
 
       <AlertDialog
         open={Boolean(permanentDeleteUser)}
-        onOpenChange={(open) => !open && setPermanentDeleteUser(null)}
+        onOpenChange={(open) => !open && !actionLoading && setPermanentDeleteUser(null)}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -866,7 +871,10 @@ export default function UsersPage() {
             <AlertDialogCancel disabled={actionLoading}>Cancel</AlertDialogCancel>
             <AlertDialogAction
               disabled={actionLoading}
-              onClick={handlePermanentDeleteConfirm}
+              onClick={(e) => {
+                e.preventDefault();
+                handlePermanentDeleteConfirm();
+              }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               {actionLoading ? "Deleting..." : "Delete Permanently"}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useDispatch, useSelector } from "react-redux";
 import { UserPlus } from "lucide-react";
@@ -35,11 +35,13 @@ export default function RegisterPage() {
   const [localError, setLocalError] = useState("");
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const submittingRef = useRef(false);
 
   useEffect(() => () => dispatch(clearAuthError()), [dispatch]);
 
   const submit = (event) => {
     event.preventDefault();
+    if (submittingRef.current || status === "loading") return;
     setLocalError("");
     const cleanFirst = sanitizePlainText(form.firstName, { maxLength: 60 });
     const cleanLast = sanitizePlainText(form.lastName, { maxLength: 60 });
@@ -63,6 +65,7 @@ export default function RegisterPage() {
       return;
     }
 
+    submittingRef.current = true;
     dispatch(
       registerDashboardUser({
         ...form,
@@ -73,6 +76,7 @@ export default function RegisterPage() {
         ...(turnstileToken ? { "cf-turnstile-response": turnstileToken } : {}),
       }),
     ).finally(() => {
+      submittingRef.current = false;
       setTurnstileToken("");
       setTurnstileResetKey((n) => n + 1);
     });

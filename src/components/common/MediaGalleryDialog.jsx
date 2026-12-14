@@ -84,6 +84,7 @@ export function MediaGalleryDialog({
   const [loading, setLoading] = React.useState(false);
   const [selectedItems, setSelectedItems] = React.useState([]);
   const [search, setSearch] = React.useState("");
+  const [debouncedSearch, setDebouncedSearch] = React.useState("");
   // Default browse view to "all" so images uploaded in Site Assets or other folders are immediately pickable
   const [folder, setFolder] = React.useState("all");
   const [page, setPage] = React.useState(1);
@@ -97,17 +98,24 @@ export function MediaGalleryDialog({
   // Deletion prompt state
   const [deletingItem, setDeletingItem] = React.useState(null);
 
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
   // Load media when dialog opens or filters change
   const loadMedia = React.useCallback(
-    async (pageToLoad = 1) => {
+    async (pageToLoad = 1, { sync = false } = {}) => {
       setLoading(true);
       try {
         const res = await fetchMedia({
           page: pageToLoad,
           limit: 20,
-          search: sanitizePlainText(search, { maxLength: 100 }),
+          search: sanitizePlainText(debouncedSearch, { maxLength: 100 }),
           folder: folder === "all" ? "" : folder,
-          sync: true,
+          ...(sync ? { sync: true } : {}),
         });
         setMedia(res.media || []);
         setPagination(
@@ -125,7 +133,7 @@ export function MediaGalleryDialog({
         setLoading(false);
       }
     },
-    [search, folder],
+    [debouncedSearch, folder],
   );
 
   React.useEffect(() => {
@@ -310,8 +318,9 @@ export function MediaGalleryDialog({
                 variant="outline"
                 size="icon"
                 className="size-8 shrink-0"
-                onClick={() => loadMedia(1)}
+                onClick={() => loadMedia(1, { sync: true })}
                 title="Refresh Media Library"
+                aria-label="Refresh Media Library"
               >
                 <RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} />
               </Button>
@@ -362,8 +371,18 @@ export function MediaGalleryDialog({
                   return (
                     <div
                       key={item._id || item.key || idx}
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={selected}
+                      aria-label={`Select ${displayName}`}
                       onClick={() => toggleSelect(item)}
-                      className={`group relative flex flex-col rounded-lg border overflow-hidden cursor-pointer transition-all ${
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          toggleSelect(item);
+                        }
+                      }}
+                      className={`group relative flex flex-col rounded-lg border overflow-hidden cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                         selected
                           ? "border-primary ring-2 ring-primary/30 shadow-xs bg-primary/5"
                           : "border-border hover:border-foreground/30 bg-card"

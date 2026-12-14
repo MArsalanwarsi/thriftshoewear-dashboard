@@ -25,6 +25,7 @@ import { toast } from "sonner";
 import { categoryApi } from "@/api/categoryApi";
 import { productApi } from "@/api/productApi";
 import { formatCurrency, humanize } from "@/lib/format";
+import { isSafeInputUrl } from "@/lib/sanitize";
 import {
   Table,
   TableBody,
@@ -234,7 +235,11 @@ export default function ProductsPage() {
     productTypeFilter !== "__all";
 
   // Quick flag toggle (Featured, New Arrival)
+  const togglingFlagsRef = React.useRef(new Set());
   const handleToggleFlag = async (product, flagName) => {
+    const key = `${product._id}:${flagName}`;
+    if (togglingFlagsRef.current.has(key)) return;
+    togglingFlagsRef.current.add(key);
     const nextVal = !product[flagName];
     try {
       await productApi.updateFlags(product._id, { [flagName]: nextVal }, token);
@@ -244,6 +249,8 @@ export default function ProductsPage() {
       );
     } catch (err) {
       toast.error(err.message || `Failed to update ${flagName}`);
+    } finally {
+      togglingFlagsRef.current.delete(key);
     }
   };
 
@@ -541,7 +548,8 @@ export default function ProductsPage() {
                       {/* Product Thumbnail & Name */}
                       <TableCell>
                         <div className="flex items-center gap-3">
-                          {primaryImg?.url ? (
+                          {primaryImg?.url &&
+                          isSafeInputUrl(primaryImg.url, { allowRelative: true }) ? (
                             <img
                               src={primaryImg.url}
                               alt={primaryImg.altText || product.name}
@@ -785,7 +793,8 @@ export default function ProductsPage() {
             <AlertDialogDescription asChild>
               <div className="space-y-3 text-xs text-muted-foreground">
                 <div className="flex items-center gap-3 rounded-lg border bg-muted/40 p-2.5">
-                  {deleteTarget?.images?.[0]?.url ? (
+                  {deleteTarget?.images?.[0]?.url &&
+                  isSafeInputUrl(deleteTarget.images[0].url, { allowRelative: true }) ? (
                     <img
                       src={deleteTarget.images[0].url}
                       alt={deleteTarget?.name || "Product"}

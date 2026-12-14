@@ -4,6 +4,7 @@ import * as React from "react";
 import { Eye, Sparkles, Tag, X } from "lucide-react";
 
 import { ImageUpload } from "@/components/common/ImageUpload";
+import { isSafeInputUrl } from "@/lib/sanitize";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -14,7 +15,8 @@ import { Textarea } from "@/components/ui/textarea";
 
 export function SalePopupSettingsCard({ form, onChange }) {
   const isEnabled = Boolean(form.salePopupEnabled);
-  const imageUrl = (form.salePopupImageUrl || "").trim();
+  const rawImageUrl = (form.salePopupImageUrl || "").trim();
+  const imageUrl = isSafeInputUrl(rawImageUrl, { allowRelative: true }) ? rawImageUrl : "";
   const title = (form.salePopupTitle || "Archive Sale").trim();
   const subtitle = (form.salePopupSubtitle || "Limited-time 1-of-1 markdowns now live.").trim();
   const ctaText = (form.salePopupCtaText || "Shop Sale").trim();

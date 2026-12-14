@@ -149,18 +149,22 @@ export function PaymentProofModal({
   };
   const handleRotate = () => setRotation((r) => (r + 90) % 360);
 
-  const handleConfirmReject = () => {
+  const handleConfirmReject = async (e) => {
+    e?.preventDefault?.();
+    if (pending) return;
     const finalReason =
       rejectReason === "Other / Suspicious transaction proof" && customRejectReason.trim()
         ? customRejectReason.trim()
         : rejectReason;
 
-    onReject(payment, { reason: finalReason, notes: rejectNote });
+    await onReject(payment, { reason: finalReason, notes: rejectNote });
     setShowRejectDialog(false);
   };
 
-  const handleConfirmApprove = () => {
-    onApprove(payment, { note: approvalNote });
+  const handleConfirmApprove = async (e) => {
+    e?.preventDefault?.();
+    if (pending) return;
+    await onApprove(payment, { note: approvalNote });
     setShowApproveDialog(false);
   };
 

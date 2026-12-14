@@ -42,11 +42,16 @@ function isLoopbackOrigin(origin) {
 }
 
 function attachClientTelemetryHeaders(incomingHeaders, outgoingHeaders) {
-  const clientIp =
-    incomingHeaders.get("cf-connecting-ip") ||
-    incomingHeaders.get("true-client-ip") ||
-    incomingHeaders.get("x-real-ip") ||
-    firstForwardedIp(incomingHeaders.get("x-forwarded-for"));
+  const trustCloudflare = process.env.TRUST_CLOUDFLARE_PROXY === "true";
+  const clientIp = trustCloudflare
+    ? incomingHeaders.get("cf-connecting-ip") ||
+      incomingHeaders.get("true-client-ip") ||
+      firstForwardedIp(incomingHeaders.get("x-vercel-forwarded-for")) ||
+      incomingHeaders.get("x-real-ip") ||
+      firstForwardedIp(incomingHeaders.get("x-forwarded-for"))
+    : firstForwardedIp(incomingHeaders.get("x-vercel-forwarded-for")) ||
+      incomingHeaders.get("x-real-ip") ||
+      firstForwardedIp(incomingHeaders.get("x-forwarded-for"));
 
   const country =
     incomingHeaders.get("x-vercel-ip-country") ||
@@ -151,6 +156,7 @@ async function handleProxy(req, context) {
     });
   }
   const encodedPath = segments.map((s) => encodeURIComponent(s)).join("/");
+  const encodedPathLower = encodedPath.toLowerCase();
 
   const incomingUrl = new URL(req.url);
   const isHttps =
@@ -165,12 +171,14 @@ async function handleProxy(req, context) {
   }
   attachClientTelemetryHeaders(req.headers, headers);
 
+  const upperMethod = req.method.toUpperCase();
   if (
-    req.method.toUpperCase() === "POST" &&
-    (encodedPath === "auth/login" ||
-      encodedPath === "auth/dashboard-register" ||
-      encodedPath === "auth/forgot-password" ||
-      encodedPath.startsWith("auth/reset-password"))
+    (upperMethod === "POST" &&
+      (encodedPathLower === "auth/login" ||
+        encodedPathLower === "auth/dashboard-register" ||
+        encodedPathLower === "auth/forgot-password")) ||
+    ((upperMethod === "POST" || upperMethod === "PATCH") &&
+      encodedPathLower.startsWith("auth/reset-password"))
   ) {
     const rl = await checkDashboardRateLimit({
       scope: "dash-auth",
@@ -239,7 +247,7 @@ async function handleProxy(req, context) {
       }).catch(() => null);
       if (fallbackRes) upstream = fallbackRes;
     }
-  } catch (err) {
+  } catch {
     if (isSafeRead && backendBase === PRIMARY_BACKEND_API_URL) {
       try {
         const fallbackUrl = `${FALLBACK_BACKEND_API_URL}/${encodedPath}${incomingUrl.search}`;
@@ -258,7 +266,7 @@ async function handleProxy(req, context) {
       return new Response(
         JSON.stringify({
           success: false,
-          message: err?.message || "Upstream service temporarily unavailable",
+          message: "Upstream service temporarily unavailable",
         }),
         { status: 503, headers: { "content-type": "application/json" } },
       );
@@ -289,11 +297,12 @@ async function handleProxy(req, context) {
   const payload = await upstream.arrayBuffer();
   if (req.method.toUpperCase() !== "GET" && upstream.status < 400) {
     const namespaces = [];
-    if (encodedPath.startsWith("products"))
+    if (encodedPathLower.startsWith("products"))
       namespaces.push("products", "product-detail", "site", "sitemap", "dashboard");
-    else if (encodedPath.startsWith("categories"))
+    else if (encodedPathLower.startsWith("categories"))
       namespaces.push("categories", "products", "product-detail", "site", "sitemap", "dashboard");
-    else if (encodedPath.startsWith("site"))
+    else if (encodedPathLower.startsWith("brands")) namespaces.push("brands", "site", "dashboard");
+    else if (encodedPathLower.startsWith("site"))
       namespaces.push(
         "site",
         "features",
@@ -303,10 +312,17 @@ async function handleProxy(req, context) {
         "coupons",
         "dashboard",
       );
-    else if (encodedPath.startsWith("coupons")) namespaces.push("coupons", "orders", "dashboard");
-    else if (encodedPath.startsWith("reviews"))
+    else if (encodedPathLower.startsWith("coupons"))
+      namespaces.push("coupons", "orders", "dashboard");
+    else if (encodedPathLower.startsWith("reviews"))
       namespaces.push("reviews", "products", "product-detail", "dashboard");
-    else if (encodedPath.startsWith("orders"))
+    else if (encodedPathLower.startsWith("payments"))
+      namespaces.push("payments", "orders", "dashboard");
+    else if (encodedPathLower.startsWith("shipments"))
+      namespaces.push("shipments", "orders", "dashboard");
+    else if (encodedPathLower.startsWith("feedback")) namespaces.push("feedback", "dashboard");
+    else if (encodedPathLower.startsWith("users")) namespaces.push("users", "dashboard");
+    else if (encodedPathLower.startsWith("orders"))
       namespaces.push(
         "orders",
         "products",

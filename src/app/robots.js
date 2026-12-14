@@ -1,23 +1,10 @@
-import { SITE_URL } from "@/lib/seoConfig";
-
 export default function robots() {
   return {
     rules: [
       {
         userAgent: "*",
-        allow: ["/"],
-        disallow: [
-          "/login",
-          "/register",
-          "/forgot-password",
-          "/reset-password/",
-          "/verify-email/",
-          "/~offline",
-          "/api/",
-        ],
+        disallow: ["/"],
       },
     ],
-    sitemap: `${SITE_URL}/sitemap.xml`,
-    host: SITE_URL,
   };
 }

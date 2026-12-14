@@ -21,8 +21,15 @@ import {
 import ResourcePage from "@/components/pages/ResourcePage";
 import { MediaDeleteAlertDialog } from "@/components/common/MediaDeleteAlertDialog";
 import { compressImageBeforeUpload } from "@/lib/imageCompression";
-import { sanitizePlainText } from "@/lib/sanitize";
-import { fetchMedia, fetchStorageStats, uploadMultiple, uploadSingle } from "@/api/uploadApi";
+import { isSafeInputUrl, sanitizePlainText } from "@/lib/sanitize";
+import {
+  ALLOWED_RASTER_MIME,
+  fetchMedia,
+  fetchStorageStats,
+  uploadMultiple,
+  uploadSingle,
+  validateRasterImages,
+} from "@/api/uploadApi";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -76,6 +83,7 @@ export function SiteAssetsPage() {
   const [loading, setLoading] = React.useState(true);
   const [storageStats, setStorageStats] = React.useState(null);
   const [search, setSearch] = React.useState("");
+  const [debouncedSearch, setDebouncedSearch] = React.useState("");
   const [folder, setFolder] = React.useState("all");
   const [page, setPage] = React.useState(1);
   const [pagination, setPagination] = React.useState({ page: 1, limit: 24, total: 0, pages: 1 });
@@ -91,17 +99,24 @@ export function SiteAssetsPage() {
   // Protected delete state
   const [deletingItem, setDeletingItem] = React.useState(null);
 
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
   const loadLibrary = React.useCallback(
-    async (pageToLoad = 1) => {
+    async (pageToLoad = 1, { sync = false } = {}) => {
       setLoading(true);
       try {
         const [mediaRes, statsRes] = await Promise.all([
           fetchMedia({
             page: pageToLoad,
             limit: 24,
-            search: sanitizePlainText(search, { maxLength: 100 }),
+            search: sanitizePlainText(debouncedSearch, { maxLength: 100 }),
             folder: folder === "all" ? "" : folder,
-            sync: true,
+            ...(sync ? { sync: true } : {}),
           }),
           fetchStorageStats().catch(() => null),
         ]);
@@ -115,8 +130,9 @@ export function SiteAssetsPage() {
           },
         );
         setPage(pageToLoad);
-        if (statsRes?.storage) {
-          setStorageStats(statsRes.storage);
+        const resolvedStats = statsRes?.data?.storage || statsRes?.storage || statsRes?.data;
+        if (resolvedStats && typeof resolvedStats === "object") {
+          setStorageStats(resolvedStats);
         }
       } catch (err) {
         toast.error(err.message || "Failed to load Cloudflare R2 media");
@@ -124,7 +140,7 @@ export function SiteAssetsPage() {
         setLoading(false);
       }
     },
-    [search, folder],
+    [debouncedSearch, folder],
   );
 
   React.useEffect(() => {
@@ -140,11 +156,18 @@ export function SiteAssetsPage() {
 
   const handleUploadFiles = async (files) => {
     if (!files || files.length === 0) return;
-    const fileList = Array.from(files).filter((f) => f.type.startsWith("image/"));
-    if (fileList.length === 0) {
-      toast.error("Please choose valid image files (JPEG, PNG, WebP, AVIF, GIF)");
+    const rawFiles = Array.from(files);
+    const validation = validateRasterImages(rawFiles, {
+      maxFiles: 10,
+      allowedMimeTypes: ALLOWED_RASTER_MIME,
+    });
+    if (!validation.ok) {
+      toast.error(
+        validation.error || "Please choose valid raster image files (JPEG, PNG, WebP, AVIF, GIF)",
+      );
       return;
     }
+    const fileList = rawFiles;
 
     setUploading(true);
     setUploadProgress(10);
@@ -394,7 +417,7 @@ export function SiteAssetsPage() {
                 variant="outline"
                 size="icon"
                 className="size-9 shrink-0"
-                onClick={() => loadLibrary(page)}
+                onClick={() => loadLibrary(page, { sync: true })}
                 disabled={loading}
                 title="Refresh R2 Bucket"
               >
@@ -405,7 +428,7 @@ export function SiteAssetsPage() {
 
           {/* R2 Image Grid */}
           {loading ? (
-            <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
               {Array.from({ length: 10 }).map((_, idx) => (
                 <div key={idx} className="rounded-lg border p-2 space-y-2">
                   <Skeleton className="aspect-square w-full rounded-md" />
@@ -427,13 +450,14 @@ export function SiteAssetsPage() {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 min-w-0">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 min-w-0">
               {media.map((item, idx) => {
                 const displayName = item.originalName || item.key?.split("/").pop() || "Image";
                 const displaySize = formatBytes(item.size);
                 const displayFormat = (item.format || "img").toUpperCase();
                 const displayDate = formatDate(item.createdAt);
                 const isCopied = copiedKey === (item.key || item.url);
+                const safeSrc = isSafeInputUrl(item.url, { allowRelative: false }) ? item.url : "";
 
                 return (
                   <div
@@ -441,12 +465,18 @@ export function SiteAssetsPage() {
                     className="group flex flex-col rounded-lg border border-border bg-card overflow-hidden transition-colors hover:border-foreground/30 min-w-0"
                   >
                     <div className="relative aspect-square w-full bg-muted/40 overflow-hidden">
-                      <img
-                        src={item.url}
-                        alt={displayName}
-                        loading="lazy"
-                        className="size-full object-cover transition-transform duration-200 group-hover:scale-105"
-                      />
+                      {safeSrc ? (
+                        <img
+                          src={safeSrc}
+                          alt={displayName}
+                          loading="lazy"
+                          className="size-full object-cover transition-transform duration-200 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="flex size-full items-center justify-center text-muted-foreground">
+                          <ImageIcon className="size-8" />
+                        </div>
+                      )}
 
                       <div className="absolute top-2 left-2 flex flex-wrap gap-1">
                         {item.folder && (

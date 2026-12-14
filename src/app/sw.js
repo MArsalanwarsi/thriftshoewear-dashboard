@@ -9,12 +9,16 @@ const SENSITIVE_API_SEGMENTS = [
   "/payments",
   "/upload",
   "/site/dashboard",
+  "/site/settings",
+  "/site/features",
   "/feedback",
   "/coupons",
 ];
 
-const isSensitiveApiPath = (pathname = "") =>
-  SENSITIVE_API_SEGMENTS.some((segment) => pathname.includes(segment));
+const isSensitiveApiPath = (pathname = "") => {
+  const lower = String(pathname || "").toLowerCase();
+  return SENSITIVE_API_SEGMENTS.some((segment) => lower.includes(segment));
+};
 
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
@@ -29,15 +33,12 @@ const serwist = new Serwist({
         (request.method !== "GET" || isSensitiveApiPath(url.pathname)),
       handler: new NetworkOnly(),
     },
-    // Non-sensitive Product, Category, Settings & Feature Catalog GET requests -> NetworkFirst with offline cache fallback
+    // Non-sensitive Product & Category Catalog GET requests -> NetworkFirst with offline cache fallback
     {
       matcher: ({ url, request }) =>
         request.method === "GET" &&
         !isSensitiveApiPath(url.pathname) &&
-        (url.pathname.includes("/products") ||
-          url.pathname.includes("/categories") ||
-          url.pathname.includes("/site/features") ||
-          url.pathname.includes("/site/settings")),
+        (url.pathname.includes("/products") || url.pathname.includes("/categories")),
       handler: new NetworkFirst({
         cacheName: "tsw-admin-catalog-cache-v2",
         networkTimeoutSeconds: 5,
@@ -55,9 +56,10 @@ const serwist = new Serwist({
         url.pathname.startsWith("/api/") || url.hostname.includes("thriftshoewear-backend"),
       handler: new NetworkOnly(),
     },
-    // Product, User Avatar & Media Images -> CacheFirst (up to 150 entries, 7 days)
+    // Product, User Avatar & Media Images (excluding private payment receipts) -> CacheFirst (up to 150 entries, 7 days)
     {
-      matcher: ({ request }) => request.destination === "image",
+      matcher: ({ url, request }) =>
+        request.destination === "image" && !url.pathname.toLowerCase().includes("/payments/"),
       handler: new CacheFirst({
         cacheName: "tsw-admin-images-v1",
         plugins: [

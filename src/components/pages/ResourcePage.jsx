@@ -400,13 +400,13 @@ function RecordFormDialog({
             ))}
           </div>
           {selected?.isDeleted && (
-            <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
               This record is currently soft deleted. Restore it before expecting it to appear
               publicly.
             </div>
           )}
           {error && (
-            <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
               {error}
             </div>
           )}
@@ -459,7 +459,7 @@ function ActionDialog({ actionState, categories, onClose, onSubmit, pending, err
             </div>
           ))}
           {error && (
-            <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
               {error}
             </div>
           )}
@@ -525,7 +525,7 @@ function OrderDetailsDialog({ order, open, onClose, onFulfillTransition, pending
         </DialogHeader>
 
         {error && (
-          <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
             {error}
           </div>
         )}
@@ -916,7 +916,7 @@ function PaymentProofDialog({
         </DialogHeader>
 
         {error && (
-          <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
             {error}
           </div>
         )}
@@ -1002,9 +1002,11 @@ function PaymentProofDialog({
         {showRejectForm && (
           <form
             onSubmit={handleRejectSubmit}
-            className="p-3 bg-red-50/50 rounded-md border border-red-200 space-y-2"
+            className="p-3 bg-red-50/50 dark:bg-red-950/20 rounded-md border border-red-200 dark:border-red-900/50 space-y-2"
           >
-            <h5 className="text-xs font-semibold text-red-800">Reject Payment Reason</h5>
+            <h5 className="text-xs font-semibold text-red-800 dark:text-red-300">
+              Reject Payment Reason
+            </h5>
             <Input
               className="text-xs h-8"
               placeholder="e.g. Invalid receipt or transaction ID not found..."
@@ -1085,7 +1087,15 @@ export default function ResourcePage({ resource }) {
   const currentUser = useSelector((state) => state.auth.user);
   const [params, setParams] = useState(config.defaultParams || { page: 1, limit: 20 });
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [formOpen, setFormOpen] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
   const [formMode, setFormMode] = useState("create");
   const [selected, setSelected] = useState(null);
   const [form, setForm] = useState({});
@@ -1211,10 +1221,10 @@ export default function ResourcePage({ resource }) {
 
   const listParams = useMemo(() => {
     const next = { ...params };
-    const cleanSearch = sanitizePlainText(search, { maxLength: 100 });
+    const cleanSearch = sanitizePlainText(debouncedSearch, { maxLength: 100 });
     if (cleanSearch && !config.searchDisabled) next.search = cleanSearch;
     return next;
-  }, [config.searchDisabled, params, search]);
+  }, [config.searchDisabled, params, debouncedSearch]);
 
   useEffect(() => {
     dispatch(fetchResource({ resource, params: listParams }));
@@ -1433,7 +1443,7 @@ export default function ResourcePage({ resource }) {
         </CardHeader>
         <CardContent>
           {actionError && (
-            <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
               {actionError}
             </div>
           )}
@@ -1459,7 +1469,10 @@ export default function ResourcePage({ resource }) {
                 </TableRow>
               )}
               {resourceState.items.map((item) => (
-                <TableRow key={item._id} className={item.isDeleted ? "bg-red-50/40" : undefined}>
+                <TableRow
+                  key={item._id}
+                  className={item.isDeleted ? "bg-red-50/40 dark:bg-red-950/20" : undefined}
+                >
                   {config.columns.map((column) => {
                     if (resource === "orders" && column.key === "order") {
                       return (
@@ -1646,6 +1659,7 @@ export default function ResourcePage({ resource }) {
       />
 
       <OrderDetailsDialog
+        key={inspectingOrder?._id || "order-none"}
         order={inspectingOrder}
         open={Boolean(inspectingOrder)}
         onClose={() => setInspectingOrder(null)}
@@ -1655,6 +1669,7 @@ export default function ResourcePage({ resource }) {
       />
 
       <PaymentProofDialog
+        key={inspectingPayment?._id || "payment-none"}
         payment={inspectingPayment}
         open={Boolean(inspectingPayment)}
         onClose={() => setInspectingPayment(null)}

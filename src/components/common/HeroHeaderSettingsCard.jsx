@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { isSafeInputUrl } from "@/lib/sanitize";
 import { uploadSingle, uploadVideo, validateHeroVideo } from "@/api/uploadApi";
 
 async function captureVideoPosterFile(file) {
@@ -142,7 +143,8 @@ function HeroViewportMediaPanel({
   const [videoProgress, setVideoProgress] = React.useState(0);
   const videoInputRef = React.useRef(null);
   const isVideo = mediaType === "video";
-  const trimmedUrl = (mediaUrl || "").trim();
+  const rawUrl = (mediaUrl || "").trim();
+  const trimmedUrl = isSafeInputUrl(rawUrl, { allowRelative: true }) ? rawUrl : "";
 
   const handleVideoFiles = async (fileList) => {
     const file = fileList?.[0];
@@ -326,9 +328,11 @@ function HeroViewportMediaPanel({
 export function HeroHeaderSettingsCard({ form, onChange }) {
   const [previewViewport, setPreviewViewport] = React.useState("desktop");
 
-  const desktopUrl = (form.heroMediaUrl || "").trim();
+  const desktopRawUrl = (form.heroMediaUrl || "").trim();
+  const desktopUrl = isSafeInputUrl(desktopRawUrl, { allowRelative: true }) ? desktopRawUrl : "";
   const desktopType = form.heroMediaType === "video" ? "video" : "image";
-  const mobileUrl = (form.heroMobileMediaUrl || "").trim();
+  const mobileRawUrl = (form.heroMobileMediaUrl || "").trim();
+  const mobileUrl = isSafeInputUrl(mobileRawUrl, { allowRelative: true }) ? mobileRawUrl : "";
   const mobileType = form.heroMobileMediaType === "video" ? "video" : "image";
 
   const ctaText = form.heroCtaText || "Shop Now";

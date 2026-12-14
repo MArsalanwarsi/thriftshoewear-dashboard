@@ -460,10 +460,12 @@ export default function OrderDetailPage() {
                     <TableRow key={item._id || idx}>
                       <TableCell>
                         <div className="flex items-center gap-3">
-                          {item.productImage ? (
+                          {item.productImage &&
+                          sanitizeSafeUrl(item.productImage, { allowRelative: true }) ? (
                             <img
-                              src={item.productImage}
+                              src={sanitizeSafeUrl(item.productImage, { allowRelative: true })}
                               alt={item.productName}
+                              loading="lazy"
                               className="size-12 rounded-md object-cover border border-border"
                             />
                           ) : (

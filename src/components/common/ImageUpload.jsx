@@ -41,6 +41,34 @@ export function ImageUpload({
   const [deletePromptOpen, setDeletePromptOpen] = React.useState(false);
 
   const fileInputRef = React.useRef(null);
+  const blobUrlRef = React.useRef("");
+
+  const clearLocalBlob = React.useCallback(() => {
+    if (blobUrlRef.current) {
+      try {
+        URL.revokeObjectURL(blobUrlRef.current);
+      } catch {
+        // Ignore revoke errors
+      }
+      blobUrlRef.current = "";
+    }
+    setPreviewUrl("");
+  }, []);
+
+  const [previewForUrl, setPreviewForUrl] = React.useState("");
+
+  React.useEffect(() => {
+    return () => {
+      if (blobUrlRef.current) {
+        try {
+          URL.revokeObjectURL(blobUrlRef.current);
+        } catch {
+          // Ignore revoke errors
+        }
+        blobUrlRef.current = "";
+      }
+    };
+  }, []);
 
   // Handle local file selection
   const handleFile = async (file) => {
@@ -54,7 +82,10 @@ export function ImageUpload({
     }
 
     // Instant local preview
+    clearLocalBlob();
     const localBlob = URL.createObjectURL(file);
+    blobUrlRef.current = localBlob;
+    setPreviewForUrl(currentUrl);
     setPreviewUrl(localBlob);
     setUploading(true);
     setProgress(5);
@@ -63,12 +94,13 @@ export function ImageUpload({
       const optimizedFile = await compressImageBeforeUpload(file);
       const result = await uploadSingle(optimizedFile, (pct) => setProgress(pct), { folder });
       setProgress(100);
+      clearLocalBlob();
       onChange?.(result.url, result);
       toast.success("Image compressed to WebP and uploaded to Cloudflare R2");
     } catch (err) {
       toast.error(err.message || "Upload failed");
       // Revert preview to currentUrl
-      setPreviewUrl("");
+      clearLocalBlob();
     } finally {
       setUploading(false);
       setProgress(0);
@@ -78,7 +110,7 @@ export function ImageUpload({
 
   // Handle removal
   const handleClear = () => {
-    setPreviewUrl("");
+    clearLocalBlob();
     onChange?.("", null);
   };
 
@@ -86,13 +118,14 @@ export function ImageUpload({
   const handleGallerySelect = (selected) => {
     const chosenUrl = typeof selected === "string" ? selected : selected?.url;
     if (chosenUrl) {
-      setPreviewUrl("");
+      clearLocalBlob();
       onChange?.(chosenUrl, selected);
       toast.success("Image selected from Media Library");
     }
   };
 
-  const activeDisplayUrl = previewUrl || currentUrl;
+  const activeDisplayUrl =
+    (uploading || previewForUrl === currentUrl ? previewUrl : "") || currentUrl;
 
   const aspectClass =
     aspectRatio === "square"

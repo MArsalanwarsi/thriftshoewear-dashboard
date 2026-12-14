@@ -175,7 +175,10 @@ export default function LogsPage() {
     return () => clearTimeout(timer);
   }, [fetchLogs]);
 
+  const resolvingLogRef = React.useRef(new Set());
   const handleToggleResolve = async (entry) => {
+    if (!entry?._id || resolvingLogRef.current.has(entry._id)) return;
+    resolvingLogRef.current.add(entry._id);
     const nextStatus = entry.status === "resolved" ? "open" : "resolved";
     try {
       const res = await logApi.resolveLog(entry._id, { status: nextStatus }, token);
@@ -185,6 +188,8 @@ export default function LogsPage() {
       toast.success(`Log marked as ${nextStatus}`);
     } catch (err) {
       toast.error(err.message || "Failed to update log status");
+    } finally {
+      resolvingLogRef.current.delete(entry._id);
     }
   };
 

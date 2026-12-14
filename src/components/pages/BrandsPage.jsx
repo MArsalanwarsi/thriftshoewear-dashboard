@@ -5,7 +5,18 @@ import { Plus, RefreshCw, Search, Trash2, RotateCcw, Pencil, Sparkles } from "lu
 import { toast } from "sonner";
 import { brandApi } from "@/api/brandApi";
 import { useSelector } from "react-redux";
+import { isSafeInputUrl } from "@/lib/sanitize";
 import { ImageUpload } from "@/components/common/ImageUpload";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -44,11 +55,22 @@ export default function BrandsPage() {
   const [brands, setBrands] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
   const [search, setSearch] = React.useState("");
+  const [debouncedSearch, setDebouncedSearch] = React.useState("");
   const [includeDeleted, setIncludeDeleted] = React.useState(false);
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editing, setEditing] = React.useState(null);
   const [form, setForm] = React.useState(EMPTY_FORM);
   const [saving, setSaving] = React.useState(false);
+  const [pendingAction, setPendingAction] = React.useState(null); // { type: "delete" | "restore", brand }
+  const [actionBusy, setActionBusy] = React.useState(false);
+  const savingRef = React.useRef(false);
+
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   const loadBrands = React.useCallback(async () => {
     setLoading(true);
@@ -56,7 +78,7 @@ export default function BrandsPage() {
       const res = await brandApi.getBrands(
         {
           includeDeleted: includeDeleted ? "true" : "false",
-          ...(search.trim() ? { search: search.trim() } : {}),
+          ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
         },
         token,
       );
@@ -66,7 +88,7 @@ export default function BrandsPage() {
     } finally {
       setLoading(false);
     }
-  }, [includeDeleted, search, token]);
+  }, [includeDeleted, debouncedSearch, token]);
 
   React.useEffect(() => {
     let active = true;
@@ -75,7 +97,7 @@ export default function BrandsPage() {
         const res = await brandApi.getBrands(
           {
             includeDeleted: includeDeleted ? "true" : "false",
-            ...(search.trim() ? { search: search.trim() } : {}),
+            ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
           },
           token,
         );
@@ -89,7 +111,7 @@ export default function BrandsPage() {
     return () => {
       active = false;
     };
-  }, [includeDeleted, search, token]);
+  }, [includeDeleted, debouncedSearch, token]);
 
   const openCreate = () => {
     setEditing(null);
@@ -113,17 +135,30 @@ export default function BrandsPage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    if (savingRef.current) return;
     if (!form.name.trim()) {
       toast.error("Brand name is required");
       return;
     }
+    const cleanLogoUrl = String(form.logoUrl || "").trim();
+    const cleanHref = String(form.href || "").trim();
+    if (cleanLogoUrl && !isSafeInputUrl(cleanLogoUrl, { allowRelative: false })) {
+      toast.error("Logo URL must be a valid https:// or http:// URL");
+      return;
+    }
+    if (cleanHref && !isSafeInputUrl(cleanHref, { allowRelative: true })) {
+      toast.error("Storefront link must start with /, https://, or http://");
+      return;
+    }
+
+    savingRef.current = true;
     setSaving(true);
     try {
       const payload = {
         name: form.name.trim(),
-        logoUrl: form.logoUrl.trim(),
-        logoPublicId: form.logoPublicId.trim(),
-        href: form.href.trim() || `/shop?brand=${encodeURIComponent(form.name.trim())}`,
+        logoUrl: cleanLogoUrl,
+        logoPublicId: String(form.logoPublicId || "").trim(),
+        href: cleanHref || `/shop?brand=${encodeURIComponent(form.name.trim())}`,
         sortOrder: Number(form.sortOrder) || 0,
         isActive: Boolean(form.isActive),
         showInMarquee: Boolean(form.showInMarquee),
@@ -140,27 +175,30 @@ export default function BrandsPage() {
     } catch (err) {
       toast.error(err?.message || "Failed to save brand");
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
 
-  const handleDelete = async (brand) => {
+  const handleConfirmBrandAction = async (e) => {
+    e?.preventDefault?.();
+    if (!pendingAction?.brand || actionBusy) return;
+    const { type, brand } = pendingAction;
+    setActionBusy(true);
     try {
-      await brandApi.deleteBrand(brand._id, token);
-      toast.success(`Deleted ${brand.name}`);
+      if (type === "delete") {
+        await brandApi.deleteBrand(brand._id, token);
+        toast.success(`Deleted ${brand.name}`);
+      } else {
+        await brandApi.restoreBrand(brand._id, token);
+        toast.success(`Restored ${brand.name}`);
+      }
+      setPendingAction(null);
       loadBrands();
     } catch (err) {
-      toast.error(err?.message || "Failed to delete brand");
-    }
-  };
-
-  const handleRestore = async (brand) => {
-    try {
-      await brandApi.restoreBrand(brand._id, token);
-      toast.success(`Restored ${brand.name}`);
-      loadBrands();
-    } catch (err) {
-      toast.error(err?.message || "Failed to restore brand");
+      toast.error(err?.message || `Failed to ${type} brand`);
+    } finally {
+      setActionBusy(false);
     }
   };
 
@@ -233,10 +271,12 @@ export default function BrandsPage() {
                   <TableRow key={brand._id}>
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-3">
-                        {brand.logoUrl ? (
+                        {brand.logoUrl &&
+                        isSafeInputUrl(brand.logoUrl, { allowRelative: false }) ? (
                           <img
                             src={brand.logoUrl}
                             alt={brand.name}
+                            loading="lazy"
                             className="h-6 w-10 object-contain border bg-background p-0.5"
                           />
                         ) : (
@@ -283,7 +323,8 @@ export default function BrandsPage() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={() => handleDelete(brand)}
+                            disabled={actionBusy}
+                            onClick={() => setPendingAction({ type: "delete", brand })}
                             aria-label={`Delete ${brand.name}`}
                           >
                             <Trash2 className="size-4 text-destructive" />
@@ -293,7 +334,8 @@ export default function BrandsPage() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => handleRestore(brand)}
+                          disabled={actionBusy}
+                          onClick={() => setPendingAction({ type: "restore", brand })}
                           aria-label={`Restore ${brand.name}`}
                         >
                           <RotateCcw className="size-4" />
@@ -333,13 +375,20 @@ export default function BrandsPage() {
             <ImageUpload
               label="Brand Logo (Optional)"
               value={form.logoUrl}
-              onChange={(url, publicId) =>
+              onChange={(url, result) => {
+                const resolvedPublicId =
+                  result === null
+                    ? ""
+                    : typeof result === "string"
+                      ? result
+                      : result?.key || result?.publicId || undefined;
                 setForm((prev) => ({
                   ...prev,
                   logoUrl: url || "",
-                  logoPublicId: publicId ?? prev.logoPublicId,
-                }))
-              }
+                  logoPublicId:
+                    resolvedPublicId !== undefined ? resolvedPublicId : prev.logoPublicId,
+                }));
+              }}
               folder="brands"
             />
 
@@ -394,6 +443,44 @@ export default function BrandsPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog
+        open={Boolean(pendingAction)}
+        onOpenChange={(open) => {
+          if (!open && !actionBusy) setPendingAction(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {pendingAction?.type === "restore" ? "Restore Brand" : "Delete Brand"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingAction?.type === "restore"
+                ? `Restore "${pendingAction?.brand?.name}" so it can be selected in products and marquee?`
+                : `Soft-delete "${pendingAction?.brand?.name}"? Products linked to this brand will remain intact and it can be restored later.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={actionBusy}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmBrandAction}
+              disabled={actionBusy}
+              className={
+                pendingAction?.type === "delete"
+                  ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  : ""
+              }
+            >
+              {actionBusy
+                ? "Processing..."
+                : pendingAction?.type === "restore"
+                  ? "Restore"
+                  : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

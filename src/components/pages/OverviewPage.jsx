@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useSelector } from "react-redux";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 
 import { useGetDashboardQuery, useGetRecentOrdersQuery } from "@/redux/hooks";
+import { hasModuleAccess } from "@/config/modules";
 import { formatCurrency, formatDate } from "@/lib/format";
 import StatusBadge from "@/components/StatusBadge";
 import { SafeImage } from "@/components/ui/safe-image";
@@ -186,6 +187,8 @@ export function normalizeDashboardData(raw) {
 
 export default function OverviewPage() {
   const token = useSelector((state) => state.auth.token);
+  const currentUser = useSelector((state) => state.auth.user);
+  const lastVisibilityFetchRef = useRef(0);
   const {
     data,
     isLoading,
@@ -235,6 +238,9 @@ export default function OverviewPage() {
     if (typeof document === "undefined") return undefined;
     const onVisibility = () => {
       if (document.visibilityState === "visible" && token) {
+        const now = Date.now();
+        if (now - lastVisibilityFetchRef.current < 60000) return;
+        lastVisibilityFetchRef.current = now;
         refetchDashboard();
         refetchRecentOrders();
       }
@@ -269,7 +275,7 @@ export default function OverviewPage() {
               <span className="relative flex size-2">
                 <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
               </span>
-              Live (30s poll)
+              Live (5m poll)
             </Badge>
           </div>
           <p className="text-sm text-muted-foreground">
@@ -321,39 +327,53 @@ export default function OverviewPage() {
             <span>Quick Actions:</span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button asChild size="sm">
-              <Link href="/products/new">
-                <Plus className="mr-1.5 size-4" /> Add Product
-              </Link>
-            </Button>
-            <Button variant="outline" asChild size="sm">
-              <Link href="/orders">
-                <ShoppingBag className="mr-1.5 size-4" /> Orders
-              </Link>
-            </Button>
-            <Button variant="outline" asChild size="sm">
-              <Link href="/payments">
-                <CreditCard className="mr-1.5 size-4" /> Verify Payments
-              </Link>
-            </Button>
-            <Button variant="outline" asChild size="sm">
-              <Link href="/coupons">
-                <Ticket className="mr-1.5 size-4" /> Coupons
-              </Link>
-            </Button>
-            <Button variant="outline" asChild size="sm">
-              <Link href="/categories">
-                <Layers className="mr-1.5 size-4" /> Categories
-              </Link>
-            </Button>
-            <Button variant="outline" asChild size="sm">
-              <Link href="/users">
-                <UserCheck className="mr-1.5 size-4" /> Staff Access
-              </Link>
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => setGalleryOpen(true)}>
-              <ImageIcon className="mr-1.5 size-4" /> Media Gallery
-            </Button>
+            {hasModuleAccess(currentUser, "products") && (
+              <Button asChild size="sm">
+                <Link href="/products/new">
+                  <Plus className="mr-1.5 size-4" /> Add Product
+                </Link>
+              </Button>
+            )}
+            {hasModuleAccess(currentUser, "orders") && (
+              <Button variant="outline" asChild size="sm">
+                <Link href="/orders">
+                  <ShoppingBag className="mr-1.5 size-4" /> Orders
+                </Link>
+              </Button>
+            )}
+            {hasModuleAccess(currentUser, "payments") && (
+              <Button variant="outline" asChild size="sm">
+                <Link href="/payments">
+                  <CreditCard className="mr-1.5 size-4" /> Verify Payments
+                </Link>
+              </Button>
+            )}
+            {hasModuleAccess(currentUser, "coupons") && (
+              <Button variant="outline" asChild size="sm">
+                <Link href="/coupons">
+                  <Ticket className="mr-1.5 size-4" /> Coupons
+                </Link>
+              </Button>
+            )}
+            {hasModuleAccess(currentUser, "categories") && (
+              <Button variant="outline" asChild size="sm">
+                <Link href="/categories">
+                  <Layers className="mr-1.5 size-4" /> Categories
+                </Link>
+              </Button>
+            )}
+            {hasModuleAccess(currentUser, "users") && (
+              <Button variant="outline" asChild size="sm">
+                <Link href="/users">
+                  <UserCheck className="mr-1.5 size-4" /> Staff Access
+                </Link>
+              </Button>
+            )}
+            {hasModuleAccess(currentUser, "assets") && (
+              <Button variant="outline" size="sm" onClick={() => setGalleryOpen(true)}>
+                <ImageIcon className="mr-1.5 size-4" /> Media Gallery
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -588,7 +608,7 @@ export default function OverviewPage() {
                     return (
                       <TableRow key={order._id}>
                         <TableCell className="font-mono text-xs font-semibold">
-                          <Link href="/orders" className="hover:underline">
+                          <Link href={`/orders/${order._id}`} className="hover:underline">
                             {order.orderNumber || order._id?.slice(-6).toUpperCase()}
                           </Link>
                         </TableCell>

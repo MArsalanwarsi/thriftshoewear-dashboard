@@ -472,12 +472,10 @@ async function runInteractiveSuite(browser, featureStateRef) {
   await guestPage.goto(`${BASE_URL}/login`, { waitUntil: "domcontentloaded" })
   await guestPage.getByText("Admin login").waitFor()
 
-  const [robotsRes, sitemapRes, llmsRes, llmsFullRes, ogRes, manifestRes, swRes, offlineRes, loginHtmlRes] =
+  const [robotsRes, sitemapRes, ogRes, manifestRes, swRes, offlineRes, loginHtmlRes] =
     await Promise.all([
       guestCtx.request.get(`${BASE_URL}/robots.txt`),
       guestCtx.request.get(`${BASE_URL}/sitemap.xml`),
-      guestCtx.request.get(`${BASE_URL}/llms.txt`),
-      guestCtx.request.get(`${BASE_URL}/llms-full.txt`),
       guestCtx.request.get(`${BASE_URL}/api/og`),
       guestCtx.request.get(`${BASE_URL}/manifest.webmanifest`),
       guestCtx.request.get(`${BASE_URL}/sw.js`),
@@ -485,13 +483,13 @@ async function runInteractiveSuite(browser, featureStateRef) {
       guestCtx.request.get(`${BASE_URL}/login`),
     ])
 
+  const robotsTxt = await robotsRes.text()
   const ogMagic = (await ogRes.body()).subarray(0, 4).toString("hex")
   const loginHtml = await loginHtmlRes.text()
   if (
     !robotsRes.ok() ||
+    !robotsTxt.toLowerCase().includes("disallow: /") ||
     !sitemapRes.ok() ||
-    !llmsRes.ok() ||
-    !llmsFullRes.ok() ||
     !ogRes.ok() ||
     ogMagic !== "89504e47" ||
     !manifestRes.ok() ||
@@ -499,7 +497,7 @@ async function runInteractiveSuite(browser, featureStateRef) {
     !offlineRes.ok() ||
     !loginHtml.includes("application/ld+json")
   ) {
-    throw new Error("SEO/GEO/PWA endpoint verification failed")
+    throw new Error("SEO/Noindex/PWA endpoint verification failed")
   }
 
   let forgotCallCount = 0

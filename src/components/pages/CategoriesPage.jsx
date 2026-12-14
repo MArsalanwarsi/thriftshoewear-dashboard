@@ -658,10 +658,12 @@ export default function CategoriesPage() {
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <div className="size-10 rounded-md border bg-muted flex items-center justify-center overflow-hidden shrink-0">
-                            {cat.image?.url ? (
+                            {cat.image?.url &&
+                            isSafeInputUrl(cat.image.url, { allowRelative: true }) ? (
                               <img
                                 src={cat.image.url}
                                 alt={cat.name}
+                                loading="lazy"
                                 className="size-full object-cover"
                                 onError={(e) => {
                                   e.currentTarget.style.display = "none";
@@ -1019,7 +1021,7 @@ export default function CategoriesPage() {
       {/* Standard Delete Alert Dialog */}
       <AlertDialog
         open={Boolean(deleteTarget)}
-        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        onOpenChange={(open) => !open && !actionPending && setDeleteTarget(null)}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -1032,7 +1034,10 @@ export default function CategoriesPage() {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={actionPending}>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleDeleteCategory}
+              onClick={(e) => {
+                e.preventDefault();
+                handleDeleteCategory();
+              }}
               disabled={actionPending}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
@@ -1046,7 +1051,7 @@ export default function CategoriesPage() {
       {/* 409 Conflict: Category Has Products Force-Delete Dialog */}
       <AlertDialog
         open={Boolean(conflictTarget)}
-        onOpenChange={(open) => !open && setConflictTarget(null)}
+        onOpenChange={(open) => !open && !actionPending && setConflictTarget(null)}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -1069,7 +1074,10 @@ export default function CategoriesPage() {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={actionPending}>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleForceDeleteCategory}
+              onClick={(e) => {
+                e.preventDefault();
+                handleForceDeleteCategory();
+              }}
               disabled={actionPending}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >

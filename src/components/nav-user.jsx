@@ -28,8 +28,23 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { RoleBadge } from "@/components/UserBadges";
+import { hasModuleAccess } from "@/config/modules";
 import { userDisplayName, userInitials } from "@/lib/format";
 import { logout, logoutRemote } from "@/redux/slices/authSlice";
+
+async function purgeAdminRuntimeCaches() {
+  if (typeof caches === "undefined") return;
+  try {
+    const keys = await caches.keys();
+    await Promise.all(
+      keys
+        .filter((k) => k.startsWith("tsw-admin-"))
+        .map((k) => caches.delete(k).catch(() => false)),
+    );
+  } catch {
+    // Ignore storage quota or sandbox errors
+  }
+}
 
 export function NavUser({ user: propUser }) {
   const { isMobile } = useSidebar();
@@ -49,10 +64,16 @@ export function NavUser({ user: propUser }) {
 
   const handleLogout = async () => {
     try {
-      dispatch(logout());
       await dispatch(logoutRemote());
     } catch {
-      // In case redux dispatch is unavailable
+      // Remote revoke best effort before clearing local auth & CSRF token
+    } finally {
+      try {
+        dispatch(logout());
+      } catch {
+        // Ignore
+      }
+      await purgeAdminRuntimeCaches();
     }
     router.push("/login");
   };
@@ -110,27 +131,33 @@ export function NavUser({ user: propUser }) {
                   <span>Active Sessions</span>
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/settings" className="flex items-center gap-2 cursor-pointer">
-                  <Settings className="size-4" />
-                  <span>Settings</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/users" className="flex items-center gap-2 cursor-pointer">
-                  <Users className="size-4" />
-                  <span>Staff Directory</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link
-                  href="/users/access-requests"
-                  className="flex items-center gap-2 cursor-pointer"
-                >
-                  <UserCheck className="size-4" />
-                  <span>Access Requests</span>
-                </Link>
-              </DropdownMenuItem>
+              {hasModuleAccess(user, "settings") && (
+                <DropdownMenuItem asChild>
+                  <Link href="/settings" className="flex items-center gap-2 cursor-pointer">
+                    <Settings className="size-4" />
+                    <span>Settings</span>
+                  </Link>
+                </DropdownMenuItem>
+              )}
+              {hasModuleAccess(user, "users") && (
+                <DropdownMenuItem asChild>
+                  <Link href="/users" className="flex items-center gap-2 cursor-pointer">
+                    <Users className="size-4" />
+                    <span>Staff Directory</span>
+                  </Link>
+                </DropdownMenuItem>
+              )}
+              {user?.role === "superAdmin" && (
+                <DropdownMenuItem asChild>
+                  <Link
+                    href="/users/access-requests"
+                    className="flex items-center gap-2 cursor-pointer"
+                  >
+                    <UserCheck className="size-4" />
+                    <span>Access Requests</span>
+                  </Link>
+                </DropdownMenuItem>
+              )}
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem

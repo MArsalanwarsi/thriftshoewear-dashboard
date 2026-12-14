@@ -49,7 +49,7 @@ export default function AccessRequestsPage() {
   // Data states
   const [requests, setRequests] = React.useState([]);
   const [pagination, setPagination] = React.useState({ total: 0, page: 1, limit: 20, pages: 1 });
-  const [loading, setLoading] = React.useState(true);
+  const [loading, setLoading] = React.useState(Boolean(isSuperAdmin));
   const [refreshing, setRefreshing] = React.useState(false);
 
   // Filters
@@ -73,9 +73,15 @@ export default function AccessRequestsPage() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  // Fetch access requests
+  // Fetch access requests (SuperAdmin only)
   const fetchRequests = React.useCallback(
     async (isRefresh = false) => {
+      if (!isSuperAdmin) {
+        setRequests([]);
+        setLoading(false);
+        setRefreshing(false);
+        return;
+      }
       if (isRefresh) setRefreshing(true);
       else setLoading(true);
 
@@ -122,10 +128,13 @@ export default function AccessRequestsPage() {
         setRefreshing(false);
       }
     },
-    [token, page, debouncedSearch, tab],
+    [token, page, debouncedSearch, tab, isSuperAdmin],
   );
 
   React.useEffect(() => {
+    if (!isSuperAdmin) {
+      return undefined;
+    }
     let active = true;
     Promise.resolve().then(() => {
       if (active) fetchRequests();
@@ -133,7 +142,7 @@ export default function AccessRequestsPage() {
     return () => {
       active = false;
     };
-  }, [fetchRequests]);
+  }, [fetchRequests, isSuperAdmin]);
 
   // Action: Approve
   const handleApproveConfirm = async ({ role, reviewNotes, assignedModules }) => {
@@ -177,29 +186,35 @@ export default function AccessRequestsPage() {
     }
   };
 
-  return (
-    <div className="space-y-6">
-      {/* SuperAdmin Authorization Notice Banner */}
-      {!isSuperAdmin ? (
-        <div className="flex items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 p-3.5 text-sm text-amber-900 dark:text-amber-200 shadow-xs">
+  if (!isSuperAdmin) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30 p-4 text-sm text-amber-900 dark:text-amber-200 shadow-xs">
           <ShieldAlert className="size-5 shrink-0 text-amber-600 dark:text-amber-400" />
           <div className="flex-1">
-            <span className="font-semibold">Read-Only Mode: </span>
-            You are logged in as an <strong>Admin</strong>. Reviewing and approving staff onboarding
-            requests requires <strong>Super Admin</strong> authorization. Action triggers are
-            disabled.
+            <span className="font-semibold">Super Admin Access Required: </span>
+            Reviewing and approving staff onboarding requests is restricted to{" "}
+            <strong>Super Admin</strong> accounts.
           </div>
+          <Button variant="outline" asChild size="sm">
+            <Link href="/users">Back to Users</Link>
+          </Button>
         </div>
-      ) : (
-        <div className="flex items-center gap-3 rounded-lg border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 p-3 text-xs text-emerald-900 dark:text-emerald-200 shadow-xs">
-          <Shield className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-          <div>
-            <span className="font-semibold">Super Admin Privileges Active: </span>
-            You have full authority to approve staff permissions and configure initial role
-            assignments.
-          </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* SuperAdmin Authorization Banner */}
+      <div className="flex items-center gap-3 rounded-lg border border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30 p-3 text-xs text-emerald-900 dark:text-emerald-200 shadow-xs">
+        <Shield className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+        <div>
+          <span className="font-semibold">Super Admin Privileges Active: </span>
+          You have full authority to approve staff permissions and configure initial role
+          assignments.
         </div>
-      )}
+      </div>
 
       {/* Header & Back Link */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

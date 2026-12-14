@@ -27,15 +27,79 @@ const SIDEBAR_WIDTH_MOBILE = "18rem";
 const SIDEBAR_WIDTH_ICON = "3rem";
 const SIDEBAR_KEYBOARD_SHORTCUT = "b";
 
-const SidebarContext = React.createContext(null);
+let sidebarStoreState = { open: true, openMobile: false };
+let externalOpenProp;
+let externalSetOpenProp;
+const sidebarListeners = new Set();
+
+function emitSidebarChange() {
+  for (const listener of sidebarListeners) listener();
+}
+
+function subscribeSidebar(listener) {
+  sidebarListeners.add(listener);
+  return () => sidebarListeners.delete(listener);
+}
+
+function getSidebarSnapshot() {
+  return sidebarStoreState;
+}
+
+const SERVER_SIDEBAR_SNAPSHOT = { open: true, openMobile: false };
+function getServerSidebarSnapshot() {
+  return SERVER_SIDEBAR_SNAPSHOT;
+}
+
+function setSidebarOpenGlobal(value) {
+  const currentOpen = externalOpenProp !== undefined ? externalOpenProp : sidebarStoreState.open;
+  const nextOpen = typeof value === "function" ? value(currentOpen) : Boolean(value);
+  if (externalSetOpenProp) {
+    externalSetOpenProp(nextOpen);
+  }
+  if (nextOpen !== sidebarStoreState.open) {
+    sidebarStoreState = { ...sidebarStoreState, open: nextOpen };
+    emitSidebarChange();
+  }
+  if (typeof document !== "undefined") {
+    document.cookie = `${SIDEBAR_COOKIE_NAME}=${nextOpen}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
+  }
+}
+
+function setSidebarMobileOpenGlobal(value) {
+  const nextMobile =
+    typeof value === "function" ? value(sidebarStoreState.openMobile) : Boolean(value);
+  if (nextMobile !== sidebarStoreState.openMobile) {
+    sidebarStoreState = { ...sidebarStoreState, openMobile: nextMobile };
+    emitSidebarChange();
+  }
+}
 
 function useSidebar() {
-  const context = React.useContext(SidebarContext);
-  if (!context) {
-    throw new Error("useSidebar must be used within a SidebarProvider.");
-  }
+  const isMobile = useIsMobile();
+  const snap = React.useSyncExternalStore(
+    subscribeSidebar,
+    getSidebarSnapshot,
+    getServerSidebarSnapshot,
+  );
+  const open = externalOpenProp !== undefined ? externalOpenProp : snap.open;
+  const openMobile = snap.openMobile;
+  const toggleSidebar = React.useCallback(() => {
+    if (isMobile) setSidebarMobileOpenGlobal((prev) => !prev);
+    else setSidebarOpenGlobal((prev) => !prev);
+  }, [isMobile]);
 
-  return context;
+  return React.useMemo(
+    () => ({
+      state: open ? "expanded" : "collapsed",
+      open,
+      setOpen: setSidebarOpenGlobal,
+      isMobile,
+      openMobile,
+      setOpenMobile: setSidebarMobileOpenGlobal,
+      toggleSidebar,
+    }),
+    [open, isMobile, openMobile, toggleSidebar],
+  );
 }
 
 function SidebarProvider({
@@ -48,33 +112,25 @@ function SidebarProvider({
   ...props
 }) {
   const isMobile = useIsMobile();
-  const [openMobile, setOpenMobile] = React.useState(false);
 
-  // This is the internal state of the sidebar.
-  // We use openProp and setOpenProp for control from outside the component.
-  const [_open, _setOpen] = React.useState(defaultOpen);
-  const open = openProp ?? _open;
-  const setOpen = React.useCallback(
-    (value) => {
-      const openState = typeof value === "function" ? value(open) : value;
-      if (setOpenProp) {
-        setOpenProp(openState);
-      } else {
-        _setOpen(openState);
-      }
+  React.useEffect(() => {
+    externalOpenProp = openProp;
+    externalSetOpenProp = setOpenProp;
+    if (openProp === undefined && defaultOpen !== sidebarStoreState.open) {
+      sidebarStoreState = { ...sidebarStoreState, open: Boolean(defaultOpen) };
+      emitSidebarChange();
+    }
+    return () => {
+      externalOpenProp = undefined;
+      externalSetOpenProp = undefined;
+    };
+  }, [defaultOpen, openProp, setOpenProp]);
 
-      // This sets the cookie to keep the sidebar state.
-      document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
-    },
-    [setOpenProp, open],
-  );
-
-  // Helper to toggle the sidebar.
   const toggleSidebar = React.useCallback(() => {
-    return isMobile ? setOpenMobile((open) => !open) : setOpen((open) => !open);
-  }, [isMobile, setOpen, setOpenMobile]);
+    if (isMobile) setSidebarMobileOpenGlobal((prev) => !prev);
+    else setSidebarOpenGlobal((prev) => !prev);
+  }, [isMobile]);
 
-  // Adds a keyboard shortcut to toggle the sidebar.
   React.useEffect(() => {
     const handleKeyDown = (event) => {
       if (event.key === SIDEBAR_KEYBOARD_SHORTCUT && (event.metaKey || event.ctrlKey)) {
@@ -82,48 +138,28 @@ function SidebarProvider({
         toggleSidebar();
       }
     };
-
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [toggleSidebar]);
 
-  // We add a state so that we can do data-state="expanded" or "collapsed".
-  // This makes it easier to style the sidebar with Tailwind classes.
-  const state = open ? "expanded" : "collapsed";
-
-  const contextValue = React.useMemo(
-    () => ({
-      state,
-      open,
-      setOpen,
-      isMobile,
-      openMobile,
-      setOpenMobile,
-      toggleSidebar,
-    }),
-    [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar],
-  );
-
   return (
-    <SidebarContext.Provider value={contextValue}>
-      <TooltipProvider delayDuration={0}>
-        <div
-          data-slot="sidebar-wrapper"
-          style={{
-            "--sidebar-width": SIDEBAR_WIDTH,
-            "--sidebar-width-icon": SIDEBAR_WIDTH_ICON,
-            ...style,
-          }}
-          className={cn(
-            "group/sidebar-wrapper has-data-[variant=inset]:bg-sidebar flex min-h-svh w-full",
-            className,
-          )}
-          {...props}
-        >
-          {children}
-        </div>
-      </TooltipProvider>
-    </SidebarContext.Provider>
+    <TooltipProvider delayDuration={0}>
+      <div
+        data-slot="sidebar-wrapper"
+        style={{
+          "--sidebar-width": SIDEBAR_WIDTH,
+          "--sidebar-width-icon": SIDEBAR_WIDTH_ICON,
+          ...style,
+        }}
+        className={cn(
+          "group/sidebar-wrapper has-data-[variant=inset]:bg-sidebar flex min-h-svh w-full",
+          className,
+        )}
+        {...props}
+      >
+        {children}
+      </div>
+    </TooltipProvider>
   );
 }
 

@@ -57,28 +57,25 @@ const DEFAULT_PAYMENT_METHODS = [
   {
     method: "bank_transfer",
     label: "Direct Bank Transfer",
-    instructions:
-      "Bank: Meezan Bank | Title: Thrift Shoe Wear | IBAN: PK36MEZN00019283746501 | Send receipt via WhatsApp.",
+    instructions: "",
     isEnabled: true,
   },
   {
     method: "easypaisa",
     label: "Easypaisa Mobile Wallet",
-    instructions:
-      "Easypaisa Account: 0300-1234567 | Title: Thrift Shoe Wear | Attach transaction ID at checkout.",
+    instructions: "",
     isEnabled: true,
   },
   {
     method: "jazzcash",
     label: "JazzCash Mobile Wallet",
-    instructions:
-      "JazzCash Account: 0300-7654321 | Title: Thrift Shoe Wear | Attach transaction ID at checkout.",
+    instructions: "",
     isEnabled: true,
   },
   {
     method: "sadapay",
     label: "SadaPay / NayaPay",
-    instructions: "SadaPay: 0300-1122334 | Please send screenshot to support@thriftshoewear.com.",
+    instructions: "",
     isEnabled: false,
   },
   {

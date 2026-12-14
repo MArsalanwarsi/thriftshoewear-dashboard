@@ -111,6 +111,7 @@ test("Super Admin module assignment & product deletion impact confirmation contr
   assert.ok(ADMIN_MODULES.some((m) => m.key === "products"))
   assert.ok(ADMIN_MODULES.some((m) => m.key === "orders"))
   assert.equal(getModuleForPathname("/products/new"), "products")
+  assert.equal(getModuleForPathname("/brands"), "brands")
   assert.equal(getModuleForPathname("/orders/123"), "orders")
   assert.equal(getModuleForPathname("/features"), null)
 

@@ -20,6 +20,7 @@ import { toast } from "sonner";
 
 import { orderApi } from "@/api/orderApi";
 import { formatCurrency, formatDate, humanize } from "@/lib/format";
+import { isSafeInputUrl } from "@/lib/sanitize";
 import { PAYMENT_METHODS, PAYMENT_STATUSES } from "@/config/orderConstants";
 import StatusBadge from "@/components/StatusBadge";
 import { SearchInput } from "@/components/common/AdminFilterBar";
@@ -464,7 +465,7 @@ export default function OrdersPage() {
                   const firstItem = items[0];
 
                   return (
-                    <TableRow key={order._id} className="cursor-pointer group">
+                    <TableRow key={order._id} className="group">
                       {/* Order Number */}
                       <TableCell className="font-mono font-semibold text-xs text-primary">
                         <Link
@@ -488,10 +489,12 @@ export default function OrdersPage() {
                       {/* Items Summary with condition badge */}
                       <TableCell className="hidden md:table-cell">
                         <div className="flex items-center gap-2">
-                          {firstItem?.productImage ? (
+                          {firstItem?.productImage &&
+                          isSafeInputUrl(firstItem.productImage, { allowRelative: true }) ? (
                             <img
                               src={firstItem.productImage}
                               alt={firstItem.productName}
+                              loading="lazy"
                               className="size-8 rounded-sm object-cover border border-border/60"
                             />
                           ) : (

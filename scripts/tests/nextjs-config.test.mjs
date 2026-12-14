@@ -64,19 +64,18 @@ test("Package & App Layout: Vite and react-router-dom removed, Next.js 16 App Ro
 
   const robotsMod = await import("../../src/app/robots.js")
   const robots = robotsMod.default()
-  assert.ok(robots.rules[0].allow.includes("/"))
-  assert.ok(robots.sitemap?.endsWith("/sitemap.xml"))
+  assert.ok(robots.rules[0].disallow.includes("/"))
+  assert.equal(robots.sitemap, undefined)
 
   const sitemapMod = await import("../../src/app/sitemap.js")
   const entries = sitemapMod.default()
-  assert.ok(entries.length >= 1)
-  assert.ok(!entries.some((entry) => entry.url.endsWith("/login")))
+  assert.deepEqual(entries, [])
 
   const manifestMod = await import("../../src/app/manifest.js")
   const manifest = manifestMod.default()
   assert.equal(manifest.display, "standalone")
 
-  assert.ok(fs.existsSync(path.join(projectRoot, "public/llms.txt")))
+  assert.equal(fs.existsSync(path.join(projectRoot, "public/llms.txt")), false)
   assert.ok(fs.existsSync(path.join(projectRoot, "src/app/sw.js")))
   assert.ok(fs.existsSync(path.join(projectRoot, "src/app/(standalone)/~offline/page.jsx")))
 })

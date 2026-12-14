@@ -214,7 +214,10 @@ export default function CouponsPage() {
   };
 
   // Quick Status Toggle
+  const togglingCouponRef = React.useRef(new Set());
   const handleToggleStatus = async (coupon) => {
+    if (togglingCouponRef.current.has(coupon._id)) return;
+    togglingCouponRef.current.add(coupon._id);
     const nextStatus = coupon.status === "active" ? "inactive" : "active";
     try {
       await couponApi.updateCoupon(coupon._id, { status: nextStatus }, token);
@@ -224,6 +227,8 @@ export default function CouponsPage() {
       );
     } catch (err) {
       toast.error(err.message || "Failed to update coupon status");
+    } finally {
+      togglingCouponRef.current.delete(coupon._id);
     }
   };
 
@@ -1226,7 +1231,7 @@ export default function CouponsPage() {
       {/* Delete / Archive Alert Dialog */}
       <AlertDialog
         open={Boolean(deleteTarget)}
-        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        onOpenChange={(open) => !open && !actionPending && setDeleteTarget(null)}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -1239,7 +1244,10 @@ export default function CouponsPage() {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={actionPending}>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleDeleteCoupon}
+              onClick={(e) => {
+                e.preventDefault();
+                handleDeleteCoupon();
+              }}
               disabled={actionPending}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -22,6 +22,7 @@ export default function LoginPage() {
   const [localError, setLocalError] = useState("");
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const submittingRef = useRef(false);
 
   useEffect(() => () => dispatch(clearAuthError()), [dispatch]);
 
@@ -33,6 +34,7 @@ export default function LoginPage() {
 
   const submit = (event) => {
     event.preventDefault();
+    if (submittingRef.current || status === "loading") return;
     setLocalError("");
     const cleanEmail = sanitizePlainText(form.email, { maxLength: 254 }).toLowerCase();
     if (!isValidEmailInput(cleanEmail)) {
@@ -47,6 +49,7 @@ export default function LoginPage() {
       setLocalError("Please complete the security check before signing in.");
       return;
     }
+    submittingRef.current = true;
     dispatch(
       loginUser({
         email: cleanEmail,
@@ -54,6 +57,7 @@ export default function LoginPage() {
         ...(turnstileToken ? { "cf-turnstile-response": turnstileToken } : {}),
       }),
     ).finally(() => {
+      submittingRef.current = false;
       setTurnstileToken("");
       setTurnstileResetKey((n) => n + 1);
     });

@@ -24,23 +24,21 @@ test("SEO & Routing Integrity: every sidebar URL resolves to an App Router page"
   }
 })
 
-test("GEO & Technical SEO: robots.js, sitemap.js, llms.txt, llms-full.txt, and JSON-LD schema are active", async () => {
+test("Admin Noindex & Routing Integrity: robots.js blocks crawlers, sitemap.js is empty, llms files removed, and layout schema valid", async () => {
   const [robotsMod, sitemapMod] = await Promise.all([
     import("../../src/app/robots.js"),
     import("../../src/app/sitemap.js"),
   ])
 
   const robots = robotsMod.default()
-  assert.ok(robots.sitemap?.includes("/sitemap.xml"))
-  assert.ok(robots.rules[0].allow.includes("/"))
+  assert.ok(robots.rules[0].disallow.includes("/"), "Dashboard robots.txt must disallow all paths")
+  assert.equal(robots.sitemap, undefined, "Private admin dashboard must not advertise sitemap.xml")
 
   const sitemapEntries = sitemapMod.default()
-  assert.ok(!sitemapEntries.some((entry) => entry.url.endsWith("/login") || entry.url.endsWith("/register")))
+  assert.deepEqual(sitemapEntries, [], "Private admin dashboard sitemap must be empty")
 
-  const llms = fs.readFileSync(path.join(projectRoot, "public/llms.txt"), "utf8")
-  const llmsFull = fs.readFileSync(path.join(projectRoot, "public/llms-full.txt"), "utf8")
-  assert.match(llms, /\[.*\]\(https:\/\/.*\)/)
-  assert.match(llmsFull, /## Architecture Overview/)
+  assert.equal(fs.existsSync(path.join(projectRoot, "public/llms.txt")), false, "Admin dashboard must not publish public/llms.txt")
+  assert.equal(fs.existsSync(path.join(projectRoot, "public/llms-full.txt")), false, "Admin dashboard must not publish public/llms-full.txt")
 
   const layoutSrc = fs.readFileSync(path.join(projectRoot, "src/app/layout.jsx"), "utf8")
   assert.match(layoutSrc, /BRAND_ORGANIZATION_SCHEMA/)

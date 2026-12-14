@@ -88,8 +88,17 @@ export default function SessionsPage() {
       const res = await userApi.revokeSession(sid);
       const revokedCurrent = Boolean(res?.data?.revokedCurrent ?? session.isCurrent);
       if (revokedCurrent) {
-        dispatch(logout());
-        await dispatch(logoutRemote());
+        try {
+          await dispatch(logoutRemote());
+        } finally {
+          dispatch(logout());
+          if (typeof caches !== "undefined") {
+            const keys = await caches.keys().catch(() => []);
+            await Promise.all(
+              keys.filter((k) => k.startsWith("tsw-admin-")).map((k) => caches.delete(k)),
+            ).catch(() => {});
+          }
+        }
         router.replace("/login");
         return;
       }
