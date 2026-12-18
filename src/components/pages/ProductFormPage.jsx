@@ -37,13 +37,75 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { THRIFT_CONDITIONS } from "./ProductsPage";
 
-const PRODUCT_TYPES = ["shoes", "bags", "jewelry", "accessories"];
+const PRODUCT_TYPES = ["shoes", "bags", "jewelry", "accessories", "clothing"];
 const GENDERS = ["men", "women", "unisex", "kids", "none"];
 const STATUSES = ["draft", "active", "inactive", "out_of_stock"];
 
+const FOOTWEAR_EU_OPTIONS = Array.from({ length: 11 }, (_, idx) => `EU ${36 + idx}`);
+const CLOTHING_SIZE_OPTIONS = ["XS", "S", "M", "L", "XL", "XXL", "ONE SIZE"];
+const SHOE_EU_RE = /\bEU\s*[0-9]+(?:\.[0-9]+)?\b|\b[0-9]+(?:\.[0-9]+)?\s*EU\b/i;
+
+function resolveDepartment(productType, categoryObj = null) {
+  const hint =
+    `${categoryObj?.type || ""} ${productType || ""} ${categoryObj?.slug || ""} ${categoryObj?.name || ""}`
+      .trim()
+      .toLowerCase();
+  if (
+    productType === "shoes" ||
+    categoryObj?.type === "shoes" ||
+    /\b(shoes?|footwear|sneakers?|heels?|boots?)\b/.test(hint)
+  ) {
+    return "shoes";
+  }
+  if (
+    productType === "clothing" ||
+    categoryObj?.type === "clothing" ||
+    /\b(cloth(?:es|ing)?|apparel|jackets?|coats?|hoodies?|tees?|shirts?|pants?|jeans?|leggings?|suits?)\b/.test(
+      hint,
+    )
+  ) {
+    return "clothing";
+  }
+  if (productType === "bags" || categoryObj?.type === "bags" || /\bbags?\b/.test(hint)) {
+    return "bags";
+  }
+  if (productType === "jewelry" || categoryObj?.type === "jewelry" || /\bjewelry\b/.test(hint)) {
+    return "jewelry";
+  }
+  return "accessories";
+}
+
+function defaultSizeForDept(dept) {
+  if (dept === "shoes") return "EU 41";
+  if (dept === "clothing") return "M";
+  return "ONE SIZE";
+}
+
+function validateSizeForDept(rawSize, dept) {
+  const trimmed = String(rawSize || "").trim();
+  if (!trimmed) return null;
+  if (dept === "shoes") {
+    const legacy = trimmed.match(/^([0-9]+(?:\.[0-9]+)?)\s*EU\b/i);
+    const eu = trimmed.match(/^(?:EU\s*)?(3[6-9]|4[0-6])(?:\.5)?$/i);
+    const num = legacy ? Number(legacy[1]) : eu ? Number(trimmed.replace(/[^0-9.]/g, "")) : NaN;
+    if ((legacy || eu) && Number.isFinite(num) && num >= 36 && num <= 46) return null;
+    return "Footwear size must be between EU 36 and EU 46";
+  }
+  if (dept === "clothing") {
+    if (SHOE_EU_RE.test(trimmed)) {
+      return "Clothing items cannot use shoe EU sizing; choose XS–XXL or ONE SIZE";
+    }
+    return null;
+  }
+  if (SHOE_EU_RE.test(trimmed)) {
+    return "Bags, jewelry, and accessories cannot use shoe EU sizing; use ONE SIZE or dimensions";
+  }
+  return null;
+}
+
 const INITIAL_VARIANT = {
   sku: "TSW-1",
-  size: "42 EU / 9 US",
+  size: "EU 41",
   color: "Original",
   material: "Leather",
   condition: "good",
@@ -196,10 +258,29 @@ export default function ProductFormPage() {
     loadProduct();
   }, [id, isEditMode, token, router]);
 
+  const selectedCategory = React.useMemo(
+    () => categories.find((c) => String(c._id) === String(form.category)) || null,
+    [categories, form.category],
+  );
+  const activeDept = React.useMemo(
+    () => resolveDepartment(form.productType, selectedCategory),
+    [form.productType, selectedCategory],
+  );
+
   // Handle Field Change
   const updateField = (key, val) => {
+    let nextDept = null;
     setForm((prev) => {
       const next = { ...prev, [key]: val };
+      if (key === "category") {
+        const catObj = categories.find((c) => String(c._id) === String(val)) || null;
+        if (catObj?.type && PRODUCT_TYPES.includes(catObj.type)) {
+          next.productType = catObj.type;
+        }
+        nextDept = resolveDepartment(next.productType, catObj);
+      } else if (key === "productType") {
+        nextDept = resolveDepartment(val, selectedCategory);
+      }
       // Auto-generate slug from name if creating
       if (
         key === "name" &&
@@ -213,6 +294,14 @@ export default function ProductFormPage() {
       }
       return next;
     });
+
+    if (nextDept) {
+      setVariants((current) =>
+        current.map((v) =>
+          validateSizeForDept(v.size, nextDept) ? { ...v, size: defaultSizeForDept(nextDept) } : v,
+        ),
+      );
+    }
   };
 
   // Variant operations
@@ -227,7 +316,7 @@ export default function ProductFormPage() {
       ...current,
       {
         sku: `${baseSku}-${nextIdx}`,
-        size: "",
+        size: defaultSizeForDept(activeDept),
         color: variants[0]?.color || "",
         material: variants[0]?.material || "",
         condition: form.condition || "good",
@@ -286,6 +375,8 @@ export default function ProductFormPage() {
     for (const v of variants) {
       if (!sanitizePlainText(v.sku, { maxLength: 60 }))
         return toast.error("All variants must have a SKU");
+      const sizeErr = validateSizeForDept(v.size, activeDept);
+      if (sizeErr) return toast.error(`${sizeErr} (SKU: ${v.sku})`);
       if (v.price === "" || Number(v.price) < 0)
         return toast.error("Variant prices must be non-negative");
       if (v.salePrice !== "" && Number(v.salePrice) > Number(v.price)) {
@@ -335,12 +426,16 @@ export default function ProductFormPage() {
         lowStockThreshold: Number(v.lowStockThreshold) || 1,
         isActive: v.isActive !== false,
       })),
-      attributes: {
-        shoe: {
-          sizeSystem: form.sizeSystem || "EU",
-          closureType: form.closureType || undefined,
-        },
-      },
+      ...(activeDept === "shoes"
+        ? {
+            attributes: {
+              shoe: {
+                sizeSystem: form.sizeSystem || "EU",
+                closureType: form.closureType || undefined,
+              },
+            },
+          }
+        : {}),
       shipping: {
         weight: Number(form.weight) || 0,
         freeShipping: Boolean(form.freeShipping),
@@ -776,12 +871,54 @@ export default function ProductFormPage() {
 
                       {/* Size */}
                       <TableCell>
-                        <Input
-                          className="h-8 text-xs"
-                          value={variant.size}
-                          placeholder="42 EU / 9 US"
-                          onChange={(e) => updateVariant(index, "size", e.target.value)}
-                        />
+                        {activeDept === "shoes" ? (
+                          <Select
+                            value={variant.size || "EU 41"}
+                            onValueChange={(val) => updateVariant(index, "size", val)}
+                          >
+                            <SelectTrigger className="h-8 text-xs">
+                              <SelectValue placeholder="EU 36–46" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {!FOOTWEAR_EU_OPTIONS.includes(variant.size) && variant.size ? (
+                                <SelectItem value={variant.size}>{variant.size}</SelectItem>
+                              ) : null}
+                              {FOOTWEAR_EU_OPTIONS.map((sz) => (
+                                <SelectItem key={sz} value={sz}>
+                                  {sz}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : activeDept === "clothing" ? (
+                          <Select
+                            value={variant.size || "M"}
+                            onValueChange={(val) => updateVariant(index, "size", val)}
+                          >
+                            <SelectTrigger className="h-8 text-xs">
+                              <SelectValue placeholder="XS–XXL" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {!CLOTHING_SIZE_OPTIONS.includes(variant.size) &&
+                              variant.size &&
+                              !validateSizeForDept(variant.size, "clothing") ? (
+                                <SelectItem value={variant.size}>{variant.size}</SelectItem>
+                              ) : null}
+                              {CLOTHING_SIZE_OPTIONS.map((sz) => (
+                                <SelectItem key={sz} value={sz}>
+                                  {sz}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <Input
+                            className="h-8 text-xs"
+                            value={variant.size}
+                            placeholder="ONE SIZE or dimensions (e.g. 24x18cm)"
+                            onChange={(e) => updateVariant(index, "size", e.target.value)}
+                          />
+                        )}
                       </TableCell>
 
                       {/* Color */}
@@ -912,39 +1049,49 @@ export default function ProductFormPage() {
             {/* Footwear Attributes */}
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Footwear Specific Attributes</CardTitle>
-                <CardDescription>Size standards, closure mechanics, and weight.</CardDescription>
+                <CardTitle className="text-base">
+                  {activeDept === "shoes"
+                    ? "Footwear Specific Attributes & Shipping"
+                    : "Shipping & Handling"}
+                </CardTitle>
+                <CardDescription>
+                  {activeDept === "shoes"
+                    ? "Size standards, closure mechanics, and weight."
+                    : "Parcel weight and courier classification."}
+                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="sizeSystem">Size System</Label>
-                    <Select
-                      value={form.sizeSystem}
-                      onValueChange={(val) => updateField("sizeSystem", val)}
-                    >
-                      <SelectTrigger id="sizeSystem">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {["EU", "UK", "US", "CM"].map((sys) => (
-                          <SelectItem key={sys} value={sys}>
-                            {sys} Standard
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                {activeDept === "shoes" && (
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="sizeSystem">Size System</Label>
+                      <Select
+                        value={form.sizeSystem}
+                        onValueChange={(val) => updateField("sizeSystem", val)}
+                      >
+                        <SelectTrigger id="sizeSystem">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {["EU", "UK", "US", "CM"].map((sys) => (
+                            <SelectItem key={sys} value={sys}>
+                              {sys} Standard
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="closureType">Closure Type</Label>
+                      <Input
+                        id="closureType"
+                        placeholder="Lace-up, Slip-on, Velcro"
+                        value={form.closureType}
+                        onChange={(e) => updateField("closureType", e.target.value)}
+                      />
+                    </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="closureType">Closure Type</Label>
-                    <Input
-                      id="closureType"
-                      placeholder="Lace-up, Slip-on, Velcro"
-                      value={form.closureType}
-                      onChange={(e) => updateField("closureType", e.target.value)}
-                    />
-                  </div>
-                </div>
+                )}
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">

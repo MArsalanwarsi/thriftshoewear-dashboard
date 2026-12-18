@@ -164,3 +164,21 @@ test("Decluttered directory tables wire detail modals and compact row menus", ()
   assert.match(logsSrc, /Inspect log /)
   assert.match(logsSrc, /DropdownMenu/)
 })
+
+test("ProductFormPage enforces category-aware size options and SettingsPage defaults Rs. 350 shipping", () => {
+  const productFormSrc = fs.readFileSync(
+    path.join(projectRoot, "src/components/pages/ProductFormPage.jsx"),
+    "utf8",
+  )
+  assert.match(productFormSrc, /FOOTWEAR_EU_OPTIONS/)
+  assert.match(productFormSrc, /CLOTHING_SIZE_OPTIONS/)
+  assert.match(productFormSrc, /validateSizeForDept/)
+  assert.doesNotMatch(productFormSrc, /42 EU \/ 9 US/)
+
+  const settingsSrc = fs.readFileSync(
+    path.join(projectRoot, "src/components/pages/SettingsPage.jsx"),
+    "utf8",
+  )
+  assert.match(settingsSrc, /defaultShippingFee:\s*350/)
+  assert.match(settingsSrc, /Easypaisa Mobile Wallet/)
+})

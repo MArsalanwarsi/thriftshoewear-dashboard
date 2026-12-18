@@ -49,28 +49,32 @@ import { Textarea } from "@/components/ui/textarea";
 
 const DEFAULT_PAYMENT_METHODS = [
   {
-    method: "cod",
-    label: "Cash on Delivery (COD)",
-    instructions: "Pay with exact cash to the courier upon parcel delivery.",
-    isEnabled: true,
-  },
-  {
-    method: "bank_transfer",
-    label: "Direct Bank Transfer",
-    instructions: "",
-    isEnabled: true,
-  },
-  {
     method: "easypaisa",
     label: "Easypaisa Mobile Wallet",
-    instructions: "",
+    instructions:
+      "Advance payment required. Upload screenshot after transfer to confirm your 1-of-1 order.",
     isEnabled: true,
   },
   {
     method: "jazzcash",
     label: "JazzCash Mobile Wallet",
-    instructions: "",
+    instructions:
+      "Advance payment required. Upload screenshot after transfer to confirm your 1-of-1 order.",
     isEnabled: true,
+  },
+  {
+    method: "bank_transfer",
+    label: "Direct Bank Transfer",
+    instructions:
+      "Advance payment required. Upload screenshot after transfer to confirm your 1-of-1 order.",
+    isEnabled: true,
+  },
+  {
+    method: "cod",
+    label: "Cash on Delivery (COD)",
+    instructions:
+      "Available only when explicitly enabled. Parcels cannot be opened before payment.",
+    isEnabled: false,
   },
   {
     method: "sadapay",
@@ -81,7 +85,7 @@ const DEFAULT_PAYMENT_METHODS = [
   {
     method: "card",
     label: "Credit / Debit Card",
-    instructions: "Pay securely online with Visa or Mastercard.",
+    instructions: "Reserved for future payment gateway integration.",
     isEnabled: false,
   },
 ];
@@ -136,8 +140,8 @@ const initialFormState = {
   allowGuestCheckout: false,
 
   // Shipping
-  freeShippingThreshold: 5000,
-  defaultShippingFee: 250,
+  freeShippingThreshold: 0,
+  defaultShippingFee: 350,
   returnPolicy: "",
 
   // Payment Methods
@@ -233,7 +237,7 @@ function mapSettingsToForm(settings) {
     lowStockThreshold: settings.store?.lowStockThreshold ?? 2,
     allowGuestCheckout: Boolean(settings.store?.allowGuestCheckout),
     freeShippingThreshold: settings.shipping?.freeShippingThreshold ?? 0,
-    defaultShippingFee: settings.shipping?.defaultShippingFee ?? 0,
+    defaultShippingFee: settings.shipping?.defaultShippingFee ?? 350,
     returnPolicy: settings.shipping?.returnPolicy || "",
     paymentMethods,
     socialLinks,
@@ -954,7 +958,7 @@ export default function SettingsPage() {
                     rows={6}
                     value={form.returnPolicy}
                     onChange={(e) => handleInputChange("returnPolicy", e.target.value)}
-                    placeholder="Enter store return policy details (e.g. Thrift condition disclosures, 7-day parcel inspection window, exchange criteria)..."
+                    placeholder="Final sale policy: No unpaid holds (max 7-day paid hold), Rs. 350 flat nationwide DC, no open parcel before payment, and 24-hour continuous uncut unboxing video for claims."
                   />
                   <p className="text-xs text-muted-foreground">
                     Displayed to buyers during checkout and linked across product condition grading
@@ -1165,7 +1169,7 @@ export default function SettingsPage() {
                   maxLength={180}
                   value={form.announcementMessage}
                   onChange={(e) => handleInputChange("announcementMessage", e.target.value)}
-                  placeholder="e.g. Free delivery across Karachi on all sneaker drops above PKR 5,000!"
+                  placeholder="e.g. NEW DROP LIVE • ALL PIECES ARE 1-OF-1 • NATIONWIDE DELIVERY"
                   disabled={!form.announcementEnabled}
                 />
               </div>
