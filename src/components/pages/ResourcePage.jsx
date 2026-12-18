@@ -27,6 +27,8 @@ import { formatCurrency, formatDate, humanize, shortId } from "@/lib/format";
 import { sanitizeSafeUrl } from "@/lib/url";
 import { isSafeInputUrl, sanitizeObjectStrings, sanitizePlainText } from "@/lib/sanitize";
 import { ImageUpload } from "@/components/common/ImageUpload";
+import { RecordDetailDialog } from "@/components/common/RecordDetailDialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -1104,6 +1106,7 @@ export default function ResourcePage({ resource }) {
   const [actionError, setActionError] = useState(null);
   const [inspectingOrder, setInspectingOrder] = useState(null);
   const [inspectingPayment, setInspectingPayment] = useState(null);
+  const [inspectingItem, setInspectingItem] = useState(null);
 
   const pending = mutation.status === "loading";
 
@@ -1473,7 +1476,7 @@ export default function ResourcePage({ resource }) {
                   key={item._id}
                   className={item.isDeleted ? "bg-red-50/40 dark:bg-red-950/20" : undefined}
                 >
-                  {config.columns.map((column) => {
+                  {config.columns.map((column, colIndex) => {
                     if (resource === "orders" && column.key === "order") {
                       return (
                         <TableCell key={column.key} className="font-medium">
@@ -1482,6 +1485,22 @@ export default function ResourcePage({ resource }) {
                             className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline cursor-pointer"
                             onClick={() => setInspectingOrder(item)}
                             title="Inspect order details"
+                          >
+                            <Eye className="size-3.5 text-muted-foreground" />
+                            {column.value(item)}
+                          </button>
+                        </TableCell>
+                      );
+                    }
+
+                    if (resource === "payments" && column.key === "payment") {
+                      return (
+                        <TableCell key={column.key} className="font-medium">
+                          <button
+                            type="button"
+                            className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline cursor-pointer"
+                            onClick={() => setInspectingPayment(item)}
+                            title="Inspect payment proof"
                           >
                             <Eye className="size-3.5 text-muted-foreground" />
                             {column.value(item)}
@@ -1506,6 +1525,24 @@ export default function ResourcePage({ resource }) {
                           ) : (
                             <StatusBadge value="none" />
                           )}
+                        </TableCell>
+                      );
+                    }
+
+                    if (colIndex === 0) {
+                      return (
+                        <TableCell key={column.key} className="font-medium">
+                          <button
+                            type="button"
+                            onClick={() => setInspectingItem(item)}
+                            className="text-left font-medium text-foreground hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                          >
+                            {column.badge ? (
+                              <StatusBadge value={column.value(item)} />
+                            ) : (
+                              column.value(item)
+                            )}
+                          </button>
                         </TableCell>
                       );
                     }
@@ -1547,6 +1584,12 @@ export default function ResourcePage({ resource }) {
                           <DropdownMenuItem onClick={() => setInspectingPayment(item)}>
                             <FileText className="size-4" />
                             View Proof & Verify
+                          </DropdownMenuItem>
+                        )}
+                        {resource !== "orders" && resource !== "payments" && (
+                          <DropdownMenuItem onClick={() => setInspectingItem(item)}>
+                            <Eye className="size-4" />
+                            Inspect Details
                           </DropdownMenuItem>
                         )}
                         {config.canEdit !== false && (
@@ -1679,6 +1722,124 @@ export default function ResourcePage({ resource }) {
         pending={pending}
         error={actionError}
       />
+
+      <RecordDetailDialog
+        open={Boolean(inspectingItem)}
+        onOpenChange={(open) => !open && setInspectingItem(null)}
+        title={
+          inspectingItem
+            ? config.columns[0]?.value?.(inspectingItem) ||
+              inspectingItem.title ||
+              inspectingItem.name ||
+              `${config.singular} Details`
+            : `${config.singular} Details`
+        }
+        subtitle={inspectingItem ? config.detailSubtitle?.(inspectingItem) : undefined}
+        imageUrl={inspectingItem ? config.detailImageUrl?.(inspectingItem) : undefined}
+        badges={
+          inspectingItem ? (
+            <>
+              {inspectingItem.isDeleted && <Badge variant="destructive">Archived</Badge>}
+              {inspectingItem.status && <StatusBadge value={inspectingItem.status} />}
+              {!inspectingItem.status && inspectingItem.isActive !== undefined && (
+                <StatusBadge value={inspectingItem.isActive ? "active" : "inactive"} />
+              )}
+            </>
+          ) : null
+        }
+        fields={
+          inspectingItem
+            ? config.detailFields
+              ? config.detailFields(inspectingItem)
+              : config.columns.map((col) => ({
+                  label: col.label,
+                  value: col.badge
+                    ? humanize(col.value(inspectingItem))
+                    : col.value(inspectingItem),
+                }))
+            : []
+        }
+        footer={
+          inspectingItem ? (
+            <>
+              {config.canEdit !== false && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const target = inspectingItem;
+                    setInspectingItem(null);
+                    openEdit(target);
+                  }}
+                >
+                  <Pencil className="mr-1.5 size-3.5" />
+                  Edit
+                </Button>
+              )}
+              {(config.actions || [])
+                .filter((action) => !action.superAdminOnly || currentUser?.role === "superAdmin")
+                .map((action) => (
+                  <Button
+                    key={action.label}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const target = inspectingItem;
+                      setInspectingItem(null);
+                      startAction(target, action);
+                    }}
+                  >
+                    {action.label}
+                  </Button>
+                ))}
+              {inspectingItem.isDeleted ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const target = inspectingItem;
+                    setInspectingItem(null);
+                    restoreRecord(target);
+                  }}
+                >
+                  <RotateCcw className="mr-1.5 size-3.5" />
+                  Restore
+                </Button>
+              ) : (
+                config.canDelete !== false && (
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => {
+                      const target = inspectingItem;
+                      setInspectingItem(null);
+                      removeRecord(target);
+                    }}
+                  >
+                    <Trash2 className="mr-1.5 size-3.5" />
+                    Delete
+                  </Button>
+                )
+              )}
+            </>
+          ) : null
+        }
+      >
+        {inspectingItem && config.detailBody?.(inspectingItem) ? (
+          <div className="rounded-lg border bg-muted/20 p-3">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground mb-1">
+              Details
+            </p>
+            <p className="text-sm text-foreground whitespace-pre-wrap">
+              {config.detailBody(inspectingItem)}
+            </p>
+          </div>
+        ) : null}
+      </RecordDetailDialog>
     </div>
   );
 }

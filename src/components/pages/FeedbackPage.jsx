@@ -3,7 +3,16 @@
 import * as React from "react";
 import { useSelector } from "react-redux";
 import { toast } from "sonner";
-import { CheckCircle2, Eye, Inbox, RefreshCw, Search, SmilePlus, Trash2 } from "lucide-react";
+import {
+  CheckCircle2,
+  Eye,
+  Inbox,
+  MoreHorizontal,
+  RefreshCw,
+  Search,
+  SmilePlus,
+  Trash2,
+} from "lucide-react";
 
 import {
   useDeleteFeedbackMutation,
@@ -25,6 +34,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -292,20 +309,17 @@ export default function FeedbackPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Mood</TableHead>
                     <TableHead>Feedback</TableHead>
-                    <TableHead>Contact</TableHead>
-                    <TableHead>Page</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Date</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead className="w-[70px] text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {virtual.paddingTop > 0 && (
                     <TableRow aria-hidden="true">
                       <TableCell
-                        colSpan={7}
+                        colSpan={4}
                         style={{ height: `${virtual.paddingTop}px`, padding: 0 }}
                       />
                     </TableRow>
@@ -314,31 +328,29 @@ export default function FeedbackPage() {
                     const meta = SENTIMENT_META[item.sentiment] || SENTIMENT_META.neutral;
                     return (
                       <TableRow key={item._id}>
-                        <TableCell>
-                          <Badge variant={meta.badgeVariant} className="gap-1.5">
-                            <span>{meta.emoji}</span>
-                            <span>{meta.label}</span>
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="max-w-xs">
-                          <p className="line-clamp-2 text-sm">
-                            {item.comment || (
-                              <span className="italic text-muted-foreground">
-                                No comment provided
+                        <TableCell className="max-w-md">
+                          <div className="flex items-start gap-2.5">
+                            <span
+                              className="text-base leading-none mt-0.5 shrink-0"
+                              title={meta.label}
+                              aria-label={meta.label}
+                            >
+                              {meta.emoji}
+                            </span>
+                            <div className="min-w-0">
+                              <button
+                                type="button"
+                                onClick={() => openDetailModal(item)}
+                                className="text-left text-sm font-medium text-foreground line-clamp-2 hover:underline cursor-pointer"
+                              >
+                                {item.comment || "No written comment provided"}
+                              </button>
+                              <span className="mt-0.5 block text-xs text-muted-foreground truncate">
+                                {item.contact || "Anonymous"} ·{" "}
+                                <span className="font-mono">{item.pageUrl || "/"}</span>
                               </span>
-                            )}
-                          </p>
-                          {item.adminNote && (
-                            <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">
-                              Note: {item.adminNote}
-                            </p>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-xs">
-                          {item.contact || <span className="text-muted-foreground">Anonymous</span>}
-                        </TableCell>
-                        <TableCell className="font-mono text-xs text-muted-foreground">
-                          {item.pageUrl || "/"}
+                            </div>
+                          </div>
                         </TableCell>
                         <TableCell>
                           <Badge
@@ -352,36 +364,37 @@ export default function FeedbackPage() {
                           {formatDate(item.createdAt)}
                         </TableCell>
                         <TableCell className="text-right">
-                          <div className="inline-flex items-center gap-1">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label="Inspect feedback"
-                              onClick={() => openDetailModal(item)}
-                            >
-                              <Eye className="size-4" />
-                            </Button>
-                            {item.status !== "resolved" && (
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                disabled={Boolean(busyId)}
-                                aria-label="Mark feedback resolved"
-                                onClick={() => handleQuickResolve(item)}
-                              >
-                                <CheckCircle2 className="size-4 text-emerald-600" />
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="size-8">
+                                <MoreHorizontal className="size-4" />
+                                <span className="sr-only">Open actions</span>
                               </Button>
-                            )}
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              disabled={Boolean(busyId)}
-                              aria-label="Delete feedback"
-                              onClick={() => setDeleteTarget(item)}
-                            >
-                              <Trash2 className="size-4 text-destructive" />
-                            </Button>
-                          </div>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-44">
+                              <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                              <DropdownMenuItem onClick={() => openDetailModal(item)}>
+                                <Eye className="mr-2 size-4" /> Inspect Details
+                              </DropdownMenuItem>
+                              {item.status !== "resolved" && (
+                                <DropdownMenuItem
+                                  disabled={Boolean(busyId)}
+                                  onClick={() => handleQuickResolve(item)}
+                                >
+                                  <CheckCircle2 className="mr-2 size-4 text-emerald-600" /> Mark
+                                  Resolved
+                                </DropdownMenuItem>
+                              )}
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                disabled={Boolean(busyId)}
+                                className="text-destructive focus:text-destructive"
+                                onClick={() => setDeleteTarget(item)}
+                              >
+                                <Trash2 className="mr-2 size-4" /> Archive Feedback
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </TableCell>
                       </TableRow>
                     );
@@ -389,7 +402,7 @@ export default function FeedbackPage() {
                   {virtual.paddingBottom > 0 && (
                     <TableRow aria-hidden="true">
                       <TableCell
-                        colSpan={7}
+                        colSpan={4}
                         style={{ height: `${virtual.paddingBottom}px`, padding: 0 }}
                       />
                     </TableRow>
@@ -489,13 +502,47 @@ export default function FeedbackPage() {
             </div>
           </div>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setSelectedItem(null)} disabled={saving}>
-              Cancel
-            </Button>
-            <Button onClick={handleSaveUpdate} disabled={saving}>
-              {saving ? "Saving..." : "Save Update"}
-            </Button>
+          <DialogFooter className="flex-wrap gap-2 sm:justify-between border-t pt-4">
+            <div className="flex flex-wrap items-center gap-2">
+              {selectedItem && (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  disabled={saving || Boolean(busyId)}
+                  onClick={() => {
+                    const target = selectedItem;
+                    setSelectedItem(null);
+                    setDeleteTarget(target);
+                  }}
+                >
+                  <Trash2 className="mr-1.5 size-3.5" /> Archive
+                </Button>
+              )}
+              {selectedItem && selectedItem.status !== "resolved" && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={saving || Boolean(busyId)}
+                  onClick={async () => {
+                    const target = selectedItem;
+                    await handleQuickResolve(target);
+                    setSelectedItem(null);
+                  }}
+                >
+                  <CheckCircle2 className="mr-1.5 size-3.5 text-emerald-600" /> Quick Resolve
+                </Button>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" onClick={() => setSelectedItem(null)} disabled={saving}>
+                Cancel
+              </Button>
+              <Button onClick={handleSaveUpdate} disabled={saving}>
+                {saving ? "Saving..." : "Save Update"}
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -24,7 +24,6 @@ import {
 import { toast } from "sonner";
 
 import { userApi } from "@/api/userApi";
-import { formatDate } from "@/lib/format";
 import { sanitizePlainText } from "@/lib/sanitize";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -65,14 +64,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import StatusBadge from "@/components/StatusBadge";
-import { AccessStatusBadge, RoleBadge } from "@/components/UserBadges";
+import { RoleBadge } from "@/components/UserBadges";
 import { ApproveAccessModal } from "@/components/ApproveAccessModal";
 import { RejectAccessModal } from "@/components/RejectAccessModal";
 import { EditRoleModal } from "@/components/EditRoleModal";
 import { AssignModulesModal } from "@/components/AssignModulesModal";
 import { UserDetailModal } from "@/components/UserDetailModal";
-import { formatModuleSummary } from "@/config/modules";
-import { Badge } from "@/components/ui/badge";
 
 export default function UsersPage() {
   const token = useSelector((state) => state.auth?.token);
@@ -500,13 +497,9 @@ export default function UsersPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[280px]">User</TableHead>
-              <TableHead>Email</TableHead>
+              <TableHead className="w-[300px]">User</TableHead>
               <TableHead>Role</TableHead>
-              <TableHead>Modules</TableHead>
-              <TableHead>Dashboard Access</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Joined</TableHead>
               <TableHead className="w-[70px] text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -519,27 +512,15 @@ export default function UsersPage() {
                       <Skeleton className="size-9 rounded-full" />
                       <div className="space-y-1">
                         <Skeleton className="h-4 w-28" />
-                        <Skeleton className="h-3 w-16" />
+                        <Skeleton className="h-3 w-36" />
                       </div>
                     </div>
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-4 w-36" />
                   </TableCell>
                   <TableCell>
                     <Skeleton className="h-5 w-20" />
                   </TableCell>
                   <TableCell>
-                    <Skeleton className="h-5 w-24" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-5 w-24" />
-                  </TableCell>
-                  <TableCell>
                     <Skeleton className="h-5 w-16" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-4 w-20" />
                   </TableCell>
                   <TableCell>
                     <Skeleton className="h-8 w-8 ml-auto" />
@@ -548,7 +529,7 @@ export default function UsersPage() {
               ))
             ) : users.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="h-48 text-center text-muted-foreground">
+                <TableCell colSpan={4} className="h-48 text-center text-muted-foreground">
                   <div className="flex flex-col items-center justify-center gap-2">
                     <Users className="size-8 text-muted-foreground/60" />
                     <p className="text-sm font-medium">No users match your criteria</p>
@@ -591,38 +572,24 @@ export default function UsersPage() {
                   >
                     <TableCell>
                       <div className="flex items-center gap-3">
-                        <Avatar className="size-9 border">
+                        <Avatar className="size-9 border shrink-0">
                           <AvatarImage src={user.avatar?.url} alt={name} />
                           <AvatarFallback className="text-xs font-semibold bg-primary/10 text-primary">
                             {initials}
                           </AvatarFallback>
                         </Avatar>
-                        <div className="grid leading-tight">
-                          <span className="font-medium text-foreground truncate max-w-[180px]">
+                        <div className="grid leading-tight min-w-0">
+                          <button
+                            type="button"
+                            onClick={() => setDetailUser(user)}
+                            className="text-left font-medium text-foreground truncate max-w-[210px] hover:underline cursor-pointer"
+                          >
                             {name}
-                          </span>
-                          <span className="text-[11px] text-muted-foreground uppercase font-medium">
-                            {user.customerType || "retail"}
+                          </button>
+                          <span className="text-xs text-muted-foreground font-mono truncate max-w-[210px]">
+                            {user.email}
                           </span>
                         </div>
-                      </div>
-                    </TableCell>
-
-                    <TableCell>
-                      <div className="flex items-center gap-1.5 text-xs text-foreground font-mono">
-                        <span className="truncate max-w-[200px]">{user.email}</span>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Copy email for ${user.email}`}
-                          className="size-6 text-muted-foreground hover:text-foreground"
-                          onClick={() => {
-                            navigator.clipboard.writeText(user.email);
-                            toast.success("Email copied");
-                          }}
-                        >
-                          <Copy className="size-3" />
-                        </Button>
                       </div>
                     </TableCell>
 
@@ -631,37 +598,7 @@ export default function UsersPage() {
                     </TableCell>
 
                     <TableCell>
-                      {user.role === "admin" ? (
-                        <div className="flex items-center gap-1.5">
-                          <Badge
-                            variant="outline"
-                            className="text-[11px] font-mono"
-                            title={
-                              Array.isArray(user.assignedModules)
-                                ? user.assignedModules.join(", ") || "None"
-                                : "All Operations Modules"
-                            }
-                          >
-                            {formatModuleSummary(user)}
-                          </Badge>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">
-                          {formatModuleSummary(user)}
-                        </span>
-                      )}
-                    </TableCell>
-
-                    <TableCell>
-                      <AccessStatusBadge status={user.dashboardAccess?.status} />
-                    </TableCell>
-
-                    <TableCell>
                       <StatusBadge value={user.isDeleted ? "deleted" : user.status} />
-                    </TableCell>
-
-                    <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                      {formatDate(user.createdAt)}
                     </TableCell>
 
                     <TableCell className="text-right">
@@ -812,6 +749,99 @@ export default function UsersPage() {
         user={detailUser}
         open={Boolean(detailUser)}
         onOpenChange={(open) => !open && setDetailUser(null)}
+        actions={
+          detailUser && (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  navigator.clipboard.writeText(detailUser.email || "");
+                  toast.success("Email copied");
+                }}
+              >
+                <Copy className="mr-1.5 size-3.5" /> Copy Email
+              </Button>
+              {detailUser.dashboardAccess?.status === "pending" && isSuperAdmin && (
+                <>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      const target = detailUser;
+                      setDetailUser(null);
+                      setApproveUser(target);
+                    }}
+                  >
+                    <CheckCircle2 className="mr-1.5 size-3.5" /> Approve
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => {
+                      const target = detailUser;
+                      setDetailUser(null);
+                      setRejectUser(target);
+                    }}
+                  >
+                    <XCircle className="mr-1.5 size-3.5" /> Reject
+                  </Button>
+                </>
+              )}
+              {isSuperAdmin && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const target = detailUser;
+                    setDetailUser(null);
+                    setRoleUser(target);
+                  }}
+                >
+                  <Shield className="mr-1.5 size-3.5" /> Change Role
+                </Button>
+              )}
+              {isSuperAdmin && detailUser.role === "admin" && !detailUser.isDeleted && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const target = detailUser;
+                    setDetailUser(null);
+                    setModulesUser(target);
+                  }}
+                >
+                  <Layers className="mr-1.5 size-3.5" /> Modules
+                </Button>
+              )}
+              <Button
+                variant={detailUser.isDeleted ? "outline" : "destructive"}
+                size="sm"
+                disabled={!detailUser.isDeleted && isSoleActiveSuperAdmin(detailUser)}
+                onClick={() => {
+                  const target = detailUser;
+                  setDetailUser(null);
+                  handleToggleDelete(target);
+                }}
+              >
+                <Trash2 className="mr-1.5 size-3.5" />
+                {detailUser.isDeleted ? "Restore" : "Deactivate"}
+              </Button>
+              {isSuperAdmin && !isSoleActiveSuperAdmin(detailUser) && (
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => {
+                    const target = detailUser;
+                    setDetailUser(null);
+                    setPermanentDeleteUser(target);
+                  }}
+                >
+                  <Trash2 className="mr-1.5 size-3.5" /> Delete Forever
+                </Button>
+              )}
+            </>
+          )
+        }
       />
 
       <EditRoleModal

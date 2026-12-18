@@ -132,3 +132,35 @@ test("Super Admin module assignment & product deletion impact confirmation contr
   assert.match(productsSrc, /Confirm Archive/)
   assert.match(productsSrc, /Confirm Permanent Delete/)
 })
+
+test("Decluttered directory tables wire detail modals and compact row menus", () => {
+  const detailDialogSrc = fs.readFileSync(
+    path.join(projectRoot, "src/components/common/RecordDetailDialog.jsx"),
+    "utf8",
+  )
+  assert.match(detailDialogSrc, /isSafeInputUrl/)
+  assert.match(detailDialogSrc, /DialogFooter/)
+
+  for (const pageName of [
+    "ProductsPage.jsx",
+    "BrandsPage.jsx",
+    "CategoriesPage.jsx",
+    "CouponsPage.jsx",
+    "OrdersPage.jsx",
+    "ResourcePage.jsx",
+  ]) {
+    const src = fs.readFileSync(path.join(projectRoot, "src/components/pages", pageName), "utf8")
+    assert.match(src, /RecordDetailDialog/, `${pageName} should wire RecordDetailDialog`)
+    assert.match(src, /DropdownMenu/, `${pageName} should keep a 3-dot DropdownMenu`)
+  }
+
+  for (const pageName of ["UsersPage.jsx", "AccessRequestsPage.jsx"]) {
+    const src = fs.readFileSync(path.join(projectRoot, "src/components/pages", pageName), "utf8")
+    assert.match(src, /UserDetailModal/, `${pageName} should wire UserDetailModal`)
+    assert.match(src, /DropdownMenu/, `${pageName} should keep a 3-dot DropdownMenu`)
+  }
+
+  const logsSrc = fs.readFileSync(path.join(projectRoot, "src/components/pages/LogsPage.jsx"), "utf8")
+  assert.match(logsSrc, /Inspect log /)
+  assert.match(logsSrc, /DropdownMenu/)
+})

@@ -29,7 +29,9 @@ import { DataTablePagination } from "@/components/common/DataTablePagination";
 import { KpiStatCard } from "@/components/common/KpiStatCard";
 import { CancelOrderDialog, CourierDispatchDialog } from "@/components/common/OrderActionDialogs";
 import { AdminEmptyState, TableSkeleton } from "@/components/common/TableStates";
+import { RecordDetailDialog } from "@/components/common/RecordDetailDialog";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
@@ -80,6 +82,7 @@ export default function OrdersPage() {
   const [dispatchSubmitting, setDispatchSubmitting] = React.useState(false);
 
   const [cancelOrderTarget, setCancelOrderTarget] = React.useState(null);
+  const [detailOrder, setDetailOrder] = React.useState(null);
   const [cancelSubmitting, setCancelSubmitting] = React.useState(false);
 
   // Metric summaries
@@ -421,21 +424,18 @@ export default function OrdersPage() {
               <TableRow className="hover:bg-transparent">
                 <TableHead className="w-36">Order #</TableHead>
                 <TableHead>Customer</TableHead>
-                <TableHead className="hidden md:table-cell">Items Summary</TableHead>
                 <TableHead>Total</TableHead>
-                <TableHead>Payment</TableHead>
-                <TableHead>Fulfillment</TableHead>
-                <TableHead className="hidden sm:table-cell">Placed Date</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="w-[70px] text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableSkeleton rows={6} columns={8} />
+                <TableSkeleton rows={6} columns={5} />
               ) : orders.length === 0 ? (
                 <AdminEmptyState
                   variant="table-row"
-                  colSpan={8}
+                  colSpan={5}
                   icon={Receipt}
                   title="No orders found"
                   description={
@@ -459,21 +459,23 @@ export default function OrdersPage() {
               ) : (
                 orders.map((order) => {
                   const customer = order.customerSnapshot || order.user || {};
-                  const items = order.items || [];
                   const totals = order.totals || {};
                   const status = order.orderStatus;
-                  const firstItem = items[0];
 
                   return (
                     <TableRow key={order._id} className="group">
-                      {/* Order Number */}
+                      {/* Clickable Order Number -> Detail Modal */}
                       <TableCell className="font-mono font-semibold text-xs text-primary">
-                        <Link
-                          href={`/orders/${order._id}`}
-                          className="hover:underline flex items-center gap-1"
+                        <button
+                          type="button"
+                          onClick={() => setDetailOrder(order)}
+                          className="hover:underline text-left cursor-pointer"
                         >
                           {order.orderNumber}
-                        </Link>
+                        </button>
+                        <span className="block font-sans text-[11px] font-normal text-muted-foreground">
+                          {formatDate(order.createdAt)}
+                        </span>
                       </TableCell>
 
                       {/* Customer Info */}
@@ -481,57 +483,19 @@ export default function OrdersPage() {
                         <div className="text-xs font-medium text-foreground">
                           {customer.fullName || customer.displayName || "Customer"}
                         </div>
-                        <div className="text-[11px] text-muted-foreground">
-                          {customer.phone || customer.email || "No contact"}
-                        </div>
-                      </TableCell>
-
-                      {/* Items Summary with condition badge */}
-                      <TableCell className="hidden md:table-cell">
-                        <div className="flex items-center gap-2">
-                          {firstItem?.productImage &&
-                          isSafeInputUrl(firstItem.productImage, { allowRelative: true }) ? (
-                            <img
-                              src={firstItem.productImage}
-                              alt={firstItem.productName}
-                              loading="lazy"
-                              className="size-8 rounded-sm object-cover border border-border/60"
-                            />
-                          ) : (
-                            <div className="size-8 rounded-sm bg-muted flex items-center justify-center text-[10px] text-muted-foreground">
-                              {items.length}
-                            </div>
-                          )}
-                          <div className="text-xs">
-                            <span className="line-clamp-1 font-medium">
-                              {firstItem?.productName || "Items"}
-                            </span>
-                            <span className="text-[11px] text-muted-foreground">
-                              {items.length} item{items.length > 1 ? "s" : ""}
-                              {firstItem?.condition && ` · Grade: ${humanize(firstItem.condition)}`}
-                            </span>
-                          </div>
-                        </div>
                       </TableCell>
 
                       {/* Total Amount */}
-                      <TableCell className="text-xs font-semibold">
+                      <TableCell className="text-xs font-semibold tabular-nums">
                         {formatCurrency(totals.grandTotal, totals.currency)}
                       </TableCell>
 
-                      {/* Payment Status */}
+                      {/* Status */}
                       <TableCell>
-                        <StatusBadge value={order.payment?.status || "pending"} />
-                      </TableCell>
-
-                      {/* Fulfillment Order Status */}
-                      <TableCell>
-                        <StatusBadge value={status} />
-                      </TableCell>
-
-                      {/* Placed Date */}
-                      <TableCell className="hidden sm:table-cell text-xs text-muted-foreground">
-                        {formatDate(order.createdAt)}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <StatusBadge value={status} />
+                          <StatusBadge value={order.payment?.status || "pending"} />
+                        </div>
                       </TableCell>
 
                       {/* Actions */}
@@ -549,9 +513,13 @@ export default function OrdersPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-48 text-xs">
                             <DropdownMenuLabel>Order Actions</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => router.push(`/orders/${order._id}`)}>
+                            <DropdownMenuItem onClick={() => setDetailOrder(order)}>
                               <Eye className="mr-2 size-3.5" />
-                              View Order Details
+                              Inspect Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => router.push(`/orders/${order._id}`)}>
+                              <Receipt className="mr-2 size-3.5" />
+                              Open Full Page
                             </DropdownMenuItem>
 
                             {/* Contextual Status Progression */}
@@ -645,6 +613,177 @@ export default function OrdersPage() {
         onPrev={() => setPage((p) => Math.max(p - 1, 1))}
         onNext={() => setPage((p) => p + 1)}
       />
+
+      <RecordDetailDialog
+        open={Boolean(detailOrder)}
+        onOpenChange={(open) => !open && setDetailOrder(null)}
+        title={detailOrder ? `Order ${detailOrder.orderNumber}` : "Order Details"}
+        subtitle={detailOrder ? `Placed ${formatDate(detailOrder.createdAt)}` : undefined}
+        badges={
+          detailOrder && (
+            <>
+              <StatusBadge value={detailOrder.orderStatus} />
+              <StatusBadge value={detailOrder.payment?.status || "pending"} />
+              <Badge variant="outline" className="uppercase text-[10px]">
+                {humanize(detailOrder.payment?.method || "cod")}
+              </Badge>
+            </>
+          )
+        }
+        fields={
+          detailOrder
+            ? [
+                {
+                  label: "Customer",
+                  value:
+                    detailOrder.customerSnapshot?.fullName ||
+                    detailOrder.user?.displayName ||
+                    "Customer",
+                },
+                {
+                  label: "Contact",
+                  value:
+                    detailOrder.customerSnapshot?.phone ||
+                    detailOrder.customerSnapshot?.email ||
+                    detailOrder.user?.email ||
+                    "N/A",
+                  mono: true,
+                },
+                {
+                  label: "Shipping Address",
+                  value: detailOrder.shippingAddress
+                    ? [
+                        detailOrder.shippingAddress.addressLine1,
+                        detailOrder.shippingAddress.city,
+                        detailOrder.shippingAddress.postalCode,
+                      ]
+                        .filter(Boolean)
+                        .join(", ")
+                    : "Not provided",
+                  fullWidth: true,
+                },
+                {
+                  label: "Grand Total",
+                  value: formatCurrency(
+                    detailOrder.totals?.grandTotal,
+                    detailOrder.totals?.currency,
+                  ),
+                },
+                {
+                  label: "Courier / Tracking",
+                  value:
+                    detailOrder.shipping?.trackingNumber ||
+                    humanize(detailOrder.shipping?.courierName || "Not dispatched"),
+                  mono: Boolean(detailOrder.shipping?.trackingNumber),
+                },
+              ]
+            : []
+        }
+        footer={
+          detailOrder && (
+            <>
+              <Button size="sm" asChild>
+                <Link href={`/orders/${detailOrder._id}`}>
+                  <Eye className="mr-1.5 size-3.5" /> Full Order Page
+                </Link>
+              </Button>
+              {detailOrder.orderStatus === "placed" && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    const target = detailOrder;
+                    setDetailOrder(null);
+                    handleAdvanceStatus(target, "confirmed");
+                  }}
+                >
+                  <CheckCircle2 className="mr-1.5 size-3.5 text-emerald-600" /> Confirm Order
+                </Button>
+              )}
+              {["confirmed", "processing", "packed"].includes(detailOrder.orderStatus) && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    const target = detailOrder;
+                    setDetailOrder(null);
+                    setDispatchOrder(target);
+                  }}
+                >
+                  <Truck className="mr-1.5 size-3.5 text-sky-600" /> Mark Shipped
+                </Button>
+              )}
+              {detailOrder.orderStatus === "shipped" && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    const target = detailOrder;
+                    setDetailOrder(null);
+                    handleAdvanceStatus(target, "delivered");
+                  }}
+                >
+                  <CheckCircle2 className="mr-1.5 size-3.5 text-emerald-600" /> Mark Delivered
+                </Button>
+              )}
+              {detailOrder.orderStatus !== "delivered" &&
+                detailOrder.orderStatus !== "cancelled" && (
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => {
+                      const target = detailOrder;
+                      setDetailOrder(null);
+                      setCancelOrderTarget(target);
+                    }}
+                  >
+                    <XCircle className="mr-1.5 size-3.5" /> Cancel Order
+                  </Button>
+                )}
+            </>
+          )
+        }
+      >
+        {Array.isArray(detailOrder?.items) && detailOrder.items.length > 0 && (
+          <div className="space-y-2">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Items ({detailOrder.items.length})
+            </h4>
+            <div className="space-y-2 rounded-lg border p-3">
+              {detailOrder.items.map((item, idx) => (
+                <div
+                  key={item._id || item.sku || idx}
+                  className="flex items-center justify-between gap-3 text-xs border-b last:border-b-0 pb-2 last:pb-0"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {item.productImage &&
+                    isSafeInputUrl(item.productImage, { allowRelative: true }) ? (
+                      <img
+                        src={item.productImage}
+                        alt={item.productName}
+                        className="size-9 rounded border object-cover shrink-0"
+                      />
+                    ) : null}
+                    <div className="min-w-0">
+                      <p className="font-medium text-foreground truncate">{item.productName}</p>
+                      <p className="text-[11px] text-muted-foreground">
+                        Qty: {item.quantity || 1}
+                        {item.size ? ` · Size: ${item.size}` : ""}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="font-mono font-medium shrink-0 tabular-nums">
+                    {formatCurrency(
+                      item.lineTotal ?? item.unitPrice ?? 0,
+                      detailOrder.totals?.currency,
+                    )}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </RecordDetailDialog>
 
       <CourierDispatchDialog
         open={Boolean(dispatchOrder)}

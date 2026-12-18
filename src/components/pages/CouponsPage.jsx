@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Eye,
   History,
   Loader2,
   MoreHorizontal,
@@ -25,6 +26,7 @@ import { toast } from "sonner";
 import { couponApi } from "@/api/couponApi";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { sanitizePlainText } from "@/lib/sanitize";
+import { RecordDetailDialog } from "@/components/common/RecordDetailDialog";
 import {
   Table,
   TableBody,
@@ -147,9 +149,21 @@ export default function CouponsPage() {
   const [usagesList, setUsagesList] = React.useState([]);
   const [usagesLoading, setUsagesLoading] = React.useState(false);
 
-  // Delete modal
+  // Detail / Delete modals
+  const [detailCouponSnapshot, setDetailCouponSnapshot] = React.useState(null);
+  const [detailOpenedAt, setDetailOpenedAt] = React.useState(0);
   const [deleteTarget, setDeleteTarget] = React.useState(null);
   const [actionPending, setActionPending] = React.useState(false);
+
+  const openDetailCoupon = React.useCallback((coupon) => {
+    setDetailOpenedAt(Date.now());
+    setDetailCouponSnapshot(coupon);
+  }, []);
+
+  const detailCoupon = React.useMemo(() => {
+    if (!detailCouponSnapshot) return null;
+    return coupons.find((c) => c._id === detailCouponSnapshot._id) || detailCouponSnapshot;
+  }, [coupons, detailCouponSnapshot]);
 
   // Copied code feedback
   const [copiedCode, setCopiedCode] = React.useState("");
@@ -601,12 +615,10 @@ export default function CouponsPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[220px]">Coupon</TableHead>
-                <TableHead>Discount Value</TableHead>
-                <TableHead>Validity Period</TableHead>
-                <TableHead>Usage / Limit</TableHead>
+                <TableHead className="w-[260px]">Coupon</TableHead>
+                <TableHead>Discount</TableHead>
                 <TableHead className="text-center">Status</TableHead>
-                <TableHead className="w-[80px] text-right">Actions</TableHead>
+                <TableHead className="w-[72px] text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -621,12 +633,6 @@ export default function CouponsPage() {
                       <Skeleton className="h-5 w-24" />
                     </TableCell>
                     <TableCell>
-                      <Skeleton className="h-5 w-36" />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-5 w-20" />
-                    </TableCell>
-                    <TableCell>
                       <Skeleton className="h-6 w-16 mx-auto" />
                     </TableCell>
                     <TableCell>
@@ -636,7 +642,7 @@ export default function CouponsPage() {
                 ))
               ) : coupons.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-44 text-center">
+                  <TableCell colSpan={4} className="h-44 text-center">
                     <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
                       <TicketPercent className="size-8 stroke-[1.5]" />
                       <p className="text-sm font-medium">No coupons found</p>
@@ -657,13 +663,6 @@ export default function CouponsPage() {
                 </TableRow>
               ) : (
                 coupons.map((coupon) => {
-                  const now = new Date();
-                  const startsAt = new Date(coupon.validity?.startsAt);
-                  const endsAt = new Date(coupon.validity?.endsAt);
-                  const isExpired = endsAt < now;
-                  const isUpcoming = startsAt > now;
-                  const isExpiringSoon = !isExpired && endsAt - now < 3 * 86400000;
-
                   return (
                     <TableRow
                       key={coupon._id}
@@ -672,150 +671,54 @@ export default function CouponsPage() {
                       {/* Code & Title */}
                       <TableCell>
                         <div className="space-y-1">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-mono text-xs font-bold tracking-wider px-2 py-0.5 rounded border bg-muted/60">
-                              {coupon.code}
-                            </span>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="size-6 text-muted-foreground hover:text-foreground"
-                              onClick={() => handleCopyCode(coupon.code)}
-                              title="Copy code"
-                            >
-                              {copiedCode === coupon.code ? (
-                                <Check className="size-3 text-emerald-500" />
-                              ) : (
-                                <Copy className="size-3" />
-                              )}
-                            </Button>
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => openDetailCoupon(coupon)}
+                            className="font-mono text-xs font-bold tracking-wider px-2 py-0.5 rounded border bg-muted/60 hover:bg-muted hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            {coupon.code}
+                          </button>
                           <p className="text-xs font-medium text-foreground line-clamp-1">
                             {coupon.title}
                           </p>
-                          {coupon.description && (
-                            <p className="text-[11px] text-muted-foreground line-clamp-1">
-                              {coupon.description}
-                            </p>
-                          )}
                         </div>
                       </TableCell>
 
-                      {/* Discount Details */}
+                      {/* Discount */}
                       <TableCell>
-                        <div className="space-y-0.5">
-                          <div className="flex items-center gap-1.5">
-                            {coupon.discountType === "percentage" && (
-                              <Badge
-                                variant="outline"
-                                className="font-semibold text-emerald-600 border-emerald-300 dark:border-emerald-800"
-                              >
-                                {coupon.discountValue}% Off
-                              </Badge>
-                            )}
-                            {coupon.discountType === "fixed" && (
-                              <Badge
-                                variant="outline"
-                                className="font-semibold text-sky-600 border-sky-300 dark:border-sky-800"
-                              >
-                                {formatCurrency(coupon.discountValue)} Off
-                              </Badge>
-                            )}
-                            {coupon.discountType === "free_shipping" && (
-                              <Badge
-                                variant="outline"
-                                className="font-semibold text-amber-600 border-amber-300 dark:border-amber-800"
-                              >
-                                Free Shipping
-                              </Badge>
-                            )}
-                          </div>
-                          {coupon.discountType === "percentage" && coupon.maxDiscountAmount && (
-                            <p className="text-[11px] text-muted-foreground">
-                              Capped at {formatCurrency(coupon.maxDiscountAmount)}
-                            </p>
-                          )}
-                          {coupon.minOrderAmount > 0 && (
-                            <p className="text-[11px] text-muted-foreground">
-                              Min order: {formatCurrency(coupon.minOrderAmount)}
-                            </p>
-                          )}
-                        </div>
+                        {coupon.discountType === "percentage" && (
+                          <Badge
+                            variant="outline"
+                            className="font-semibold text-emerald-600 border-emerald-300 dark:border-emerald-800"
+                          >
+                            {coupon.discountValue}% Off
+                          </Badge>
+                        )}
+                        {coupon.discountType === "fixed" && (
+                          <Badge
+                            variant="outline"
+                            className="font-semibold text-sky-600 border-sky-300 dark:border-sky-800"
+                          >
+                            {formatCurrency(coupon.discountValue)} Off
+                          </Badge>
+                        )}
+                        {coupon.discountType === "free_shipping" && (
+                          <Badge
+                            variant="outline"
+                            className="font-semibold text-amber-600 border-amber-300 dark:border-amber-800"
+                          >
+                            Free Shipping
+                          </Badge>
+                        )}
                       </TableCell>
 
-                      {/* Validity Period */}
-                      <TableCell>
-                        <div className="space-y-1">
-                          <div className="text-xs">
-                            <span className="text-muted-foreground">From: </span>
-                            {formatDate(coupon.validity?.startsAt)}
-                          </div>
-                          <div className="text-xs">
-                            <span className="text-muted-foreground">Until: </span>
-                            {formatDate(coupon.validity?.endsAt)}
-                          </div>
-                          <div>
-                            {isExpired ? (
-                              <Badge variant="destructive" className="text-[10px] py-0 px-1.5">
-                                Expired
-                              </Badge>
-                            ) : isUpcoming ? (
-                              <Badge
-                                variant="outline"
-                                className="text-[10px] py-0 px-1.5 text-sky-600 border-sky-300"
-                              >
-                                Upcoming
-                              </Badge>
-                            ) : isExpiringSoon ? (
-                              <Badge variant="warning" className="text-[10px] py-0 px-1.5">
-                                Expiring Soon
-                              </Badge>
-                            ) : null}
-                          </div>
-                        </div>
-                      </TableCell>
-
-                      {/* Usage / Limit */}
-                      <TableCell>
-                        <div className="space-y-1">
-                          <div className="text-xs font-medium">
-                            {coupon.usageStats?.totalUsed || 0}
-                            <span className="text-muted-foreground font-normal">
-                              {" "}
-                              / {coupon.usageLimit?.totalLimit ?? "Unlimited"}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-muted-foreground">
-                            {coupon.usageLimit?.perUserLimit || 1} per customer
-                          </p>
-                          {coupon.usageStats?.totalDiscountGiven > 0 && (
-                            <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-mono">
-                              Saved: {formatCurrency(coupon.usageStats.totalDiscountGiven)}
-                            </p>
-                          )}
-                        </div>
-                      </TableCell>
-
-                      {/* Status & Quick Toggle */}
+                      {/* Status */}
                       <TableCell className="text-center">
-                        <div className="flex flex-col items-center justify-center gap-1.5">
-                          {coupon.isDeleted ? (
-                            <Badge variant="destructive">Archived</Badge>
-                          ) : (
-                            <>
-                              <StatusBadge value={coupon.status} />
-                              <Switch
-                                size="sm"
-                                checked={coupon.status === "active"}
-                                onCheckedChange={() => handleToggleStatus(coupon)}
-                                disabled={isExpired}
-                                title={
-                                  isExpired ? "Cannot activate expired coupon" : "Toggle active"
-                                }
-                              />
-                            </>
-                          )}
-                        </div>
+                        {coupon.isDeleted ? (
+                          <Badge variant="destructive">Archived</Badge>
+                        ) : (
+                          <StatusBadge value={coupon.status} />
+                        )}
                       </TableCell>
 
                       {/* Actions */}
@@ -834,6 +737,10 @@ export default function CouponsPage() {
                           <DropdownMenuContent align="end" className="w-48">
                             <DropdownMenuLabel>Coupon Actions</DropdownMenuLabel>
                             <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => openDetailCoupon(coupon)}>
+                              <Eye className="mr-2 size-4" />
+                              View Details
+                            </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleOpenEdit(coupon)}>
                               <Pencil className="mr-2 size-4" />
                               Edit Rules
@@ -1257,6 +1164,187 @@ export default function CouponsPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Coupon Detail Modal */}
+      {(() => {
+        const startsAtMs = detailCoupon ? Date.parse(detailCoupon.validity?.startsAt || "") : NaN;
+        const endsAtMs = detailCoupon ? Date.parse(detailCoupon.validity?.endsAt || "") : NaN;
+        const isExpired = Boolean(!Number.isNaN(endsAtMs) && endsAtMs < detailOpenedAt);
+        const isUpcoming = Boolean(!Number.isNaN(startsAtMs) && startsAtMs > detailOpenedAt);
+        const isExpiringSoon = Boolean(
+          !Number.isNaN(endsAtMs) && !isExpired && endsAtMs - detailOpenedAt < 3 * 86400000,
+        );
+        const discountSummary = !detailCoupon
+          ? "—"
+          : detailCoupon.discountType === "percentage"
+            ? `${detailCoupon.discountValue}% Off`
+            : detailCoupon.discountType === "fixed"
+              ? `${formatCurrency(detailCoupon.discountValue)} Off`
+              : "Free Shipping";
+
+        return (
+          <RecordDetailDialog
+            open={Boolean(detailCoupon)}
+            onOpenChange={(open) => !open && setDetailCouponSnapshot(null)}
+            title={detailCoupon?.code || "Coupon Details"}
+            subtitle={detailCoupon?.title}
+            badges={
+              detailCoupon ? (
+                <>
+                  {detailCoupon.isDeleted ? (
+                    <Badge variant="destructive">Archived</Badge>
+                  ) : (
+                    <StatusBadge value={detailCoupon.status} />
+                  )}
+                  {isExpired && <Badge variant="destructive">Expired</Badge>}
+                  {!isExpired && isUpcoming && <Badge variant="outline">Upcoming</Badge>}
+                  {!isExpired && !isUpcoming && isExpiringSoon && (
+                    <Badge variant="warning">Expiring Soon</Badge>
+                  )}
+                </>
+              ) : null
+            }
+            fields={
+              detailCoupon
+                ? [
+                    { label: "Discount Value", value: discountSummary },
+                    {
+                      label: "Max Cap",
+                      value:
+                        detailCoupon.discountType === "percentage" && detailCoupon.maxDiscountAmount
+                          ? formatCurrency(detailCoupon.maxDiscountAmount)
+                          : "None",
+                    },
+                    {
+                      label: "Minimum Order",
+                      value:
+                        detailCoupon.minOrderAmount > 0
+                          ? formatCurrency(detailCoupon.minOrderAmount)
+                          : "No minimum",
+                    },
+                    {
+                      label: "Starts At",
+                      value: formatDate(detailCoupon.validity?.startsAt),
+                    },
+                    {
+                      label: "Ends At",
+                      value: formatDate(detailCoupon.validity?.endsAt),
+                    },
+                    {
+                      label: "Usage / Limit",
+                      value: `${detailCoupon.usageStats?.totalUsed || 0} / ${detailCoupon.usageLimit?.totalLimit ?? "Unlimited"}`,
+                      mono: true,
+                    },
+                    {
+                      label: "Per Customer Limit",
+                      value: `${detailCoupon.usageLimit?.perUserLimit || 1} per customer`,
+                    },
+                    {
+                      label: "Total Discount Given",
+                      value: formatCurrency(detailCoupon.usageStats?.totalDiscountGiven || 0),
+                      mono: true,
+                    },
+                  ]
+                : []
+            }
+            footer={
+              detailCoupon ? (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleCopyCode(detailCoupon.code)}
+                  >
+                    {copiedCode === detailCoupon.code ? (
+                      <Check className="mr-1.5 size-3.5 text-emerald-500" />
+                    ) : (
+                      <Copy className="mr-1.5 size-3.5" />
+                    )}
+                    Copy Code
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const target = detailCoupon;
+                      setDetailCouponSnapshot(null);
+                      handleOpenEdit(target);
+                    }}
+                  >
+                    <Pencil className="mr-1.5 size-3.5" />
+                    Edit Rules
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const target = detailCoupon;
+                      setDetailCouponSnapshot(null);
+                      handleViewUsages(target);
+                    }}
+                  >
+                    <History className="mr-1.5 size-3.5" />
+                    Redemption Logs
+                  </Button>
+                  {detailCoupon.isDeleted ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleRestoreCoupon(detailCoupon)}
+                    >
+                      <RotateCcw className="mr-1.5 size-3.5" />
+                      Restore Coupon
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => {
+                        const target = detailCoupon;
+                        setDetailCouponSnapshot(null);
+                        setDeleteTarget(target);
+                      }}
+                    >
+                      <Trash2 className="mr-1.5 size-3.5" />
+                      Archive Coupon
+                    </Button>
+                  )}
+                </>
+              ) : null
+            }
+          >
+            {detailCoupon && (
+              <div className="space-y-3">
+                {detailCoupon.description && (
+                  <div className="rounded-lg border bg-muted/20 p-3">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground mb-1">
+                      Description
+                    </p>
+                    <p className="text-sm text-foreground">{detailCoupon.description}</p>
+                  </div>
+                )}
+                {!detailCoupon.isDeleted && (
+                  <div className="flex items-center justify-between rounded-lg border px-3 py-2.5">
+                    <div>
+                      <p className="text-sm font-medium">Campaign Active</p>
+                      <p className="text-xs text-muted-foreground">
+                        {isExpired
+                          ? "Expired coupons cannot be activated until validity is extended."
+                          : "Allow customers to redeem this coupon at checkout."}
+                      </p>
+                    </div>
+                    <Switch
+                      checked={detailCoupon.status === "active"}
+                      onCheckedChange={() => handleToggleStatus(detailCoupon)}
+                      disabled={isExpired}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+          </RecordDetailDialog>
+        );
+      })()}
     </div>
   );
 }

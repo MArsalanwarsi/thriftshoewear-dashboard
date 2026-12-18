@@ -1,9 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { Calendar, Mail, MapPin, Phone, Shield, User } from "lucide-react";
+import { Calendar, Layers, Mail, MapPin, Phone, Shield, User } from "lucide-react";
+import { formatModuleSummary } from "@/config/modules";
 import { formatDate, userDisplayName, userInitials } from "@/lib/format";
+import { isSafeInputUrl } from "@/lib/sanitize";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,11 +18,14 @@ import {
 import StatusBadge from "@/components/StatusBadge";
 import { AccessStatusBadge, RoleBadge, VerificationBadge } from "@/components/UserBadges";
 
-export function UserDetailModal({ user, open, onOpenChange }) {
+export function UserDetailModal({ user, open, onOpenChange, actions = null }) {
   if (!user) return null;
 
   const displayName = userDisplayName(user);
   const initials = userInitials(user, "US");
+  const avatarSrc = isSafeInputUrl(user.avatar?.url, { allowRelative: true })
+    ? user.avatar.url
+    : undefined;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -27,7 +33,7 @@ export function UserDetailModal({ user, open, onOpenChange }) {
         <DialogHeader>
           <div className="flex items-center gap-4">
             <Avatar className="size-14 border shadow-xs">
-              <AvatarImage src={user.avatar?.url} alt={displayName} />
+              <AvatarImage src={avatarSrc} alt={displayName} />
               <AvatarFallback className="text-base font-bold bg-primary/10 text-primary">
                 {initials}
               </AvatarFallback>
@@ -126,6 +132,29 @@ export function UserDetailModal({ user, open, onOpenChange }) {
                   </p>
                 </div>
               )}
+              <div className="pt-2 border-t space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground flex items-center gap-1.5">
+                    <Layers className="size-3.5" /> Assigned Modules
+                  </span>
+                  <Badge variant="outline" className="font-mono text-[11px]">
+                    {formatModuleSummary(user)}
+                  </Badge>
+                </div>
+                {user.role === "admin" && Array.isArray(user.assignedModules) && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {user.assignedModules.length > 0 ? (
+                      user.assignedModules.map((mod) => (
+                        <Badge key={mod} variant="secondary" className="text-[11px] font-mono">
+                          {mod}
+                        </Badge>
+                      ))
+                    ) : (
+                      <span className="text-xs text-muted-foreground">No modules assigned</span>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
@@ -153,7 +182,8 @@ export function UserDetailModal({ user, open, onOpenChange }) {
           )}
         </div>
 
-        <DialogFooter className="border-t pt-3">
+        <DialogFooter className="flex-wrap gap-2 sm:justify-between border-t pt-3">
+          <div className="flex flex-wrap items-center gap-2">{actions}</div>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Close
           </Button>

@@ -11,7 +11,6 @@ import {
   Clock,
   Copy,
   Eye,
-  FileText,
   MoreHorizontal,
   RefreshCw,
   Search,
@@ -59,7 +58,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import StatusBadge from "@/components/StatusBadge";
-import { PaymentMethodBadge, PaymentProofModal } from "@/components/PaymentProofModal";
+import { PaymentProofModal } from "@/components/PaymentProofModal";
 
 export default function PaymentsPage() {
   const token = useSelector((state) => state.auth?.token);
@@ -378,15 +377,11 @@ export default function PaymentsPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[140px]">Payment #</TableHead>
-                <TableHead className="w-[130px]">Order #</TableHead>
+                <TableHead className="w-[170px]">Payment #</TableHead>
                 <TableHead>Customer</TableHead>
-                <TableHead>Method</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
-                <TableHead className="text-center">Receipt</TableHead>
-                <TableHead>Verification</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="w-12 text-right">Actions</TableHead>
+                <TableHead className="w-[70px] text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -398,22 +393,10 @@ export default function PaymentsPage() {
                       <Skeleton className="h-4 w-24" />
                     </TableCell>
                     <TableCell>
-                      <Skeleton className="h-4 w-20" />
-                    </TableCell>
-                    <TableCell>
                       <Skeleton className="h-4 w-28" />
                     </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-6 w-24 rounded-full" />
-                    </TableCell>
                     <TableCell className="text-right">
-                      <Skeleton className="h-4 w-16 ml-auto" />
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <Skeleton className="h-6 w-16 rounded-full mx-auto" />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-6 w-16 rounded-full" />
+                      <Skeleton className="h-4 w-20 ml-auto" />
                     </TableCell>
                     <TableCell>
                       <Skeleton className="h-6 w-16 rounded-full" />
@@ -426,7 +409,7 @@ export default function PaymentsPage() {
 
               {!loading && !payments.length && (
                 <TableRow>
-                  <TableCell colSpan={9} className="h-36 text-center text-muted-foreground text-sm">
+                  <TableCell colSpan={5} className="h-36 text-center text-muted-foreground text-sm">
                     No payment transactions found matching the selected filters.
                   </TableCell>
                 </TableRow>
@@ -448,13 +431,10 @@ export default function PaymentsPage() {
                       >
                         {p.paymentNumber}
                       </button>
-                      <span className="block text-[10px] text-muted-foreground font-sans">
-                        {formatDate(p.createdAt)}
+                      <span className="block text-[11px] text-muted-foreground font-sans font-normal">
+                        Order {p.order?.orderNumber || shortId(p.order)}
+                        {hasProof ? ` · Proof (${p.proofs.length})` : ""}
                       </span>
-                    </TableCell>
-
-                    <TableCell className="font-mono text-xs">
-                      {p.order?.orderNumber || shortId(p.order)}
                     </TableCell>
 
                     <TableCell className="text-xs">
@@ -463,37 +443,18 @@ export default function PaymentsPage() {
                           `${p.user?.firstName || ""} ${p.user?.lastName || ""}`.trim() ||
                           "Customer"}
                       </span>
-                      <span className="text-[11px] text-muted-foreground block truncate max-w-[160px]">
-                        {p.user?.email || p.user?.primaryPhone || "No contact"}
+                      <span className="text-[11px] text-muted-foreground block">
+                        {formatDate(p.createdAt)}
                       </span>
                     </TableCell>
 
-                    <TableCell>
-                      <PaymentMethodBadge method={p.method} />
-                    </TableCell>
-
-                    <TableCell className="text-right font-semibold text-xs text-foreground">
-                      {formatCurrency(p.amount, p.currency)}
-                    </TableCell>
-
-                    <TableCell className="text-center">
-                      {hasProof ? (
-                        <button
-                          type="button"
-                          className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 cursor-pointer"
-                          onClick={() => setInspectingPayment(p)}
-                          title="View proof receipt screenshot"
-                        >
-                          <FileText className="size-3" />
-                          <span>Proof ({p.proofs.length})</span>
-                        </button>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">None</span>
-                      )}
-                    </TableCell>
-
-                    <TableCell>
-                      <StatusBadge value={p.verification?.status || "pending"} />
+                    <TableCell className="text-right">
+                      <span className="block font-semibold text-xs text-foreground tabular-nums">
+                        {formatCurrency(p.amount, p.currency)}
+                      </span>
+                      <span className="block text-[11px] text-muted-foreground uppercase">
+                        {p.method}
+                      </span>
                     </TableCell>
 
                     <TableCell>

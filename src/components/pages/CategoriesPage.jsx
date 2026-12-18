@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   ChevronLeft,
   ChevronRight,
+  Eye,
   FolderTree,
   Layers,
   Loader2,
@@ -33,6 +34,7 @@ import {
 import { humanize } from "@/lib/format";
 import { isSafeInputUrl, sanitizePlainText } from "@/lib/sanitize";
 import { ImageUpload } from "@/components/common/ImageUpload";
+import { RecordDetailDialog } from "@/components/common/RecordDetailDialog";
 import {
   Table,
   TableBody,
@@ -126,9 +128,10 @@ export default function CategoriesPage() {
   const [formErrors, setFormErrors] = React.useState({});
   const [submitting, setSubmitting] = React.useState(false);
 
-  // Soft Delete / Conflict Dialog states
+  // Soft Delete / Conflict / Detail Dialog states
   const [deleteTarget, setDeleteTarget] = React.useState(null);
   const [conflictTarget, setConflictTarget] = React.useState(null);
+  const [detailCategorySnapshot, setDetailCategorySnapshot] = React.useState(null);
   const [actionPending, setActionPending] = React.useState(false);
 
   // Debounce search
@@ -188,6 +191,12 @@ export default function CategoriesPage() {
     () => categories.filter((c) => !c.parentCategory && !c.isDeleted),
     [categories],
   );
+  const detailCategory = React.useMemo(() => {
+    if (!detailCategorySnapshot) return null;
+    return (
+      categories.find((item) => item._id === detailCategorySnapshot._id) || detailCategorySnapshot
+    );
+  }, [categories, detailCategorySnapshot]);
 
   // Quick Toggle Active State
   const handleToggleActive = async (cat) => {
@@ -589,13 +598,10 @@ export default function CategoriesPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[260px]">Category</TableHead>
-                <TableHead>Hierarchy / Parent</TableHead>
-                <TableHead>Type & Gender</TableHead>
-                <TableHead className="text-center">Order</TableHead>
-                <TableHead className="text-center">Featured</TableHead>
-                <TableHead className="text-center">Active</TableHead>
-                <TableHead className="w-[80px] text-right">Actions</TableHead>
+                <TableHead className="w-[320px]">Category</TableHead>
+                <TableHead>Parent</TableHead>
+                <TableHead className="text-center">Status</TableHead>
+                <TableHead className="w-[72px] text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -603,23 +609,14 @@ export default function CategoriesPage() {
                 Array.from({ length: 5 }).map((_, idx) => (
                   <TableRow key={idx}>
                     <TableCell>
-                      <Skeleton className="h-5 w-36 mb-1" />
+                      <Skeleton className="h-5 w-40 mb-1" />
                       <Skeleton className="h-3 w-28" />
                     </TableCell>
                     <TableCell>
                       <Skeleton className="h-5 w-24" />
                     </TableCell>
                     <TableCell>
-                      <Skeleton className="h-5 w-28" />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-5 w-10 mx-auto" />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-6 w-12 mx-auto" />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-6 w-12 mx-auto" />
+                      <Skeleton className="h-5 w-16 mx-auto" />
                     </TableCell>
                     <TableCell>
                       <Skeleton className="h-8 w-8 ml-auto" />
@@ -628,7 +625,7 @@ export default function CategoriesPage() {
                 ))
               ) : categories.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="h-44 text-center">
+                  <TableCell colSpan={4} className="h-44 text-center">
                     <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
                       <FolderTree className="size-8 stroke-[1.5]" />
                       <p className="text-sm font-medium">No categories found</p>
@@ -673,18 +670,17 @@ export default function CategoriesPage() {
                               <Tag className="size-4 text-muted-foreground" />
                             )}
                           </div>
-                          <div className="space-y-0.5">
-                            <p className="text-sm font-semibold text-foreground line-clamp-1">
+                          <div className="min-w-0 space-y-0.5">
+                            <button
+                              type="button"
+                              onClick={() => setDetailCategorySnapshot(cat)}
+                              className="text-left text-sm font-semibold text-foreground hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm line-clamp-1"
+                            >
                               {cat.name}
-                            </p>
-                            <span className="font-mono text-[11px] text-muted-foreground">
+                            </button>
+                            <span className="block font-mono text-[11px] text-muted-foreground">
                               /{cat.slug}
                             </span>
-                            {cat.description && (
-                              <p className="text-[11px] text-muted-foreground line-clamp-1">
-                                {cat.description}
-                              </p>
-                            )}
                           </div>
                         </div>
                       </TableCell>
@@ -692,12 +688,9 @@ export default function CategoriesPage() {
                       {/* Parent Hierarchy */}
                       <TableCell>
                         {cat.parentCategory ? (
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-xs text-muted-foreground">└ Under:</span>
-                            <Badge variant="outline" className="text-xs font-medium">
-                              {cat.parentCategory?.name || "Parent Category"}
-                            </Badge>
-                          </div>
+                          <Badge variant="outline" className="text-xs font-medium">
+                            {cat.parentCategory?.name || "Parent Category"}
+                          </Badge>
                         ) : (
                           <Badge variant="secondary" className="text-[11px] font-medium">
                             Root Category
@@ -705,46 +698,17 @@ export default function CategoriesPage() {
                         )}
                       </TableCell>
 
-                      {/* Classification */}
-                      <TableCell>
-                        <div className="flex flex-wrap items-center gap-1">
-                          <Badge variant="outline" className="text-[11px]">
-                            {humanize(cat.type)}
-                          </Badge>
-                          <Badge variant="outline" className="text-[11px] text-muted-foreground">
-                            {humanize(cat.gender)}
-                          </Badge>
-                        </div>
-                      </TableCell>
-
-                      {/* Sort Order */}
-                      <TableCell className="text-center font-mono text-xs">
-                        {cat.sortOrder ?? 0}
-                      </TableCell>
-
-                      {/* Featured Toggle */}
+                      {/* Status */}
                       <TableCell className="text-center">
-                        <Switch
-                          size="sm"
-                          checked={Boolean(cat.isFeatured)}
-                          onCheckedChange={() => handleToggleFeatured(cat)}
-                          disabled={cat.isDeleted}
-                        />
-                      </TableCell>
-
-                      {/* Active Status */}
-                      <TableCell className="text-center">
-                        <div className="flex flex-col items-center justify-center gap-1">
-                          {cat.isDeleted ? (
-                            <Badge variant="destructive">Archived</Badge>
-                          ) : (
-                            <Switch
-                              size="sm"
-                              checked={Boolean(cat.isActive)}
-                              onCheckedChange={() => handleToggleActive(cat)}
-                            />
-                          )}
-                        </div>
+                        {cat.isDeleted ? (
+                          <Badge variant="destructive">Archived</Badge>
+                        ) : cat.isActive !== false ? (
+                          <Badge className="bg-emerald-600 text-white hover:bg-emerald-600">
+                            Active
+                          </Badge>
+                        ) : (
+                          <Badge variant="secondary">Inactive</Badge>
+                        )}
                       </TableCell>
 
                       {/* Actions */}
@@ -763,6 +727,10 @@ export default function CategoriesPage() {
                           <DropdownMenuContent align="end" className="w-48">
                             <DropdownMenuLabel>Category Actions</DropdownMenuLabel>
                             <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => setDetailCategorySnapshot(cat)}>
+                              <Eye className="mr-2 size-4" />
+                              View Details
+                            </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleOpenEdit(cat)}>
                               <Pencil className="mr-2 size-4" />
                               Edit Category
@@ -1087,6 +1055,139 @@ export default function CategoriesPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Category Detail Modal */}
+      <RecordDetailDialog
+        open={Boolean(detailCategory)}
+        onOpenChange={(open) => !open && setDetailCategorySnapshot(null)}
+        title={detailCategory?.name || "Category Details"}
+        subtitle={detailCategory?.slug ? `/${detailCategory.slug}` : undefined}
+        imageUrl={detailCategory?.image?.url}
+        badges={
+          detailCategory ? (
+            <>
+              {detailCategory.isDeleted ? (
+                <Badge variant="destructive">Archived</Badge>
+              ) : detailCategory.isActive !== false ? (
+                <Badge className="bg-emerald-600 text-white hover:bg-emerald-600">Active</Badge>
+              ) : (
+                <Badge variant="secondary">Inactive</Badge>
+              )}
+              {detailCategory.isFeatured && <Badge variant="outline">Featured</Badge>}
+            </>
+          ) : null
+        }
+        fields={
+          detailCategory
+            ? [
+                {
+                  label: "Parent",
+                  value: detailCategory.parentCategory?.name || "Root Category",
+                },
+                { label: "Type", value: humanize(detailCategory.type) },
+                { label: "Gender", value: humanize(detailCategory.gender) },
+                { label: "Sort Order", value: String(detailCategory.sortOrder ?? 0), mono: true },
+                {
+                  label: "Slug",
+                  value: detailCategory.slug ? `/${detailCategory.slug}` : "—",
+                  mono: true,
+                },
+              ]
+            : []
+        }
+        footer={
+          detailCategory ? (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const target = detailCategory;
+                  setDetailCategorySnapshot(null);
+                  handleOpenEdit(target);
+                }}
+              >
+                <Pencil className="mr-1.5 size-3.5" />
+                Edit Category
+              </Button>
+              {!detailCategory.parentCategory && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const target = detailCategory;
+                    setDetailCategorySnapshot(null);
+                    handleOpenCreate(target);
+                  }}
+                >
+                  <Plus className="mr-1.5 size-3.5" />
+                  Add Subcategory
+                </Button>
+              )}
+              {detailCategory.isDeleted ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleRestoreCategory(detailCategory)}
+                >
+                  <RotateCcw className="mr-1.5 size-3.5" />
+                  Restore Category
+                </Button>
+              ) : (
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => {
+                    const target = detailCategory;
+                    setDetailCategorySnapshot(null);
+                    setDeleteTarget(target);
+                  }}
+                >
+                  <Trash2 className="mr-1.5 size-3.5" />
+                  Archive Category
+                </Button>
+              )}
+            </>
+          ) : null
+        }
+      >
+        {detailCategory && (
+          <div className="space-y-3">
+            {detailCategory.description && (
+              <div className="rounded-lg border bg-muted/20 p-3">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground mb-1">
+                  Description
+                </p>
+                <p className="text-sm text-foreground">{detailCategory.description}</p>
+              </div>
+            )}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="flex items-center justify-between rounded-lg border px-3 py-2.5">
+                <div>
+                  <p className="text-sm font-medium">Featured</p>
+                  <p className="text-xs text-muted-foreground">Highlight in storefront discovery</p>
+                </div>
+                <Switch
+                  checked={Boolean(detailCategory.isFeatured)}
+                  onCheckedChange={() => handleToggleFeatured(detailCategory)}
+                  disabled={detailCategory.isDeleted}
+                />
+              </div>
+              <div className="flex items-center justify-between rounded-lg border px-3 py-2.5">
+                <div>
+                  <p className="text-sm font-medium">Active Status</p>
+                  <p className="text-xs text-muted-foreground">Visible in storefront navigation</p>
+                </div>
+                <Switch
+                  checked={Boolean(detailCategory.isActive)}
+                  onCheckedChange={() => handleToggleActive(detailCategory)}
+                  disabled={detailCategory.isDeleted}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+      </RecordDetailDialog>
     </div>
   );
 }

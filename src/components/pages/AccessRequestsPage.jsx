@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Eye,
+  MoreHorizontal,
   RefreshCw,
   Search,
   Shield,
@@ -20,11 +21,18 @@ import {
 import { toast } from "sonner";
 
 import { userApi } from "@/api/userApi";
-import { formatDate } from "@/lib/format";
 import { sanitizePlainText } from "@/lib/sanitize";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -293,12 +301,10 @@ export default function AccessRequestsPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[280px]">Applicant</TableHead>
+              <TableHead className="w-[300px]">Applicant</TableHead>
               <TableHead>Requested Role</TableHead>
-              <TableHead>Requested At</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Review Notes</TableHead>
-              <TableHead className="text-right w-[180px]">Actions</TableHead>
+              <TableHead className="text-right w-[70px]">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -318,22 +324,16 @@ export default function AccessRequestsPage() {
                     <Skeleton className="h-5 w-20" />
                   </TableCell>
                   <TableCell>
-                    <Skeleton className="h-4 w-24" />
-                  </TableCell>
-                  <TableCell>
                     <Skeleton className="h-5 w-24" />
                   </TableCell>
                   <TableCell>
-                    <Skeleton className="h-4 w-40" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-8 w-24 ml-auto" />
+                    <Skeleton className="h-8 w-8 ml-auto" />
                   </TableCell>
                 </TableRow>
               ))
             ) : requests.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="h-48 text-center text-muted-foreground">
+                <TableCell colSpan={4} className="h-48 text-center text-muted-foreground">
                   <div className="flex flex-col items-center justify-center gap-2">
                     <UserCheck className="size-8 text-muted-foreground/60" />
                     <p className="text-sm font-medium">
@@ -367,17 +367,21 @@ export default function AccessRequestsPage() {
                   <TableRow key={user._id}>
                     <TableCell>
                       <div className="flex items-center gap-3">
-                        <Avatar className="size-9 border">
+                        <Avatar className="size-9 border shrink-0">
                           <AvatarImage src={user.avatar?.url} alt={name} />
                           <AvatarFallback className="text-xs font-semibold bg-primary/10 text-primary">
                             {initials}
                           </AvatarFallback>
                         </Avatar>
-                        <div className="grid leading-tight">
-                          <span className="font-medium text-foreground truncate max-w-[180px]">
+                        <div className="grid leading-tight min-w-0">
+                          <button
+                            type="button"
+                            onClick={() => setDetailUser(user)}
+                            className="text-left font-medium text-foreground truncate max-w-[210px] hover:underline cursor-pointer"
+                          >
                             {name}
-                          </span>
-                          <span className="text-xs text-muted-foreground font-mono truncate max-w-[180px]">
+                          </button>
+                          <span className="text-xs text-muted-foreground font-mono truncate max-w-[210px]">
                             {user.email}
                           </span>
                         </div>
@@ -388,72 +392,56 @@ export default function AccessRequestsPage() {
                       <RoleBadge role={user.dashboardAccess?.requestedRole || "admin"} />
                     </TableCell>
 
-                    <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                      {formatDate(user.dashboardAccess?.requestedAt || user.createdAt)}
-                    </TableCell>
-
                     <TableCell>
                       <AccessStatusBadge status={accessStatus} />
                     </TableCell>
 
-                    <TableCell className="text-xs text-muted-foreground max-w-[200px] truncate">
-                      {user.dashboardAccess?.reviewNotes ? (
-                        <span className="italic">"{user.dashboardAccess.reviewNotes}"</span>
-                      ) : (
-                        "—"
-                      )}
-                    </TableCell>
-
                     <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-8"
-                          title="View Details"
-                          onClick={() => setDetailUser(user)}
-                        >
-                          <Eye className="size-4" />
-                        </Button>
-
-                        {isPending && (
-                          <>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="h-8 border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/50"
-                              disabled={!isSuperAdmin}
-                              onClick={() => {
-                                if (!isSuperAdmin) {
-                                  toast.error("Super Admin privileges required to approve");
-                                  return;
-                                }
-                                setApproveUser(user);
-                              }}
-                            >
-                              <CheckCircle2 className="size-3.5 mr-1" />
-                              Approve
-                            </Button>
-
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="h-8 border-destructive/40 text-destructive hover:bg-destructive/10"
-                              disabled={!isSuperAdmin}
-                              onClick={() => {
-                                if (!isSuperAdmin) {
-                                  toast.error("Super Admin privileges required to reject");
-                                  return;
-                                }
-                                setRejectUser(user);
-                              }}
-                            >
-                              <XCircle className="size-3.5 mr-1" />
-                              Reject
-                            </Button>
-                          </>
-                        )}
-                      </div>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="size-8">
+                            <MoreHorizontal className="size-4" />
+                            <span className="sr-only">Open actions</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-44">
+                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          <DropdownMenuItem onClick={() => setDetailUser(user)}>
+                            <Eye className="mr-2 size-4" /> View Details
+                          </DropdownMenuItem>
+                          {isPending && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                disabled={!isSuperAdmin}
+                                className="text-emerald-600 focus:text-emerald-700 font-medium"
+                                onClick={() => {
+                                  if (!isSuperAdmin) {
+                                    toast.error("Super Admin privileges required to approve");
+                                    return;
+                                  }
+                                  setApproveUser(user);
+                                }}
+                              >
+                                <CheckCircle2 className="mr-2 size-4" /> Approve Access
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                disabled={!isSuperAdmin}
+                                className="text-destructive focus:text-destructive font-medium"
+                                onClick={() => {
+                                  if (!isSuperAdmin) {
+                                    toast.error("Super Admin privileges required to reject");
+                                    return;
+                                  }
+                                  setRejectUser(user);
+                                }}
+                              >
+                                <XCircle className="mr-2 size-4" /> Reject Access
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </TableCell>
                   </TableRow>
                 );
@@ -499,6 +487,34 @@ export default function AccessRequestsPage() {
         user={detailUser}
         open={Boolean(detailUser)}
         onOpenChange={(open) => !open && setDetailUser(null)}
+        actions={
+          detailUser?.dashboardAccess?.status === "pending" &&
+          isSuperAdmin && (
+            <>
+              <Button
+                size="sm"
+                onClick={() => {
+                  const target = detailUser;
+                  setDetailUser(null);
+                  setApproveUser(target);
+                }}
+              >
+                <CheckCircle2 className="mr-1.5 size-3.5" /> Approve Access
+              </Button>
+              <Button
+                size="sm"
+                variant="destructive"
+                onClick={() => {
+                  const target = detailUser;
+                  setDetailUser(null);
+                  setRejectUser(target);
+                }}
+              >
+                <XCircle className="mr-1.5 size-3.5" /> Reject Access
+              </Button>
+            </>
+          )
+        }
       />
 
       <ApproveAccessModal

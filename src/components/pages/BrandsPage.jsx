@@ -1,12 +1,31 @@
 "use client";
 
 import * as React from "react";
-import { Plus, RefreshCw, Search, Trash2, RotateCcw, Pencil, Sparkles } from "lucide-react";
+import {
+  Eye,
+  MoreHorizontal,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+  RotateCcw,
+  Pencil,
+  Sparkles,
+} from "lucide-react";
 import { toast } from "sonner";
 import { brandApi } from "@/api/brandApi";
 import { useSelector } from "react-redux";
 import { isSafeInputUrl } from "@/lib/sanitize";
 import { ImageUpload } from "@/components/common/ImageUpload";
+import { RecordDetailDialog } from "@/components/common/RecordDetailDialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -58,6 +77,7 @@ export default function BrandsPage() {
   const [debouncedSearch, setDebouncedSearch] = React.useState("");
   const [includeDeleted, setIncludeDeleted] = React.useState(false);
   const [dialogOpen, setDialogOpen] = React.useState(false);
+  const [detailBrand, setDetailBrand] = React.useState(null);
   const [editing, setEditing] = React.useState(null);
   const [form, setForm] = React.useState(EMPTY_FORM);
   const [saving, setSaving] = React.useState(false);
@@ -252,17 +272,15 @@ export default function BrandsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Brand</TableHead>
-                <TableHead>Slug</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Marquee</TableHead>
-                <TableHead>Order</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead className="w-[70px] text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {brands.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
                     {loading ? "Loading brands..." : "No brands found. Add your first brand."}
                   </TableCell>
                 </TableRow>
@@ -277,18 +295,21 @@ export default function BrandsPage() {
                             src={brand.logoUrl}
                             alt={brand.name}
                             loading="lazy"
-                            className="h-6 w-10 object-contain border bg-background p-0.5"
+                            className="h-6 w-10 object-contain border bg-background p-0.5 shrink-0"
                           />
                         ) : (
-                          <div className="h-6 w-10 flex items-center justify-center border text-[10px] font-mono text-muted-foreground">
+                          <div className="h-6 w-10 flex items-center justify-center border text-[10px] font-mono text-muted-foreground shrink-0">
                             TEXT
                           </div>
                         )}
-                        <span>{brand.name}</span>
+                        <button
+                          type="button"
+                          onClick={() => setDetailBrand(brand)}
+                          className="text-left font-medium hover:underline cursor-pointer truncate max-w-[200px]"
+                        >
+                          {brand.name}
+                        </button>
                       </div>
-                    </TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground">
-                      {brand.slug}
                     </TableCell>
                     <TableCell>
                       {brand.isDeleted ? (
@@ -308,39 +329,41 @@ export default function BrandsPage() {
                         <span className="text-xs text-muted-foreground">Hidden</span>
                       )}
                     </TableCell>
-                    <TableCell className="font-mono text-xs">{brand.sortOrder ?? 0}</TableCell>
-                    <TableCell className="text-right space-x-1">
-                      {!brand.isDeleted ? (
-                        <>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => openEdit(brand)}
-                            aria-label={`Edit ${brand.name}`}
-                          >
-                            <Pencil className="size-4" />
+                    <TableCell className="text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="size-8">
+                            <MoreHorizontal className="size-4" />
+                            <span className="sr-only">Open actions</span>
                           </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            disabled={actionBusy}
-                            onClick={() => setPendingAction({ type: "delete", brand })}
-                            aria-label={`Delete ${brand.name}`}
-                          >
-                            <Trash2 className="size-4 text-destructive" />
-                          </Button>
-                        </>
-                      ) : (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          disabled={actionBusy}
-                          onClick={() => setPendingAction({ type: "restore", brand })}
-                          aria-label={`Restore ${brand.name}`}
-                        >
-                          <RotateCcw className="size-4" />
-                        </Button>
-                      )}
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-40">
+                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          <DropdownMenuItem onClick={() => setDetailBrand(brand)}>
+                            <Eye className="mr-2 size-4" /> Inspect Details
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => openEdit(brand)}>
+                            <Pencil className="mr-2 size-4" /> Edit Brand
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          {!brand.isDeleted ? (
+                            <DropdownMenuItem
+                              disabled={actionBusy}
+                              className="text-destructive focus:text-destructive"
+                              onClick={() => setPendingAction({ type: "delete", brand })}
+                            >
+                              <Trash2 className="mr-2 size-4" /> Delete
+                            </DropdownMenuItem>
+                          ) : (
+                            <DropdownMenuItem
+                              disabled={actionBusy}
+                              onClick={() => setPendingAction({ type: "restore", brand })}
+                            >
+                              <RotateCcw className="mr-2 size-4" /> Restore
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </TableCell>
                   </TableRow>
                 ))
@@ -349,6 +372,92 @@ export default function BrandsPage() {
           </Table>
         </CardContent>
       </Card>
+
+      <RecordDetailDialog
+        open={Boolean(detailBrand)}
+        onOpenChange={(open) => !open && setDetailBrand(null)}
+        title={detailBrand?.name}
+        subtitle={detailBrand?.slug ? `Slug: /${detailBrand.slug}` : undefined}
+        imageUrl={detailBrand?.logoUrl}
+        imageAlt={detailBrand?.name}
+        badges={
+          detailBrand && (
+            <>
+              <Badge
+                variant={
+                  detailBrand.isDeleted
+                    ? "destructive"
+                    : detailBrand.isActive
+                      ? "default"
+                      : "secondary"
+                }
+              >
+                {detailBrand.isDeleted ? "Deleted" : detailBrand.isActive ? "Active" : "Inactive"}
+              </Badge>
+              <Badge variant="outline">
+                {detailBrand.showInMarquee ? "Shown in Marquee" : "Hidden from Marquee"}
+              </Badge>
+            </>
+          )
+        }
+        fields={
+          detailBrand
+            ? [
+                { label: "Slug", value: detailBrand.slug, mono: true },
+                { label: "Sort Order", value: String(detailBrand.sortOrder ?? 0), mono: true },
+                {
+                  label: "Storefront Link",
+                  value: detailBrand.href || `/shop?brand=${encodeURIComponent(detailBrand.name)}`,
+                  mono: true,
+                  fullWidth: true,
+                },
+              ]
+            : []
+        }
+        footer={
+          detailBrand && (
+            <>
+              <Button
+                size="sm"
+                onClick={() => {
+                  const target = detailBrand;
+                  setDetailBrand(null);
+                  openEdit(target);
+                }}
+              >
+                <Pencil className="mr-1.5 size-3.5" /> Edit Brand
+              </Button>
+              {!detailBrand.isDeleted ? (
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  disabled={actionBusy}
+                  onClick={() => {
+                    const target = detailBrand;
+                    setDetailBrand(null);
+                    setPendingAction({ type: "delete", brand: target });
+                  }}
+                >
+                  <Trash2 className="mr-1.5 size-3.5" /> Delete
+                </Button>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={actionBusy}
+                  onClick={() => {
+                    const target = detailBrand;
+                    setDetailBrand(null);
+                    setPendingAction({ type: "restore", brand: target });
+                  }}
+                >
+                  <RotateCcw className="mr-1.5 size-3.5" /> Restore
+                </Button>
+              )}
+            </>
+          )
+        }
+      />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>

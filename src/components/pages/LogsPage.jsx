@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Eye,
+  MoreHorizontal,
   RefreshCw,
   ShieldAlert,
   Terminal,
@@ -23,9 +24,18 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Select,
   SelectContent,
@@ -56,18 +66,6 @@ const LEVEL_BADGE_MAP = {
   info: "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
 };
 
-const CATEGORY_BADGE_MAP = {
-  action: "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400",
-  error: "border-destructive/40 bg-destructive/10 text-destructive",
-  security: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400",
-};
-
-const SOURCE_BADGE_MAP = {
-  backend: "border-slate-500/30 bg-slate-500/10 text-slate-700 dark:text-slate-300",
-  dashboard: "border-purple-500/30 bg-purple-500/10 text-purple-700 dark:text-purple-300",
-  frontend: "border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-300",
-};
-
 function formatLogLocation(entry) {
   const loc = entry?.location || {};
   const parts = [loc.city, loc.region, loc.country].filter(Boolean);
@@ -89,12 +87,6 @@ function formatLogTime(entry) {
       second: "2-digit",
     }),
   };
-}
-
-function formatSystemSummary(entry) {
-  const sys = entry?.systemConfig || {};
-  const client = [sys.os, sys.browser].filter((v) => v && v !== "Unknown").join(" · ");
-  return client || sys.deviceType || "API Client";
 }
 
 export default function LogsPage() {
@@ -368,22 +360,19 @@ export default function LogsPage() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead>Event</TableHead>
                 <TableHead>Time</TableHead>
-                <TableHead>Source &amp; Category</TableHead>
-                <TableHead>Action &amp; Route</TableHead>
-                <TableHead>Location &amp; System</TableHead>
-                <TableHead>Actor</TableHead>
                 <TableHead>State</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead className="w-[72px] text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableSkeleton rows={6} columns={7} fullRow />
+                <TableSkeleton rows={6} columns={4} fullRow />
               ) : logs.length === 0 ? (
                 <AdminEmptyState
                   variant="table-row"
-                  colSpan={7}
+                  colSpan={4}
                   icon={Terminal}
                   title="No matching log entries found."
                 />
@@ -393,52 +382,31 @@ export default function LogsPage() {
                   const isResolved = entry.status === "resolved";
                   return (
                     <TableRow key={entry._id} className={isResolved ? "opacity-75" : ""}>
-                      <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                        <div className="font-medium text-foreground">{timeMeta.date}</div>
-                        <div className="font-mono text-[10px]">{timeMeta.time}</div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap items-center gap-1">
-                          <Badge
-                            variant="outline"
-                            className={SOURCE_BADGE_MAP[entry.source || "backend"] || ""}
+                      <TableCell className="max-w-md">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            aria-label={`Inspect log ${entry.action || entry._id}`}
+                            onClick={() => setSelectedLog(entry)}
+                            className="text-left font-mono text-xs font-medium text-foreground hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm truncate max-w-[260px]"
                           >
-                            {entry.source || "backend"}
-                          </Badge>
-                          <Badge
-                            variant="outline"
-                            className={CATEGORY_BADGE_MAP[entry.category] || ""}
-                          >
-                            {entry.category}
-                          </Badge>
+                            {entry.action}
+                          </button>
                           <Badge variant="outline" className={LEVEL_BADGE_MAP[entry.level] || ""}>
                             {entry.level}
                           </Badge>
                         </div>
-                      </TableCell>
-                      <TableCell className="max-w-xs">
-                        <div className="truncate font-mono text-xs font-medium">{entry.action}</div>
-                        <div className="truncate text-xs text-muted-foreground">
+                        <div className="truncate text-xs text-muted-foreground mt-0.5">
                           {entry.method ? `${entry.method} ` : ""}
-                          {entry.path || entry.message}
+                          {entry.path || entry.message} • {formatLogLocation(entry)}
                         </div>
                       </TableCell>
-                      <TableCell className="text-xs">
-                        <div className="font-medium">{formatLogLocation(entry)}</div>
-                        <div className="truncate text-[10px] text-muted-foreground">
-                          {formatSystemSummary(entry)}
-                        </div>
+                      <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                        <div className="font-medium text-foreground">{timeMeta.date}</div>
+                        <div className="font-mono text-[10px]">{timeMeta.time}</div>
                       </TableCell>
                       <TableCell className="text-xs">
-                        <div className="font-medium">
-                          {entry.actor?.displayName || entry.actor?.email || "Guest"}
-                        </div>
-                        <div className="text-muted-foreground uppercase text-[10px]">
-                          {entry.actor?.role || "guest"}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-xs">
-                        <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-1.5">
                           <span className="font-mono">{entry.statusCode ?? "—"}</span>
                           <Badge
                             variant="outline"
@@ -453,37 +421,40 @@ export default function LogsPage() {
                         </div>
                       </TableCell>
                       <TableCell className="text-right whitespace-nowrap">
-                        <div className="inline-flex items-center justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            aria-label={`Inspect log ${entry.action || entry._id}`}
-                            onClick={() => setSelectedLog(entry)}
-                          >
-                            <Eye className="size-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            aria-label={`${isResolved ? "Reopen" : "Resolve"} log ${entry.action || entry._id}`}
-                            title={isResolved ? "Reopen log" : "Mark resolved"}
-                            onClick={() => handleToggleResolve(entry)}
-                          >
-                            <CheckCircle2
-                              className={`size-4 ${isResolved ? "text-emerald-600" : ""}`}
-                            />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            aria-label={`Delete log ${entry.action || entry._id}`}
-                            title="Delete log entry"
-                            className="text-destructive hover:text-destructive"
-                            onClick={() => openPasswordPrompt("delete", entry)}
-                          >
-                            <Trash2 className="size-4" />
-                          </Button>
-                        </div>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="size-8"
+                              aria-label={`Log actions for ${entry.action || entry._id}`}
+                            >
+                              <MoreHorizontal className="size-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-48">
+                            <DropdownMenuLabel>Log Actions</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => setSelectedLog(entry)}>
+                              <Eye className="mr-2 size-4" />
+                              Inspect Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleToggleResolve(entry)}>
+                              <CheckCircle2
+                                className={`mr-2 size-4 ${isResolved ? "text-emerald-600" : ""}`}
+                              />
+                              {isResolved ? "Reopen Log" : "Mark Resolved"}
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              onClick={() => openPasswordPrompt("delete", entry)}
+                              className="text-destructive focus:text-destructive"
+                            >
+                              <Trash2 className="mr-2 size-4" />
+                              Delete Log
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </TableCell>
                     </TableRow>
                   );
@@ -628,6 +599,11 @@ export default function LogsPage() {
               )}
             </div>
           )}
+          <DialogFooter>
+            <Button variant="outline" size="sm" onClick={() => setSelectedLog(null)}>
+              Close
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 

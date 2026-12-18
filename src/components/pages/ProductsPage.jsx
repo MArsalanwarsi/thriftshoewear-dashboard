@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  Eye,
   Image as ImageIcon,
   Loader2,
   MoreHorizontal,
@@ -16,6 +17,7 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
+  Sparkles,
   Tag,
   Trash2,
   X,
@@ -26,6 +28,7 @@ import { categoryApi } from "@/api/categoryApi";
 import { productApi } from "@/api/productApi";
 import { formatCurrency, humanize } from "@/lib/format";
 import { isSafeInputUrl } from "@/lib/sanitize";
+import { RecordDetailDialog } from "@/components/common/RecordDetailDialog";
 import {
   Table,
   TableBody,
@@ -126,7 +129,8 @@ export default function ProductsPage() {
   const [productTypeFilter, setProductTypeFilter] = React.useState("__all");
   const [page, setPage] = React.useState(1);
 
-  // Confirmation dialog state
+  // Confirmation & detail modal state
+  const [detailProduct, setDetailProduct] = React.useState(null);
   const [deleteTarget, setDeleteTarget] = React.useState(null);
   const [deleteImpact, setDeleteImpact] = React.useState(null);
   const [impactLoading, setImpactLoading] = React.useState(false);
@@ -247,6 +251,9 @@ export default function ProductsPage() {
       setProducts((current) =>
         current.map((p) => (p._id === product._id ? { ...p, [flagName]: nextVal } : p)),
       );
+      setDetailProduct((curr) =>
+        curr && curr._id === product._id ? { ...curr, [flagName]: nextVal } : curr,
+      );
     } catch (err) {
       toast.error(err.message || `Failed to update ${flagName}`);
     } finally {
@@ -324,10 +331,6 @@ export default function ProductsPage() {
       toast.error(err.message || "Failed to restore product");
     }
   };
-
-  const conditionMap = React.useMemo(() => {
-    return new Map(THRIFT_CONDITIONS.map((c) => [c.value, c]));
-  }, []);
 
   return (
     <div className="space-y-4">
@@ -458,14 +461,10 @@ export default function ProductsPage() {
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="w-[300px]">Product</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead>Thrift Grade</TableHead>
-                <TableHead>Price Range</TableHead>
-                <TableHead>Stock / Variants</TableHead>
-                <TableHead>Highlights</TableHead>
+                <TableHead className="w-[340px]">Product</TableHead>
+                <TableHead>Price</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="w-[80px] text-right">Actions</TableHead>
+                <TableHead className="w-[70px] text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -477,24 +476,12 @@ export default function ProductsPage() {
                         <Skeleton className="size-12 rounded-md" />
                         <div className="space-y-1.5">
                           <Skeleton className="h-4 w-40" />
-                          <Skeleton className="h-3 w-24" />
+                          <Skeleton className="h-3 w-28" />
                         </div>
                       </div>
                     </TableCell>
                     <TableCell>
                       <Skeleton className="h-4 w-20" />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-5 w-24 rounded-full" />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-4 w-16" />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-4 w-20" />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-4 w-16" />
                     </TableCell>
                     <TableCell>
                       <Skeleton className="h-5 w-16 rounded-full" />
@@ -506,7 +493,7 @@ export default function ProductsPage() {
                 ))
               ) : products.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="h-48 text-center">
+                  <TableCell colSpan={4} className="h-48 text-center">
                     <div className="flex flex-col items-center justify-center gap-2">
                       <Tag className="size-8 text-muted-foreground/60" />
                       <p className="text-base font-semibold">No products found</p>
@@ -532,12 +519,6 @@ export default function ProductsPage() {
                 products.map((product) => {
                   const primaryImg =
                     product.images?.find((img) => img.isPrimary) || product.images?.[0];
-                  const conditionInfo = conditionMap.get(product.condition) || {
-                    label: humanize(product.condition),
-                    color: "",
-                  };
-                  const totalStock = product.stockSummary?.availableStock ?? 0;
-                  const variantCount = product.variants?.length || 0;
                   const isArchived = product.isDeleted || product.status === "archived";
 
                   return (
@@ -545,7 +526,7 @@ export default function ProductsPage() {
                       key={product._id}
                       className={isArchived ? "bg-destructive/5 opacity-75" : undefined}
                     >
-                      {/* Product Thumbnail & Name */}
+                      {/* Product Thumbnail & Clickable Name */}
                       <TableCell>
                         <div className="flex items-center gap-3">
                           {primaryImg?.url &&
@@ -553,50 +534,32 @@ export default function ProductsPage() {
                             <img
                               src={primaryImg.url}
                               alt={primaryImg.altText || product.name}
-                              className="size-12 rounded-md object-cover border border-border shadow-2xs"
+                              className="size-12 rounded-md object-cover border border-border shadow-2xs shrink-0"
                               loading="lazy"
                             />
                           ) : (
-                            <div className="size-12 rounded-md bg-muted flex items-center justify-center text-xs font-mono text-muted-foreground border">
+                            <div className="size-12 rounded-md bg-muted flex items-center justify-center text-xs font-mono text-muted-foreground border shrink-0">
                               TSW
                             </div>
                           )}
                           <div className="min-w-0">
-                            <Link
-                              href={`/products/${product._id}`}
-                              className="font-semibold text-foreground hover:underline line-clamp-1 block"
+                            <button
+                              type="button"
+                              onClick={() => setDetailProduct(product)}
+                              className="text-left font-semibold text-foreground hover:underline line-clamp-1 block cursor-pointer"
                             >
                               {product.name}
-                            </Link>
+                            </button>
                             <p className="text-xs text-muted-foreground truncate">
-                              {product.brand || "Thrift Shoe Wear"}{" "}
-                              {product.variants?.[0]?.sku ? `· ${product.variants[0].sku}` : ""}
+                              {product.brand || "Thrift Shoe Wear"} ·{" "}
+                              {product.category?.name || "Uncategorized"}
                             </p>
                           </div>
                         </div>
                       </TableCell>
 
-                      {/* Category */}
-                      <TableCell className="text-sm">
-                        <span className="font-medium text-foreground">
-                          {product.category?.name || "Uncategorized"}
-                        </span>
-                        <p className="text-xs text-muted-foreground capitalize">
-                          {product.productType || "shoes"} · {product.gender || "unisex"}
-                        </p>
-                      </TableCell>
-
-                      {/* Thrift Condition */}
-                      <TableCell>
-                        <span
-                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${conditionInfo.color}`}
-                        >
-                          {conditionInfo.label}
-                        </span>
-                      </TableCell>
-
                       {/* Price Range */}
-                      <TableCell className="text-sm font-medium">
+                      <TableCell className="text-sm font-medium tabular-nums">
                         {product.priceRange?.minSalePrice ? (
                           <div className="flex flex-col">
                             <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
@@ -615,57 +578,6 @@ export default function ProductsPage() {
                         ) : (
                           <span>{formatCurrency(product.priceRange?.minPrice || 0)}</span>
                         )}
-                      </TableCell>
-
-                      {/* Stock & Variants */}
-                      <TableCell className="text-sm">
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            className={`size-2 rounded-full ${
-                              totalStock > 3
-                                ? "bg-emerald-500"
-                                : totalStock > 0
-                                  ? "bg-amber-500"
-                                  : "bg-destructive"
-                            }`}
-                          />
-                          <span className="font-medium">
-                            {totalStock > 0 ? `${totalStock} in stock` : "Sold Out"}
-                          </span>
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                          {variantCount} variant{variantCount !== 1 ? "s" : ""}
-                        </p>
-                      </TableCell>
-
-                      {/* Highlights / Fast Flags */}
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          <button
-                            type="button"
-                            onClick={() => handleToggleFlag(product, "isFeatured")}
-                            className={`cursor-pointer rounded-xs px-1.5 py-0.5 text-[10px] font-semibold transition-colors ${
-                              product.isFeatured
-                                ? "bg-primary text-primary-foreground"
-                                : "bg-muted text-muted-foreground hover:bg-muted/80"
-                            }`}
-                            title="Toggle Featured"
-                          >
-                            Featured
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleToggleFlag(product, "isNewArrival")}
-                            className={`cursor-pointer rounded-xs px-1.5 py-0.5 text-[10px] font-semibold transition-colors ${
-                              product.isNewArrival
-                                ? "bg-sky-500 text-white"
-                                : "bg-muted text-muted-foreground hover:bg-muted/80"
-                            }`}
-                            title="Toggle New Arrival"
-                          >
-                            New
-                          </button>
-                        </div>
                       </TableCell>
 
                       {/* Status Badge */}
@@ -692,8 +604,12 @@ export default function ProductsPage() {
                               <span className="sr-only">Actions</span>
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-44">
+                          <DropdownMenuContent align="end" className="w-48">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuItem onClick={() => setDetailProduct(product)}>
+                              <Eye className="mr-2 size-4" />
+                              Inspect Details
+                            </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() => router.push(`/products/${product._id}`)}
                             >
@@ -709,6 +625,19 @@ export default function ProductsPage() {
                                 <ExternalLink className="mr-2 size-4" />
                                 View on Store
                               </a>
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              onClick={() => handleToggleFlag(product, "isFeatured")}
+                            >
+                              <Sparkles className="mr-2 size-4" />
+                              {product.isFeatured ? "Unfeature" : "Mark Featured"}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => handleToggleFlag(product, "isNewArrival")}
+                            >
+                              <Tag className="mr-2 size-4" />
+                              {product.isNewArrival ? "Remove New Tag" : "Mark New Arrival"}
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             {isArchived ? (
@@ -776,6 +705,154 @@ export default function ProductsPage() {
           </div>
         </CardContent>
       </Card>
+
+      <RecordDetailDialog
+        open={Boolean(detailProduct)}
+        onOpenChange={(open) => !open && setDetailProduct(null)}
+        title={detailProduct?.name}
+        subtitle={
+          detailProduct
+            ? `${detailProduct.brand || "Thrift Shoe Wear"} · /product/${detailProduct.slug || ""}`
+            : undefined
+        }
+        imageUrl={
+          (detailProduct?.images?.find((img) => img.isPrimary) || detailProduct?.images?.[0])?.url
+        }
+        imageAlt={detailProduct?.name}
+        badges={
+          detailProduct && (
+            <>
+              <Badge
+                variant={
+                  detailProduct.status === "active"
+                    ? "success"
+                    : detailProduct.status === "draft"
+                      ? "warning"
+                      : "destructive"
+                }
+              >
+                {humanize(detailProduct.status)}
+              </Badge>
+              <Badge variant="outline">{humanize(detailProduct.condition || "good")}</Badge>
+              {detailProduct.isFeatured && <Badge variant="secondary">Featured</Badge>}
+              {detailProduct.isNewArrival && <Badge variant="secondary">New Arrival</Badge>}
+            </>
+          )
+        }
+        fields={
+          detailProduct
+            ? [
+                {
+                  label: "Category",
+                  value: `${detailProduct.category?.name || "Uncategorized"} (${detailProduct.productType || "shoes"} · ${detailProduct.gender || "unisex"})`,
+                },
+                {
+                  label: "Stock Summary",
+                  value: `${detailProduct.stockSummary?.availableStock ?? 0} in stock (${detailProduct.variants?.length || 0} variants)`,
+                },
+                {
+                  label: "Price",
+                  value: detailProduct.priceRange?.minSalePrice
+                    ? `${formatCurrency(detailProduct.priceRange.minSalePrice)} (Reg: ${formatCurrency(detailProduct.priceRange.minPrice)})`
+                    : formatCurrency(detailProduct.priceRange?.minPrice || 0),
+                },
+                { label: "SKU", value: detailProduct.variants?.[0]?.sku || "N/A", mono: true },
+                ...(detailProduct.conditionNotes
+                  ? [
+                      {
+                        label: "Condition Notes",
+                        value: detailProduct.conditionNotes,
+                        fullWidth: true,
+                      },
+                    ]
+                  : []),
+              ]
+            : []
+        }
+        footer={
+          detailProduct && (
+            <>
+              <Button size="sm" asChild>
+                <Link href={`/products/${detailProduct._id}`}>
+                  <Pencil className="mr-1.5 size-3.5" /> Edit Product
+                </Link>
+              </Button>
+              <Button
+                size="sm"
+                variant={detailProduct.isFeatured ? "secondary" : "outline"}
+                onClick={() => handleToggleFlag(detailProduct, "isFeatured")}
+              >
+                <Sparkles className="mr-1.5 size-3.5" />
+                {detailProduct.isFeatured ? "Featured ✓" : "Mark Featured"}
+              </Button>
+              <Button
+                size="sm"
+                variant={detailProduct.isNewArrival ? "secondary" : "outline"}
+                onClick={() => handleToggleFlag(detailProduct, "isNewArrival")}
+              >
+                <Tag className="mr-1.5 size-3.5" />
+                {detailProduct.isNewArrival ? "New Arrival ✓" : "Mark New"}
+              </Button>
+              {detailProduct.isDeleted || detailProduct.status === "archived" ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    const target = detailProduct;
+                    setDetailProduct(null);
+                    handleRestoreProduct(target);
+                  }}
+                >
+                  <RotateCcw className="mr-1.5 size-3.5 text-emerald-600" /> Restore
+                </Button>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={() => {
+                    const target = detailProduct;
+                    setDetailProduct(null);
+                    openDeleteConfirm(target);
+                  }}
+                >
+                  <Trash2 className="mr-1.5 size-3.5" /> Archive / Delete
+                </Button>
+              )}
+            </>
+          )
+        }
+      >
+        {Array.isArray(detailProduct?.variants) && detailProduct.variants.length > 0 && (
+          <div className="space-y-2">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Variants ({detailProduct.variants.length})
+            </h4>
+            <div className="space-y-1.5 rounded-lg border p-3">
+              {detailProduct.variants.map((v, idx) => (
+                <div
+                  key={v._id || v.sku || idx}
+                  className="flex flex-wrap items-center justify-between gap-2 text-xs border-b last:border-b-0 pb-1.5 last:pb-0"
+                >
+                  <div className="font-mono font-medium text-foreground">
+                    {v.sku || `#${idx + 1}`}{" "}
+                    <span className="font-sans text-muted-foreground">
+                      · {[v.size, v.color, v.condition].filter(Boolean).join(" / ") || "Standard"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3 tabular-nums">
+                    <span className="font-medium">
+                      {formatCurrency(v.salePrice || v.price || 0)}
+                    </span>
+                    <Badge variant="outline" className="text-[10px]">
+                      Qty: {v.stock ?? 0}
+                    </Badge>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </RecordDetailDialog>
 
       {/* Delete / Archive Confirmation Alert Dialog */}
       <AlertDialog
