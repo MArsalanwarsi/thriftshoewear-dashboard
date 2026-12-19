@@ -1,23 +1,19 @@
 import { defaultCache } from "@serwist/next/worker";
-import { Serwist, NetworkFirst, NetworkOnly, CacheFirst, ExpirationPlugin } from "serwist";
+import { Serwist, NetworkOnly, CacheFirst, ExpirationPlugin } from "serwist";
 
-const SENSITIVE_API_SEGMENTS = [
-  "/auth",
-  "/logs",
-  "/users",
-  "/orders",
-  "/payments",
-  "/upload",
-  "/site/dashboard",
-  "/site/settings",
-  "/site/features",
-  "/feedback",
-  "/coupons",
-];
+const isBackendHost = (hostname = "") => {
+  const lower = String(hostname || "").toLowerCase();
+  return lower.includes("thriftshoewear-backend") || lower === "backend.thriftshoewear.com";
+};
 
-const isSensitiveApiPath = (pathname = "") => {
+const isPrivateImagePath = (pathname = "") => {
   const lower = String(pathname || "").toLowerCase();
-  return SENSITIVE_API_SEGMENTS.some((segment) => lower.includes(segment));
+  return (
+    lower.includes("/payments/") ||
+    lower.includes("/receipts/") ||
+    lower.includes("/profiles/") ||
+    lower.includes("/avatars/")
+  );
 };
 
 const serwist = new Serwist({
@@ -26,42 +22,23 @@ const serwist = new Serwist({
   clientsClaim: true,
   navigationPreload: true,
   runtimeCaching: [
-    // Sensitive auth, PII, audit logs & financial APIs must NEVER be stored in browser CacheStorage
+    // Never store API traffic (public or private) in CacheStorage inside the admin portal
     {
-      matcher: ({ url, request }) =>
-        (url.pathname.startsWith("/api/") || url.hostname.includes("thriftshoewear-backend")) &&
-        (request.method !== "GET" || isSensitiveApiPath(url.pathname)),
+      matcher: ({ url }) => url.pathname.startsWith("/api/") || isBackendHost(url.hostname),
       handler: new NetworkOnly(),
     },
-    // Non-sensitive Product & Category Catalog GET requests -> NetworkFirst with offline cache fallback
+    // Private payment receipts, proofs, and user avatars must NEVER enter CacheStorage
     {
       matcher: ({ url, request }) =>
-        request.method === "GET" &&
-        !isSensitiveApiPath(url.pathname) &&
-        (url.pathname.includes("/products") || url.pathname.includes("/categories")),
-      handler: new NetworkFirst({
-        cacheName: "tsw-admin-catalog-cache-v2",
-        networkTimeoutSeconds: 5,
-        plugins: [
-          new ExpirationPlugin({
-            maxEntries: 80,
-            maxAgeSeconds: 24 * 60 * 60,
-          }),
-        ],
-      }),
-    },
-    // All remaining API routes must bypass CacheStorage
-    {
-      matcher: ({ url }) =>
-        url.pathname.startsWith("/api/") || url.hostname.includes("thriftshoewear-backend"),
+        request.destination === "image" && isPrivateImagePath(url.pathname),
       handler: new NetworkOnly(),
     },
-    // Product, User Avatar & Media Images (excluding private payment receipts) -> CacheFirst (up to 150 entries, 7 days)
+    // Non-sensitive product/site media images -> CacheFirst (bounded 7 days)
     {
       matcher: ({ url, request }) =>
-        request.destination === "image" && !url.pathname.toLowerCase().includes("/payments/"),
+        request.destination === "image" && !isPrivateImagePath(url.pathname),
       handler: new CacheFirst({
-        cacheName: "tsw-admin-images-v1",
+        cacheName: "tsw-admin-images-v2",
         plugins: [
           new ExpirationPlugin({
             maxEntries: 150,

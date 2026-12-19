@@ -6,10 +6,31 @@ const configDir = path.dirname(fileURLToPath(import.meta.url))
 const serverApiConfigPath = path.resolve(configDir, "src/lib/serverApiConfig.js")
 const browserApiConfigPath = path.resolve(configDir, "src/lib/browserApiConfig.js")
 
+const R2_PUBLIC_HOST = (
+  process.env.NEXT_PUBLIC_R2_PUBLIC_HOST || "pub-281667bd8ca44962bcc5372e4632e597.r2.dev"
+)
+  .replace(/^https?:\/\//i, "")
+  .replace(/\/+$/, "")
+
+const SECURITY_HEADERS = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains; preload" },
+  { key: "X-Robots-Tag", value: "noindex, nofollow" },
+  {
+    key: "Content-Security-Policy",
+    value: `default-src 'self'; script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com https://challenges.cloudflare.com; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://${R2_PUBLIC_HOST} https://*.thriftshoewear.com https://thriftshoewear.com; media-src 'self' data: blob: https://${R2_PUBLIC_HOST} https://*.thriftshoewear.com; connect-src 'self' https://${R2_PUBLIC_HOST} https://*.r2.cloudflarestorage.com https://challenges.cloudflare.com https://va.vercel-scripts.com https://vitals.vercel-insights.com https://*.vercel-insights.com; frame-src 'self' https://challenges.cloudflare.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests`,
+  },
+]
+
 const withSerwist = withSerwistInit({
   swSrc: "src/app/sw.js",
   swDest: "public/sw.js",
-  cacheOnNavigation: true,
+  cacheOnNavigation: false,
   reloadOnOnline: false,
   disable: process.env.NODE_ENV === "development",
   additionalPrecacheEntries: [{ url: "/~offline", revision: "v1" }],
@@ -33,14 +54,22 @@ const nextConfig = {
   poweredByHeader: false,
   compress: true,
   images: {
+    unoptimized: true,
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 60 * 60 * 24 * 7,
     remotePatterns: [
-      { protocol: "https", hostname: "*.r2.dev" },
-      { protocol: "https", hostname: "*.r2.cloudflarestorage.com" },
+      { protocol: "https", hostname: R2_PUBLIC_HOST },
       { protocol: "https", hostname: "*.thriftshoewear.com" },
       { protocol: "https", hostname: "thriftshoewear.com" },
     ],
+  },
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: SECURITY_HEADERS,
+      },
+    ]
   },
   experimental: {
     optimizePackageImports: [

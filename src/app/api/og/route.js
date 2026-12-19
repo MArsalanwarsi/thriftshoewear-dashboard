@@ -51,7 +51,7 @@ export async function GET() {
           color: "#A39E95",
         }}
       >
-        <span>Next.js 16 App Router • PWA Offline-Ready • Super Admin Governance</span>
+        <span>Authorized Staff Operations Portal</span>
         <span style={{ color: "#FAF8F5", fontWeight: 600 }}>thriftshoewear.com</span>
       </div>
     </div>,

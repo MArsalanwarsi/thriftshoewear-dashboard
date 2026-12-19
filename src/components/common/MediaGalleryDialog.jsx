@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useSelector } from "react-redux";
 import { toast } from "sonner";
 import {
   Check,
@@ -32,6 +33,7 @@ import {
   uploadSingle,
   validateRasterImages,
 } from "@/api/uploadApi";
+import { hasModuleAccess } from "@/config/modules";
 import { compressImageBeforeUpload } from "@/lib/imageCompression";
 import { sanitizePlainText } from "@/lib/sanitize";
 import { SearchInput } from "./AdminFilterBar";
@@ -80,6 +82,16 @@ export function MediaGalleryDialog({
   initialFolder = "all",
   title = "Cloudflare R2 Media Library",
 }) {
+  const currentUser = useSelector((state) => state.auth?.user);
+  const visibleFolders = React.useMemo(
+    () =>
+      FOLDERS.filter((f) => {
+        if (f.id === "payments") return hasModuleAccess(currentUser, "payments");
+        if (f.id === "profiles") return hasModuleAccess(currentUser, "users");
+        return true;
+      }),
+    [currentUser],
+  );
   const [media, setMedia] = React.useState([]);
   const [loading, setLoading] = React.useState(false);
   const [selectedItems, setSelectedItems] = React.useState([]);
@@ -297,7 +309,7 @@ export function MediaGalleryDialog({
 
             <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
               <div className="flex items-center rounded-md border bg-muted/40 p-0.5 text-xs">
-                {FOLDERS.map((f) => (
+                {visibleFolders.map((f) => (
                   <button
                     key={f.id}
                     type="button"

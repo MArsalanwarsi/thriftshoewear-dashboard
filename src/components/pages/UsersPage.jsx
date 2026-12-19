@@ -304,9 +304,19 @@ export default function UsersPage() {
     }
   };
 
-  // Permanent deletion of entire user record (Super Admin only)
+  // Permanent deletion of entire user record (Super Admin only — requires typed email confirmation)
+  const [permanentDeleteEmail, setPermanentDeleteEmail] = React.useState("");
   const handlePermanentDeleteConfirm = async () => {
     if (!permanentDeleteUser) return;
+    if (
+      permanentDeleteEmail.trim().toLowerCase() !==
+      String(permanentDeleteUser.email || "")
+        .trim()
+        .toLowerCase()
+    ) {
+      toast.error("Please type the exact user email to confirm permanent deletion");
+      return;
+    }
     setActionLoading(true);
     try {
       await userApi.deleteUser(permanentDeleteUser._id, { permanent: true }, token);
@@ -314,6 +324,7 @@ export default function UsersPage() {
         `Permanently deleted user ${permanentDeleteUser.displayName || permanentDeleteUser.email}`,
       );
       setPermanentDeleteUser(null);
+      setPermanentDeleteEmail("");
       fetchUsers();
     } catch (err) {
       toast.error(err.message || "Failed to permanently delete user");
@@ -886,7 +897,12 @@ export default function UsersPage() {
 
       <AlertDialog
         open={Boolean(permanentDeleteUser)}
-        onOpenChange={(open) => !open && !actionLoading && setPermanentDeleteUser(null)}
+        onOpenChange={(open) => {
+          if (!open && !actionLoading) {
+            setPermanentDeleteUser(null);
+            setPermanentDeleteEmail("");
+          }
+        }}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -897,10 +913,29 @@ export default function UsersPage() {
               along with their cart and wishlist data from MongoDB. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <div className="space-y-1.5 py-2">
+            <label htmlFor="perm-delete-email" className="text-xs font-medium text-foreground">
+              Type <strong>{permanentDeleteUser?.email}</strong> to confirm
+            </label>
+            <Input
+              id="perm-delete-email"
+              value={permanentDeleteEmail}
+              onChange={(e) => setPermanentDeleteEmail(e.target.value)}
+              placeholder={permanentDeleteUser?.email || "user@example.com"}
+              disabled={actionLoading}
+              autoComplete="off"
+            />
+          </div>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={actionLoading}>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              disabled={actionLoading}
+              disabled={
+                actionLoading ||
+                permanentDeleteEmail.trim().toLowerCase() !==
+                  String(permanentDeleteUser?.email || "")
+                    .trim()
+                    .toLowerCase()
+              }
               onClick={(e) => {
                 e.preventDefault();
                 handlePermanentDeleteConfirm();

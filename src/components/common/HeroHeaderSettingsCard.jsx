@@ -242,8 +242,12 @@ function HeroViewportMediaPanel({
           {trimmedUrl && !videoUploading && (
             <div className="relative overflow-hidden rounded-lg border bg-black">
               <video
-                src={trimmedUrl}
-                poster={posterUrl || undefined}
+                src={sanitizeSafeUrl(trimmedUrl, { allowRelative: true }) || undefined}
+                poster={
+                  posterUrl
+                    ? sanitizeSafeUrl(posterUrl, { allowRelative: true }) || undefined
+                    : undefined
+                }
                 controls
                 muted
                 loop

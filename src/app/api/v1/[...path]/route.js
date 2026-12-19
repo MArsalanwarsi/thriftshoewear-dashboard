@@ -1,5 +1,10 @@
-import crypto from "crypto";
 import { bumpCacheVersions, checkDashboardRateLimit } from "@/lib/redis";
+import {
+  buildSafeTelemetryHeaders,
+  filterForwardedCookies,
+  readBoundedRequestBody,
+  signProxyAuthHeaders,
+} from "@/lib/bffProxyHelpers";
 import {
   PRIMARY_BACKEND_API_URL,
   FALLBACK_BACKEND_API_URL,
@@ -30,82 +35,12 @@ const FORWARD_REQUEST_HEADERS = [
   "x-auth-transport",
   "x-request-id",
   "user-agent",
+  "sec-fetch-site",
+  "referer",
 ];
 
-function firstForwardedIp(raw) {
-  if (!raw || typeof raw !== "string") return "";
-  return raw.split(",")[0].trim();
-}
-
-function isLoopbackOrigin(origin) {
-  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(String(origin || "").trim());
-}
-
-function attachClientTelemetryHeaders(incomingHeaders, outgoingHeaders) {
-  const trustCloudflare = process.env.TRUST_CLOUDFLARE_PROXY === "true";
-  const clientIp = trustCloudflare
-    ? incomingHeaders.get("cf-connecting-ip") ||
-      incomingHeaders.get("true-client-ip") ||
-      firstForwardedIp(incomingHeaders.get("x-vercel-forwarded-for")) ||
-      incomingHeaders.get("x-real-ip") ||
-      firstForwardedIp(incomingHeaders.get("x-forwarded-for"))
-    : firstForwardedIp(incomingHeaders.get("x-vercel-forwarded-for")) ||
-      incomingHeaders.get("x-real-ip") ||
-      firstForwardedIp(incomingHeaders.get("x-forwarded-for"));
-
-  const country =
-    incomingHeaders.get("x-vercel-ip-country") ||
-    incomingHeaders.get("cf-ipcountry") ||
-    incomingHeaders.get("x-country-code") ||
-    "";
-  const region =
-    incomingHeaders.get("x-vercel-ip-country-region") ||
-    incomingHeaders.get("cf-region") ||
-    incomingHeaders.get("x-region") ||
-    "";
-  const city =
-    incomingHeaders.get("x-vercel-ip-city") ||
-    incomingHeaders.get("cf-ipcity") ||
-    incomingHeaders.get("x-city") ||
-    "";
-  const timezone =
-    incomingHeaders.get("x-vercel-ip-timezone") ||
-    incomingHeaders.get("cf-timezone") ||
-    incomingHeaders.get("x-timezone") ||
-    "";
-  const latitude =
-    incomingHeaders.get("x-vercel-ip-latitude") || incomingHeaders.get("cf-iplatitude") || "";
-  const longitude =
-    incomingHeaders.get("x-vercel-ip-longitude") || incomingHeaders.get("cf-iplongitude") || "";
-
-  const geoSource =
-    incomingHeaders.get("x-vercel-ip-country") || incomingHeaders.get("x-vercel-ip-city")
-      ? "vercel-edge"
-      : incomingHeaders.get("cf-ipcountry") || incomingHeaders.get("cf-connecting-ip")
-        ? "cloudflare"
-        : country || region || city
-          ? "proxy-header"
-          : "";
-
-  outgoingHeaders.set("x-tsw-forwarded-by", "thriftshoewear-bff");
-  if (clientIp) outgoingHeaders.set("x-tsw-client-ip", clientIp);
-  if (country) outgoingHeaders.set("x-tsw-client-country", country);
-  if (region) outgoingHeaders.set("x-tsw-client-region", region);
-  if (city) outgoingHeaders.set("x-tsw-client-city", city);
-  if (timezone) outgoingHeaders.set("x-tsw-client-timezone", timezone);
-  if (latitude) outgoingHeaders.set("x-tsw-client-latitude", latitude);
-  if (longitude) outgoingHeaders.set("x-tsw-client-longitude", longitude);
-  if (geoSource) outgoingHeaders.set("x-tsw-client-geo-source", geoSource);
-
-  const secret = process.env.PROXY_TELEMETRY_SECRET;
-  if (secret && String(secret).trim()) {
-    const payload = [clientIp || "", country, region, city, timezone, latitude, longitude].join(
-      "|",
-    );
-    const sig = crypto.createHmac("sha256", String(secret).trim()).update(payload).digest("hex");
-    outgoingHeaders.set("x-tsw-client-sig", sig);
-  }
-}
+const isLoopbackOrigin = (origin) =>
+  /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(String(origin || "").trim());
 
 function resolveBackendBaseUrl(requestOrigin) {
   const configured = process.env.BACKEND_API_URL || PRIMARY_BACKEND_API_URL;
@@ -167,37 +102,87 @@ async function handleProxy(req, context) {
   const headers = new Headers();
   for (const name of FORWARD_REQUEST_HEADERS) {
     const val = req.headers.get(name);
-    if (val) headers.set(name, val);
+    if (!val) continue;
+    if (name === "cookie") {
+      const filtered = filterForwardedCookies(val);
+      if (filtered) headers.set(name, filtered);
+      continue;
+    }
+    headers.set(name, val);
   }
-  attachClientTelemetryHeaders(req.headers, headers);
+  buildSafeTelemetryHeaders(req.headers, headers);
+
+  const proxyPath = `/api/v1/${encodedPath}`;
+  const proxyAuthHeaders = signProxyAuthHeaders({ method: req.method, path: proxyPath });
+  for (const [k, v] of Object.entries(proxyAuthHeaders)) {
+    headers.set(k, v);
+  }
 
   const upperMethod = req.method.toUpperCase();
-  if (
+  const clientIp = headers.get("x-tsw-client-ip") || "anonymous";
+  const rateRule =
     (upperMethod === "POST" &&
       (encodedPathLower === "auth/login" ||
         encodedPathLower === "auth/dashboard-register" ||
         encodedPathLower === "auth/forgot-password")) ||
     ((upperMethod === "POST" || upperMethod === "PATCH") &&
       encodedPathLower.startsWith("auth/reset-password"))
-  ) {
+      ? {
+          scope: "dash-auth",
+          limit: 20,
+          windowSeconds: 600,
+          msg: "Too many authentication requests. Please wait before trying again.",
+        }
+      : encodedPathLower.startsWith("auth/verify-email")
+        ? {
+            scope: "dash-verify-email",
+            limit: 20,
+            windowSeconds: 600,
+            msg: "Too many verification attempts. Please wait before trying again.",
+          }
+        : encodedPathLower === "site/features" && upperMethod !== "GET"
+          ? {
+              scope: "dash-features",
+              limit: 15,
+              windowSeconds: 600,
+              msg: "Too many feature control updates. Please wait.",
+            }
+          : encodedPathLower.startsWith("logs") && upperMethod === "DELETE"
+            ? {
+                scope: "dash-logs-del",
+                limit: 20,
+                windowSeconds: 600,
+                msg: "Too many log deletion requests. Please wait.",
+              }
+            : encodedPathLower === "logs/client" && upperMethod === "POST"
+              ? {
+                  scope: "dash-client-log",
+                  limit: 30,
+                  windowSeconds: 600,
+                  msg: "Too many client log submissions.",
+                }
+              : null;
+
+  if (rateRule) {
     const rl = await checkDashboardRateLimit({
-      scope: "dash-auth",
-      identifier: headers.get("x-tsw-client-ip") || "anonymous",
-      limit: 20,
-      windowSeconds: 600,
+      scope: rateRule.scope,
+      identifier: clientIp,
+      limit: rateRule.limit,
+      windowSeconds: rateRule.windowSeconds,
     });
     if (!rl.allowed) {
       const retryAfter = Math.max(1, Math.ceil((rl.reset - Date.now()) / 1000));
       return new Response(
         JSON.stringify({
           success: false,
-          message: "Too many authentication requests. Please wait before trying again.",
+          message: rateRule.msg,
           retryAfterSeconds: retryAfter,
         }),
         {
           status: 429,
           headers: {
             "content-type": "application/json",
+            "Cache-Control": "private, no-store",
             "Retry-After": String(retryAfter),
             "X-RateLimit-Limit": String(rl.limit),
             "X-RateLimit-Remaining": String(rl.remaining),
@@ -207,19 +192,25 @@ async function handleProxy(req, context) {
     }
   }
 
+  // Forward the browser's actual Origin header when present (stripping same-origin loopback); never synthesize one when absent.
   const requestOrigin = req.headers.get("origin");
   if (requestOrigin && !(isLoopbackOrigin(requestOrigin) && requestOrigin === incomingUrl.origin)) {
     headers.set("origin", requestOrigin);
-  } else if (!isLoopbackOrigin(incomingUrl.origin)) {
-    headers.set("origin", incomingUrl.origin);
   }
 
   let body;
-  if (!["GET", "HEAD"].includes(req.method.toUpperCase())) {
-    const raw = await req.arrayBuffer();
-    if (raw.byteLength > 0) {
-      body = raw;
+  if (!["GET", "HEAD"].includes(upperMethod)) {
+    const bounded = await readBoundedRequestBody(req);
+    if (bounded.tooLarge) {
+      return new Response(
+        JSON.stringify({ success: false, message: "Request body exceeds maximum allowed size" }),
+        {
+          status: 413,
+          headers: { "content-type": "application/json", "Cache-Control": "private, no-store" },
+        },
+      );
     }
+    body = bounded.body;
   }
 
   let upstream;
@@ -279,6 +270,8 @@ async function handleProxy(req, context) {
     if (lower === "set-cookie" || HOP_BY_HOP_HEADERS.has(lower)) return;
     responseHeaders.set(key, value);
   });
+  responseHeaders.set("Cache-Control", "private, no-store, no-cache, must-revalidate");
+  responseHeaders.set("Pragma", "no-cache");
 
   const setCookies =
     typeof upstream.headers.getSetCookie === "function"

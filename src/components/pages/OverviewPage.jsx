@@ -198,8 +198,6 @@ export default function OverviewPage() {
     refetch: refetchDashboard,
   } = useGetDashboardQuery(undefined, {
     skip: !token,
-    pollingInterval: 300000,
-    skipPollingIfUnfocused: true,
   });
   const {
     data: ordersRes,
@@ -209,8 +207,6 @@ export default function OverviewPage() {
     { sort: "-createdAt", limit: 5 },
     {
       skip: !token,
-      pollingInterval: 300000,
-      skipPollingIfUnfocused: true,
     },
   );
 

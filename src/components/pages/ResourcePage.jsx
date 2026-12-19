@@ -693,9 +693,10 @@ function OrderDetailsDialog({ order, open, onClose, onFulfillTransition, pending
                 className="flex items-center justify-between gap-4 py-2 border-b last:border-b-0 border-border/50"
               >
                 <div className="flex items-center gap-3">
-                  {item.productImage ? (
+                  {item.productImage &&
+                  sanitizeSafeUrl(item.productImage, { allowRelative: true }) ? (
                     <img
-                      src={item.productImage}
+                      src={sanitizeSafeUrl(item.productImage, { allowRelative: true })}
                       alt={item.productName}
                       className="size-14 rounded-md object-cover border border-border"
                     />

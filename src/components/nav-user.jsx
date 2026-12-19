@@ -38,7 +38,7 @@ async function purgeAdminRuntimeCaches() {
     const keys = await caches.keys();
     await Promise.all(
       keys
-        .filter((k) => k.startsWith("tsw-admin-"))
+        .filter((k) => !k.startsWith("serwist-precache"))
         .map((k) => caches.delete(k).catch(() => false)),
     );
   } catch {

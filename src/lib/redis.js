@@ -101,15 +101,46 @@ export async function bumpCacheVersions(...namespaces) {
   }
 }
 
+const fallbackBuckets = new Map();
+const MAX_FALLBACK_KEYS = 2000;
+
+function checkFallbackRateLimit(key, limit, windowSeconds) {
+  const now = Date.now();
+  const windowMs = Math.max(1, Math.round(windowSeconds)) * 1000;
+  if (fallbackBuckets.size >= MAX_FALLBACK_KEYS) {
+    for (const [k, v] of fallbackBuckets.entries()) {
+      if (now >= v.resetAt) fallbackBuckets.delete(k);
+    }
+    if (fallbackBuckets.size >= MAX_FALLBACK_KEYS) {
+      const oldestKey = fallbackBuckets.keys().next().value;
+      if (oldestKey) fallbackBuckets.delete(oldestKey);
+    }
+  }
+  let bucket = fallbackBuckets.get(key);
+  if (!bucket || now >= bucket.resetAt) {
+    bucket = { count: 0, resetAt: now + windowMs };
+    fallbackBuckets.set(key, bucket);
+  }
+  bucket.count += 1;
+  return {
+    allowed: bucket.count <= limit,
+    limit,
+    remaining: Math.max(0, limit - bucket.count),
+    reset: bucket.resetAt,
+  };
+}
+
 export async function checkDashboardRateLimit({
   scope = "dash-auth",
   identifier = "anonymous",
   limit = 20,
   windowSeconds = 600,
 } = {}) {
+  const cleanId = String(identifier || "anonymous");
+  const fallbackKey = `${scope}:${cleanId}`;
   const client = getUpstashRedis();
   if (!client) {
-    return { allowed: true, limit, remaining: limit, reset: Date.now() + windowSeconds * 1000 };
+    return checkFallbackRateLimit(fallbackKey, limit, windowSeconds);
   }
 
   const limiterKey = `${scope}:${limit}:${windowSeconds}`;
@@ -126,12 +157,7 @@ export async function checkDashboardRateLimit({
   }
 
   try {
-    const {
-      success,
-      limit: maxLimit,
-      remaining,
-      reset,
-    } = await limiter.limit(String(identifier || "anonymous"));
+    const { success, limit: maxLimit, remaining, reset } = await limiter.limit(cleanId);
     return {
       allowed: Boolean(success),
       limit: Number(maxLimit) || limit,
@@ -139,6 +165,6 @@ export async function checkDashboardRateLimit({
       reset: Number(reset) || Date.now() + windowSeconds * 1000,
     };
   } catch {
-    return { allowed: true, limit, remaining: limit, reset: Date.now() + windowSeconds * 1000 };
+    return checkFallbackRateLimit(fallbackKey, limit, windowSeconds);
   }
 }

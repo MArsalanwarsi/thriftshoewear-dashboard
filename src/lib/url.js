@@ -13,7 +13,12 @@ export function sanitizeSafeUrl(rawUrl, { allowRelative = false } = {}) {
   const trimmed = rawUrl.trim();
   if (!trimmed || hasControlChar(trimmed)) return null;
 
-  if (allowRelative && trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+  if (
+    allowRelative &&
+    trimmed.startsWith("/") &&
+    !trimmed.startsWith("//") &&
+    !trimmed.includes("\\")
+  ) {
     return trimmed;
   }
 

@@ -102,7 +102,6 @@ export async function uploadSingle(file, onProgressOrOptions, extraOptions = {})
   const { onProgress, folder } = resolveUploadArgs(onProgressOrOptions, extraOptions);
   const formData = new FormData();
   formData.append("file", file);
-  formData.append("image", file);
   if (folder) formData.append("folder", folder);
 
   const data = await uploadXhrClient.post("/single", formData, {
@@ -144,7 +143,6 @@ export async function uploadMultiple(files, onProgressOrOptions, extraOptions = 
   const formData = new FormData();
   fileArray.forEach((f) => {
     formData.append("files", f);
-    formData.append("images", f);
   });
   if (folder) formData.append("folder", folder);
 

@@ -95,7 +95,7 @@ export default function SessionsPage() {
           if (typeof caches !== "undefined") {
             const keys = await caches.keys().catch(() => []);
             await Promise.all(
-              keys.filter((k) => k.startsWith("tsw-admin-")).map((k) => caches.delete(k)),
+              keys.filter((k) => !k.startsWith("serwist-precache")).map((k) => caches.delete(k)),
             ).catch(() => {});
           }
         }

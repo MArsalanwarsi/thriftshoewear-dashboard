@@ -3,6 +3,8 @@ import assert from "node:assert/strict"
 import fs from "node:fs"
 import path from "node:path"
 import { sanitizeSafeUrl, encodeSegment } from "../src/lib/url.js"
+import { isSafeInputUrl } from "../src/lib/sanitize.js"
+import { filterForwardedCookies, signProxyAuthHeaders } from "../src/lib/bffProxyHelpers.js"
 import { MAX_VIDEO_UPLOAD_BYTES, validateHeroVideo } from "../src/api/uploadApi.js"
 
 const root = path.resolve(import.meta.dirname, "..")
@@ -40,7 +42,8 @@ describe("Dashboard Security Hardening Regression Suite", () => {
     assert.match(apiSrc, /withCredentials:\s*true/)
     assert.match(uploadApiSrc, /createApiClient\("\/upload"/)
     assert.match(swSrc, /NetworkOnly/)
-    assert.match(swSrc, /\/logs/)
+    assert.match(swSrc, /url\.pathname\.startsWith\("\/api\/"\)/)
+    assert.match(swSrc, /isBackendHost\(url\.hostname\)/)
 
     const adminReducerSrc = fs.readFileSync(path.join(root, "src/redux/reducers/adminReducer.js"), "utf8")
     assert.match(adminReducerSrc, /\.addCase\(logoutAction,/)
@@ -88,5 +91,35 @@ describe("Dashboard Security Hardening Regression Suite", () => {
     const chartSrc = fs.readFileSync(path.join(root, "src/components/ui/chart.jsx"), "utf8")
     assert.match(chartSrc, /SAFE_CSS_ID_RE/)
     assert.match(chartSrc, /SAFE_CSS_COLOR_RE/)
+  })
+
+  it("rejects backslash relative URL bypasses and filters forwarded cookies", () => {
+    assert.equal(sanitizeSafeUrl("/\\evil.example", { allowRelative: true }), null)
+    assert.equal(isSafeInputUrl("/\\evil.example", { allowRelative: true }), false)
+    assert.equal(
+      filterForwardedCookies("tsw_auth=abc; analytics=xyz; tsw_csrf=def; other=1"),
+      "tsw_auth=abc; tsw_csrf=def",
+    )
+    const sigHeaders = signProxyAuthHeaders({
+      method: "GET",
+      path: "/api/v1/orders",
+      secret: "dashboard-test-secret-32-bytes-ok",
+    })
+    assert.ok(sigHeaders["x-tsw-proxy-ts"])
+    assert.match(sigHeaders["x-tsw-proxy-auth"], /^[a-f0-9]{64}$/)
+  })
+
+  it("sw.js keeps APIs and private images NetworkOnly and OverviewPage disables background polling", () => {
+    const swSrc = fs.readFileSync(path.join(root, "src/app/sw.js"), "utf8")
+    assert.match(swSrc, /\/payments\//)
+    assert.match(swSrc, /\/receipts\//)
+    assert.doesNotMatch(swSrc, /tsw-admin-catalog-cache-v2/)
+    assert.match(swSrc, /new NetworkOnly\(\)/)
+
+    const overviewSrc = fs.readFileSync(
+      path.join(root, "src/components/pages/OverviewPage.jsx"),
+      "utf8",
+    )
+    assert.doesNotMatch(overviewSrc, /pollingInterval/)
   })
 })

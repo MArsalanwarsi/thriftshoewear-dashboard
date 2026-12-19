@@ -618,9 +618,9 @@ export default function ProductsPage() {
                             </DropdownMenuItem>
                             <DropdownMenuItem asChild>
                               <a
-                                href={`https://thriftshoewear.com/product/${product.slug}`}
+                                href={`https://thriftshoewear.com/product/${encodeURIComponent(product.slug || "")}`}
                                 target="_blank"
-                                rel="noreferrer"
+                                rel="noopener noreferrer"
                               >
                                 <ExternalLink className="mr-2 size-4" />
                                 View on Store

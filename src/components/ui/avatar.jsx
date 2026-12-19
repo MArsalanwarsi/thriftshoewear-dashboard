@@ -1,4 +1,5 @@
 import * as AvatarPrimitive from "@radix-ui/react-avatar";
+import { sanitizeSafeUrl } from "../../lib/url";
 import { cn } from "../../lib/utils";
 
 function Avatar({ className, ...props }) {
@@ -10,8 +11,16 @@ function Avatar({ className, ...props }) {
   );
 }
 
-function AvatarImage({ className, ...props }) {
-  return <AvatarPrimitive.Image className={cn("aspect-square size-full", className)} {...props} />;
+function AvatarImage({ className, src, ...props }) {
+  const safeSrc =
+    typeof src === "string" && src ? sanitizeSafeUrl(src, { allowRelative: true }) : undefined;
+  return (
+    <AvatarPrimitive.Image
+      className={cn("aspect-square size-full", className)}
+      src={safeSrc || undefined}
+      {...props}
+    />
+  );
 }
 
 function AvatarFallback({ className, ...props }) {

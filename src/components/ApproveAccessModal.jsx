@@ -20,7 +20,11 @@ function ApproveAccessForm({ user, open, onOpenChange, onConfirm, loading, isSup
     user?.dashboardAccess?.requestedRole === "superAdmin" ? "superAdmin" : "admin",
   );
   const [reviewNotes, setReviewNotes] = React.useState("");
-  const [assignedModules, setAssignedModules] = React.useState(null);
+  const [assignedModules, setAssignedModules] = React.useState([
+    "products",
+    "categories",
+    "orders",
+  ]);
 
   const handleSubmit = (e) => {
     e.preventDefault();

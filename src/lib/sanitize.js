@@ -77,7 +77,13 @@ export function isSafeInputUrl(value, { allowRelative = true } = {}) {
   const trimmed = String(value ?? "").trim();
   if (!trimmed) return true;
   if (hasControlCode(trimmed)) return false;
-  if (allowRelative && trimmed.startsWith("/") && !trimmed.startsWith("//")) return true;
+  if (
+    allowRelative &&
+    trimmed.startsWith("/") &&
+    !trimmed.startsWith("//") &&
+    !trimmed.includes("\\")
+  )
+    return true;
   try {
     const parsed = new URL(trimmed);
     return parsed.protocol === "http:" || parsed.protocol === "https:";
