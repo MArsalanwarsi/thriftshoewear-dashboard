@@ -1,5 +1,4 @@
 export const PRIMARY_BACKEND_API_URL = "https://backend.thriftshoewear.com/api/v1";
-export const FALLBACK_BACKEND_API_URL = "https://thriftshoewear-backend.vercel.app/api/v1";
 
 export function sanitizeApiBaseUrl(rawUrl, fallback = PRIMARY_BACKEND_API_URL) {
   const cleaned = String(rawUrl || "")

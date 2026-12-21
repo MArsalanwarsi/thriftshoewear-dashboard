@@ -5,11 +5,7 @@ import {
   readBoundedRequestBody,
   signProxyAuthHeaders,
 } from "@/lib/bffProxyHelpers";
-import {
-  PRIMARY_BACKEND_API_URL,
-  FALLBACK_BACKEND_API_URL,
-  sanitizeApiBaseUrl,
-} from "@/lib/serverApiConfig";
+import { PRIMARY_BACKEND_API_URL, sanitizeApiBaseUrl } from "@/lib/serverApiConfig";
 
 const HOP_BY_HOP_HEADERS = new Set([
   "connection",
@@ -216,9 +212,9 @@ async function handleProxy(req, context) {
   let upstream;
   const getTimeoutSignal = () =>
     typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
-      ? AbortSignal.timeout(8000)
+      ? // shortcut: 25s accommodates Render Free cold starts; lower to 10s once upgraded to always-on
+        AbortSignal.timeout(25000)
       : undefined;
-  const isSafeRead = ["GET", "HEAD", "OPTIONS"].includes(req.method.toUpperCase());
   try {
     upstream = await fetch(targetUrl, {
       method: req.method,
@@ -227,41 +223,14 @@ async function handleProxy(req, context) {
       redirect: "manual",
       signal: getTimeoutSignal(),
     });
-    if (isSafeRead && upstream.status >= 502 && backendBase === PRIMARY_BACKEND_API_URL) {
-      const fallbackUrl = `${FALLBACK_BACKEND_API_URL}/${encodedPath}${incomingUrl.search}`;
-      const fallbackRes = await fetch(fallbackUrl, {
-        method: req.method,
-        headers,
-        body,
-        redirect: "manual",
-        signal: getTimeoutSignal(),
-      }).catch(() => null);
-      if (fallbackRes) upstream = fallbackRes;
-    }
   } catch {
-    if (isSafeRead && backendBase === PRIMARY_BACKEND_API_URL) {
-      try {
-        const fallbackUrl = `${FALLBACK_BACKEND_API_URL}/${encodedPath}${incomingUrl.search}`;
-        upstream = await fetch(fallbackUrl, {
-          method: req.method,
-          headers,
-          body,
-          redirect: "manual",
-          signal: getTimeoutSignal(),
-        });
-      } catch {
-        upstream = null;
-      }
-    }
-    if (!upstream) {
-      return new Response(
-        JSON.stringify({
-          success: false,
-          message: "Upstream service temporarily unavailable",
-        }),
-        { status: 503, headers: { "content-type": "application/json" } },
-      );
-    }
+    return new Response(
+      JSON.stringify({
+        success: false,
+        message: "Upstream service temporarily unavailable",
+      }),
+      { status: 503, headers: { "content-type": "application/json" } },
+    );
   }
 
   const responseHeaders = new Headers();

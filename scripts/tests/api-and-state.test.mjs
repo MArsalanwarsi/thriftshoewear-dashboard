@@ -72,7 +72,7 @@ test("apiRequest blocks mutating requests when offline while permitting GET requ
   }
 })
 
-test("Same-origin BFF proxy forwards cookies, rewrites Set-Cookie, and fails over to Vercel backend on primary network error", async () => {
+test("Same-origin BFF proxy forwards cookies, rewrites Set-Cookie, and strictly targets Render backend without Vercel fallback", async () => {
   const prevWin = globalThis.window
   globalThis.window = { location: { origin: "https://dashboard.thriftshoewear.com" } }
   assert.equal(getClientApiBaseUrl(), "https://dashboard.thriftshoewear.com/api/v1")
@@ -82,9 +82,10 @@ test("Same-origin BFF proxy forwards cookies, rewrites Set-Cookie, and fails ove
   const originalFetch = globalThis.fetch
   const requestedUrls = []
   let upstreamHeaders = null
+  let shouldFail = true
   globalThis.fetch = async (url, init) => {
     requestedUrls.push(String(url))
-    if (String(url).startsWith("https://backend.thriftshoewear.com/")) {
+    if (shouldFail) {
       throw new Error("Simulated primary DNS timeout")
     }
     upstreamHeaders = init.headers
@@ -133,9 +134,21 @@ test("Same-origin BFF proxy forwards cookies, rewrites Set-Cookie, and fails ove
       },
     })
 
+    const failRes = await proxyGet(req, { params: Promise.resolve({ path: ["auth", "me"] }) })
+    assert.equal(failRes.status, 503)
+    assert.equal(
+      requestedUrls.some((u) => u.startsWith("https://thriftshoewear-backend.vercel.app/")),
+      false,
+    )
+
+    shouldFail = false
     const res = await proxyGet(req, { params: Promise.resolve({ path: ["auth", "me"] }) })
     assert.equal(res.status, 200)
-    assert.ok(requestedUrls.some((u) => u.startsWith("https://thriftshoewear-backend.vercel.app/api/v1/auth/me")))
+    assert.ok(requestedUrls.some((u) => u.startsWith("https://backend.thriftshoewear.com/api/v1/auth/me")))
+    assert.equal(
+      requestedUrls.some((u) => u.startsWith("https://thriftshoewear-backend.vercel.app/")),
+      false,
+    )
     assert.equal(upstreamHeaders.get("cookie"), "tsw_auth=prior")
     assert.equal(upstreamHeaders.get("x-tsw-forwarded-by"), "thriftshoewear-bff")
     assert.equal(upstreamHeaders.get("x-tsw-client-ip"), "39.42.100.12")

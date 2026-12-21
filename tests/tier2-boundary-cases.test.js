@@ -51,7 +51,7 @@ export async function runTier2(client) {
 
   await test("B1.5: Environment variable fallback default URL is defined in api.js", async () => {
     const apiCode = readDashboardFile("src/lib/api.js");
-    assertTrue(apiCode.includes("|| \"https://thriftshoewear-backend.vercel.app/api/v1\"") || apiCode.includes("/api/v1"));
+    assertTrue(apiCode.includes("/api/v1"));
   });
 
   // =========================================================================
