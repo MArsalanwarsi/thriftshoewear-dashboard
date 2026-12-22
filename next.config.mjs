@@ -23,7 +23,7 @@ const SECURITY_HEADERS = [
   { key: "X-Robots-Tag", value: "noindex, nofollow" },
   {
     key: "Content-Security-Policy",
-    value: `default-src 'self'; script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com https://challenges.cloudflare.com; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://${R2_PUBLIC_HOST} https://*.thriftshoewear.com https://thriftshoewear.com; media-src 'self' data: blob: https://${R2_PUBLIC_HOST} https://*.thriftshoewear.com; connect-src 'self' https://${R2_PUBLIC_HOST} https://*.r2.cloudflarestorage.com https://challenges.cloudflare.com https://va.vercel-scripts.com https://vitals.vercel-insights.com https://*.vercel-insights.com; frame-src 'self' https://challenges.cloudflare.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests`,
+    value: `default-src 'self'; script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com https://challenges.cloudflare.com; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://${R2_PUBLIC_HOST} https://*.thriftshoewear.com https://thriftshoewear.com; media-src 'self' data: blob: https://${R2_PUBLIC_HOST} https://*.thriftshoewear.com; connect-src 'self' https://backend.thriftshoewear.com https://${R2_PUBLIC_HOST} https://*.r2.cloudflarestorage.com https://challenges.cloudflare.com https://va.vercel-scripts.com https://vitals.vercel-insights.com https://*.vercel-insights.com; frame-src 'self' https://challenges.cloudflare.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests`,
   },
 ]
 

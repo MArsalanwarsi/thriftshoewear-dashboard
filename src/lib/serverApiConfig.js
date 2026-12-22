@@ -21,6 +21,25 @@ export function sanitizeApiBaseUrl(rawUrl, fallback = PRIMARY_BACKEND_API_URL) {
   }
 }
 
+const isLoopbackHostname = (hostname = "") =>
+  hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
+
+export function getBrowserApiBaseUrl() {
+  const configured =
+    typeof globalThis !== "undefined" ? globalThis.process?.env?.NEXT_PUBLIC_API_URL : "";
+  if (configured) {
+    return sanitizeApiBaseUrl(configured, PRIMARY_BACKEND_API_URL);
+  }
+  if (
+    typeof window !== "undefined" &&
+    window.location?.origin &&
+    isLoopbackHostname(window.location.hostname)
+  ) {
+    return `${window.location.origin}/api/v1`;
+  }
+  return PRIMARY_BACKEND_API_URL;
+}
+
 export function getServerApiBaseUrl() {
   const configured =
     (typeof globalThis !== "undefined" && globalThis.process?.env?.BACKEND_API_URL) ||

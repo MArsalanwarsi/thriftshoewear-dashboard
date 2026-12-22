@@ -1,15 +1,20 @@
 import axios from "axios";
-import { sanitizeApiBaseUrl, getServerApiBaseUrl } from "../lib/serverApiConfig.js";
+import {
+  sanitizeApiBaseUrl,
+  getBrowserApiBaseUrl,
+  getServerApiBaseUrl,
+} from "../lib/serverApiConfig.js";
 
-const DEFAULT_REQUEST_TIMEOUT_MS = 10_000;
+// shortcut: 25s accommodates Render Free cold starts; lower to 10s once upgraded to always-on
+const DEFAULT_REQUEST_TIMEOUT_MS = 25_000;
 
 export { sanitizeApiBaseUrl };
 
 export const API_BASE_URL = getServerApiBaseUrl();
 
 export function getClientApiBaseUrl() {
-  if (typeof window !== "undefined" && window.location?.origin) {
-    return `${window.location.origin}/api/v1`;
+  if (typeof window !== "undefined") {
+    return getBrowserApiBaseUrl();
   }
   return getServerApiBaseUrl();
 }
