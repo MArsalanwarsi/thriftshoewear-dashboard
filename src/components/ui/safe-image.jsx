@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Image from "next/image";
+import { sanitizeSafeUrl } from "@/lib/url";
 
 export function SafeImage({
   src,
@@ -18,6 +19,12 @@ export function SafeImage({
 
   const isLocalData = resolvedSrc.startsWith("data:") || resolvedSrc.startsWith("blob:");
   if (isLocalData) {
+    if (
+      resolvedSrc.startsWith("data:") &&
+      !/^data:image\/(?:png|jpe?g|webp|gif|avif);/i.test(resolvedSrc)
+    ) {
+      return null;
+    }
     return (
       <Image
         src={resolvedSrc}
@@ -31,9 +38,12 @@ export function SafeImage({
     );
   }
 
+  const safeSrc = sanitizeSafeUrl(resolvedSrc, { allowRelative: true });
+  if (!safeSrc) return null;
+
   return (
     <Image
-      src={resolvedSrc}
+      src={safeSrc}
       alt={alt}
       width={width}
       height={height}

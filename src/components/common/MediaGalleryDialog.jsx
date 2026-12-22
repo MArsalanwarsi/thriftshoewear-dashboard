@@ -25,6 +25,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
+import { isSafeInputUrl } from "@/lib/sanitize";
 import {
   ALLOWED_RASTER_MIME,
   fetchMedia,
@@ -402,15 +403,17 @@ export function MediaGalleryDialog({
                     >
                       {/* Image Preview Container */}
                       <div className="relative aspect-square w-full bg-muted/40 overflow-hidden">
-                        <img
-                          src={item.url}
-                          alt={displayName}
-                          loading="lazy"
-                          className="size-full object-cover transition-transform duration-200 group-hover:scale-105"
-                          onError={(e) => {
-                            e.currentTarget.style.display = "none";
-                          }}
-                        />
+                        {isSafeInputUrl(item.url, { allowRelative: true }) ? (
+                          <img
+                            src={item.url}
+                            alt={displayName}
+                            loading="lazy"
+                            className="size-full object-cover transition-transform duration-200 group-hover:scale-105"
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none";
+                            }}
+                          />
+                        ) : null}
 
                         {/* Selection check icon */}
                         <div

@@ -165,4 +165,29 @@ describe("Dashboard Security Hardening Regression Suite", () => {
     assert.match(proxySrc, /NODE_ENV === "production" && !isLoopbackRequest/)
     assert.match(proxySrc, /status:\s*404/)
   })
+
+  it("Phase 2: CSRF precedence, superAdmin layout gate, module-gated overview, and SafeImage URL validation", () => {
+    const clientSrc = fs.readFileSync(path.join(root, "src/api/client.js"), "utf8")
+    assert.match(clientSrc, /inMemoryCsrfToken \|\| readCookieValue\("tsw_csrf"\)/)
+
+    const layoutSrc = fs.readFileSync(path.join(root, "src/app/(dashboard)/layout.jsx"), "utf8")
+    assert.match(layoutSrc, /SUPERADMIN_ONLY_PREFIXES/)
+    assert.match(layoutSrc, /\/users\/access-requests/)
+
+    const overviewSrc = fs.readFileSync(
+      path.join(root, "src/components/pages/OverviewPage.jsx"),
+      "utf8",
+    )
+    assert.match(overviewSrc, /skip:\s*!token \|\| !canViewOrders/)
+    assert.match(overviewSrc, /canViewAssets && <MediaGalleryDialog/)
+
+    const usersSrc = fs.readFileSync(path.join(root, "src/components/pages/UsersPage.jsx"), "utf8")
+    assert.match(usersSrc, /\{isSuperAdmin && \(\s*<Button asChild size="sm">\s*<Link href="\/users\/access-requests">/)
+
+    const safeImageSrc = fs.readFileSync(
+      path.join(root, "src/components/ui/safe-image.jsx"),
+      "utf8",
+    )
+    assert.match(safeImageSrc, /sanitizeSafeUrl\(resolvedSrc,\s*\{\s*allowRelative:\s*true\s*\}\)/)
+  })
 })

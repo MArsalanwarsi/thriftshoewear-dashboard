@@ -18,6 +18,7 @@ import {
   validateRasterImages,
 } from "@/api/uploadApi";
 import { compressImageBeforeUpload } from "@/lib/imageCompression";
+import { isSafeInputUrl } from "@/lib/sanitize";
 import { MediaDeleteAlertDialog } from "./MediaDeleteAlertDialog";
 import { UploadDropzone, UploadProgressBar } from "./UploadDropzone";
 
@@ -153,14 +154,16 @@ export function ImageUpload({
         }}
       />
 
-      {activeDisplayUrl ? (
+      {activeDisplayUrl &&
+      (activeDisplayUrl.startsWith("blob:") ||
+        isSafeInputUrl(activeDisplayUrl, { allowRelative: true })) ? (
         // Preview Card
-        <div className="relative group rounded-lg border border-border bg-card overflow-hidden transition-all shadow-xs">
+        <div className="relative group rounded-none border border-border bg-card overflow-hidden transition-all shadow-xs">
           <div className={`w-full flex items-center justify-center bg-muted/30 p-2 ${aspectClass}`}>
             <img
               src={activeDisplayUrl}
               alt={label || "Uploaded preview"}
-              className="max-h-full max-w-full object-contain rounded"
+              className="max-h-full max-w-full object-contain rounded-none"
               onError={(e) => {
                 e.currentTarget.style.display = "none";
               }}

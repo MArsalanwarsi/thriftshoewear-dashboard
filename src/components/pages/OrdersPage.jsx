@@ -761,7 +761,7 @@ export default function OrdersPage() {
                       <img
                         src={item.productImage}
                         alt={item.productName}
-                        className="size-9 rounded border object-cover shrink-0"
+                        className="size-9 rounded-none border object-cover shrink-0"
                       />
                     ) : null}
                     <div className="min-w-0">

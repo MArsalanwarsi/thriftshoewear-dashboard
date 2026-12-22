@@ -64,7 +64,7 @@ export function readCookieValue(name) {
 }
 
 export function getActiveCsrfToken() {
-  return readCookieValue("tsw_csrf") || inMemoryCsrfToken || "";
+  return inMemoryCsrfToken || readCookieValue("tsw_csrf") || "";
 }
 
 export function purgeLegacyAuthStorage() {

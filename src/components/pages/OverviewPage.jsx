@@ -199,6 +199,8 @@ export default function OverviewPage() {
   } = useGetDashboardQuery(undefined, {
     skip: !token,
   });
+  const canViewOrders = hasModuleAccess(currentUser, "orders");
+  const canViewAssets = hasModuleAccess(currentUser, "assets");
   const {
     data: ordersRes,
     isLoading: ordersLoading,
@@ -206,7 +208,7 @@ export default function OverviewPage() {
   } = useGetRecentOrdersQuery(
     { sort: "-createdAt", limit: 5 },
     {
-      skip: !token,
+      skip: !token || !canViewOrders,
     },
   );
 
@@ -227,8 +229,8 @@ export default function OverviewPage() {
 
   const handleRefresh = useCallback(() => {
     refetchDashboard();
-    refetchRecentOrders();
-  }, [refetchDashboard, refetchRecentOrders]);
+    if (canViewOrders) refetchRecentOrders();
+  }, [refetchDashboard, refetchRecentOrders, canViewOrders]);
 
   useEffect(() => {
     if (typeof document === "undefined") return undefined;
@@ -543,13 +545,15 @@ export default function OverviewPage() {
             </div>
             <div className="flex w-full items-center justify-between pt-0.5">
               <span>{storage.fileCount} total assets</span>
-              <button
-                type="button"
-                onClick={() => setGalleryOpen(true)}
-                className="text-primary hover:underline font-medium cursor-pointer"
-              >
-                Media Gallery →
-              </button>
+              {canViewAssets && (
+                <button
+                  type="button"
+                  onClick={() => setGalleryOpen(true)}
+                  className="text-primary hover:underline font-medium cursor-pointer"
+                >
+                  Media Gallery →
+                </button>
+              )}
             </div>
           </CardFooter>
         </Card>
@@ -769,7 +773,7 @@ export default function OverviewPage() {
       </Card>
 
       {/* Media Gallery Dialog Modal */}
-      <MediaGalleryDialog open={galleryOpen} onOpenChange={setGalleryOpen} />
+      {canViewAssets && <MediaGalleryDialog open={galleryOpen} onOpenChange={setGalleryOpen} />}
     </div>
   );
 }

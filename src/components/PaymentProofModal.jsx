@@ -283,9 +283,9 @@ export function PaymentProofModal({
                     }}
                   >
                     <img
-                      src={proofUrl}
+                      src={sanitizeSafeUrl(proofUrl, { allowRelative: true }) || undefined}
                       alt={`Payment proof ${selectedProofIndex + 1}`}
-                      className="max-w-full max-h-[460px] object-contain rounded shadow-xs select-none"
+                      className="max-w-full max-h-[460px] object-contain rounded-none shadow-xs select-none"
                     />
                   </div>
                 ) : (

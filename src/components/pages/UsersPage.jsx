@@ -367,17 +367,19 @@ export default function UsersPage() {
             <RefreshCw className={`mr-2 size-4 ${refreshing ? "animate-spin" : ""}`} />
             Refresh
           </Button>
-          <Button asChild size="sm">
-            <Link href="/users/access-requests">
-              <UserCheck className="mr-2 size-4" />
-              Access Requests
-              {pendingCount > 0 && (
-                <span className="ml-1.5 rounded-full bg-amber-500 px-1.5 py-0.2 text-[10px] font-bold text-white">
-                  {pendingCount}
-                </span>
-              )}
-            </Link>
-          </Button>
+          {isSuperAdmin && (
+            <Button asChild size="sm">
+              <Link href="/users/access-requests">
+                <UserCheck className="mr-2 size-4" />
+                Access Requests
+                {pendingCount > 0 && (
+                  <span className="ml-1.5 rounded-full bg-amber-500 px-1.5 py-0.2 text-[10px] font-bold text-white">
+                    {pendingCount}
+                  </span>
+                )}
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
 

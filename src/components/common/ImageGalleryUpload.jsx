@@ -28,6 +28,7 @@ import {
   validateRasterImages,
 } from "@/api/uploadApi";
 import { compressImageBeforeUpload } from "@/lib/imageCompression";
+import { isSafeInputUrl } from "@/lib/sanitize";
 import { MediaDeleteAlertDialog } from "./MediaDeleteAlertDialog";
 import { AdminEmptyState } from "./TableStates";
 import { UploadDropzone } from "./UploadDropzone";
@@ -273,15 +274,17 @@ export function ImageGalleryUpload({
             >
               {/* Thumbnail Container */}
               <div className="relative aspect-square w-full bg-muted/40 overflow-hidden">
-                <img
-                  src={img.url}
-                  alt={img.altText || `Product photo ${index + 1}`}
-                  loading="lazy"
-                  className="size-full object-cover transition-transform duration-200 group-hover:scale-105"
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
-                  }}
-                />
+                {isSafeInputUrl(img.url, { allowRelative: true }) ? (
+                  <img
+                    src={img.url}
+                    alt={img.altText || `Product photo ${index + 1}`}
+                    loading="lazy"
+                    className="size-full object-cover transition-transform duration-200 group-hover:scale-105"
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                  />
+                ) : null}
 
                 {/* Primary Badge */}
                 {img.isPrimary ? (

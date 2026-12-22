@@ -534,7 +534,7 @@ export default function ProductsPage() {
                             <img
                               src={primaryImg.url}
                               alt={primaryImg.altText || product.name}
-                              className="size-12 rounded-md object-cover border border-border shadow-2xs shrink-0"
+                              className="size-12 rounded-none object-cover border border-border shadow-2xs shrink-0"
                               loading="lazy"
                             />
                           ) : (
@@ -875,7 +875,7 @@ export default function ProductsPage() {
                     <img
                       src={deleteTarget.images[0].url}
                       alt={deleteTarget?.name || "Product"}
-                      className="size-12 rounded-md object-cover border shrink-0"
+                      className="size-12 rounded-none object-cover border shrink-0"
                     />
                   ) : (
                     <div className="size-12 rounded-md border bg-muted flex items-center justify-center shrink-0">
