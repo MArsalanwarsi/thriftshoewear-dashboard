@@ -7,6 +7,24 @@ import {
 
 // shortcut: 25s accommodates Render Free cold starts; lower to 10s once upgraded to always-on
 const DEFAULT_REQUEST_TIMEOUT_MS = 25_000;
+const RETRYABLE_GET_STATUSES = new Set([502, 503, 504]);
+const GET_RETRY_DELAYS_MS = [1500, 3000];
+
+function waitMs(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isRetryableGetError(error, config) {
+  if (!config || config.noRetry || config.signal?.aborted) return false;
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
+  const method = String(config._upperMethod || config.method || "GET").toUpperCase();
+  if (method !== "GET") return false;
+  if (axios.isCancel(error) || error?.name === "AbortError" || error?.name === "CanceledError") {
+    return false;
+  }
+  const status = error?.response?.status ?? error?.status ?? 0;
+  return status === 0 || RETRYABLE_GET_STATUSES.has(status);
+}
 
 export { sanitizeApiBaseUrl };
 
@@ -235,10 +253,19 @@ export function createApiClient(
       }
       return payload;
     },
-    (error) => {
-      const fullPath = error?.config?._fullApiPath || cleanPrefix || "/";
-      const upperMethod =
-        error?.config?._upperMethod || String(error?.config?.method || "GET").toUpperCase();
+    async (error) => {
+      const cfg = error?.config;
+      const retryCount = Number(cfg?._retryCount || 0);
+      if (isRetryableGetError(error, cfg) && retryCount < GET_RETRY_DELAYS_MS.length) {
+        cfg._retryCount = retryCount + 1;
+        const delayMs = cfg._retryDelayMs ?? GET_RETRY_DELAYS_MS[retryCount];
+        await waitMs(delayMs);
+        if (!cfg.signal?.aborted) {
+          return instance.request(cfg);
+        }
+      }
+      const fullPath = cfg?._fullApiPath || cleanPrefix || "/";
+      const upperMethod = cfg?._upperMethod || String(cfg?.method || "GET").toUpperCase();
       return Promise.reject(normalizeAxiosError(error, fullPath, upperMethod));
     },
   );
@@ -279,6 +306,8 @@ export async function apiRequest(path, options = {}) {
     timeout,
     signal,
     noDedupe,
+    noRetry,
+    _retryDelayMs,
     fetchOptions,
   } = options;
   const upperMethod = String(method).toUpperCase();
@@ -288,6 +317,8 @@ export async function apiRequest(path, options = {}) {
     headers,
     token,
     signal,
+    noRetry,
+    _retryDelayMs,
     fetchOptions,
     timeout: timeout ?? timeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS,
   };

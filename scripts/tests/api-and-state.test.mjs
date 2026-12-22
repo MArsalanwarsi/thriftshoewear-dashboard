@@ -220,3 +220,65 @@ test("Dashboard lib/redis.js stays server-only and safely degrades when offline/
   const rl = await checkDashboardRateLimit({ scope: "dash-auth", identifier: "127.0.0.1" })
   assert.equal(rl.allowed, true)
 })
+
+test("apiRequest retries transient GET 503/network errors up to 2 times and never retries POST or 4xx", async () => {
+  const originalFetch = globalThis.fetch
+  let getAttempts = 0
+  let postAttempts = 0
+  let notFoundAttempts = 0
+
+  globalThis.fetch = async (input, init) => {
+    const req = typeof Request !== "undefined" && input instanceof Request ? input : null
+    const url = req ? req.url : String(input)
+    const method = (req ? req.method : init?.method || "GET").toUpperCase()
+
+    if (url.includes("/retry-ok")) {
+      getAttempts += 1
+      if (getAttempts === 1) {
+        throw new TypeError("Failed to fetch")
+      }
+      if (getAttempts === 2) {
+        return new Response(JSON.stringify({ message: "Starting" }), {
+          status: 503,
+          headers: { "content-type": "application/json" },
+        })
+      }
+      return new Response(JSON.stringify({ success: true, data: { ok: true } }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      })
+    }
+
+    if (url.includes("/orders") && method === "POST") {
+      postAttempts += 1
+      return new Response(JSON.stringify({ message: "Unavailable" }), {
+        status: 503,
+        headers: { "content-type": "application/json" },
+      })
+    }
+
+    notFoundAttempts += 1
+    return new Response(JSON.stringify({ message: "Not found" }), {
+      status: 404,
+      headers: { "content-type": "application/json" },
+    })
+  }
+
+  try {
+    const okRes = await apiRequest("/retry-ok", { method: "GET", _retryDelayMs: 1, noDedupe: true })
+    assert.equal(okRes.success, true)
+    assert.equal(getAttempts, 3, "GET should retry twice (network error + 503) and succeed on 3rd attempt")
+
+    await assert.rejects(() =>
+      apiRequest("/orders", { method: "POST", body: { status: "confirmed" }, _retryDelayMs: 1 }),
+    )
+    assert.equal(postAttempts, 1, "POST mutations must never auto-retry")
+
+    await assert.rejects(() =>
+      apiRequest("/missing", { method: "GET", _retryDelayMs: 1, noDedupe: true }),
+    )
+    assert.equal(notFoundAttempts, 1, "4xx responses must never auto-retry")
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
