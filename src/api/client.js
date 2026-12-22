@@ -1,4 +1,5 @@
 import axios from "axios";
+import { purgeAdminRuntimeCaches } from "../lib/cachePurge.js";
 import {
   sanitizeApiBaseUrl,
   getBrowserApiBaseUrl,
@@ -134,12 +135,15 @@ function normalizeAxiosError(error, fullPath, upperMethod) {
   if (status === 401 && typeof window !== "undefined") {
     purgeLegacyAuthStorage();
     inMemoryCsrfToken = "";
-    if (
+    const shouldRedirect =
       window.location?.pathname !== "/login" &&
       !fullPath.startsWith("/auth/login") &&
-      fullPath !== "/auth/me"
-    ) {
-      window.location.href = "/login";
+      fullPath !== "/auth/me";
+    const purgePromise = purgeAdminRuntimeCaches();
+    if (shouldRedirect) {
+      purgePromise.finally(() => {
+        window.location.href = "/login";
+      });
     }
   }
 

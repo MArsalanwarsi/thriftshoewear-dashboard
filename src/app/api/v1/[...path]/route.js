@@ -78,6 +78,18 @@ function rewriteSetCookieForFirstParty(rawCookie, isHttps) {
 }
 
 async function handleProxy(req, context) {
+  const incomingUrl = new URL(req.url);
+  const isLoopbackRequest =
+    incomingUrl.hostname === "localhost" ||
+    incomingUrl.hostname === "127.0.0.1" ||
+    incomingUrl.hostname === "[::1]";
+  if (process.env.NODE_ENV === "production" && !isLoopbackRequest) {
+    return new Response(JSON.stringify({ success: false, message: "Not found" }), {
+      status: 404,
+      headers: { "content-type": "application/json", "Cache-Control": "private, no-store" },
+    });
+  }
+
   const params = await context.params;
   const segments = Array.isArray(params?.path) ? params.path : [];
   if (segments.some((s) => s === "." || s === ".." || /[\\/\0]/.test(String(s || "")))) {
@@ -89,7 +101,6 @@ async function handleProxy(req, context) {
   const encodedPath = segments.map((s) => encodeURIComponent(s)).join("/");
   const encodedPathLower = encodedPath.toLowerCase();
 
-  const incomingUrl = new URL(req.url);
   const isHttps =
     incomingUrl.protocol === "https:" || req.headers.get("x-forwarded-proto") === "https";
   const backendBase = resolveBackendBaseUrl(incomingUrl.origin);

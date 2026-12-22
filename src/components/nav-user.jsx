@@ -29,22 +29,9 @@ import {
 } from "@/components/ui/sidebar";
 import { RoleBadge } from "@/components/UserBadges";
 import { hasModuleAccess } from "@/config/modules";
+import { purgeAdminRuntimeCaches } from "@/lib/cachePurge";
 import { userDisplayName, userInitials } from "@/lib/format";
 import { logout, logoutRemote } from "@/redux/slices/authSlice";
-
-async function purgeAdminRuntimeCaches() {
-  if (typeof caches === "undefined") return;
-  try {
-    const keys = await caches.keys();
-    await Promise.all(
-      keys
-        .filter((k) => !k.startsWith("serwist-precache"))
-        .map((k) => caches.delete(k).catch(() => false)),
-    );
-  } catch {
-    // Ignore storage quota or sandbox errors
-  }
-}
 
 export function NavUser({ user: propUser }) {
   const { isMobile } = useSidebar();

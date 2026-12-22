@@ -446,7 +446,7 @@ export default function SettingsPage() {
       const res = await siteApi.mintPreviewToken(token);
       const previewToken = res?.data?.token || res?.token;
       if (!previewToken) throw new Error("Unable to generate preview token");
-      const previewHref = `${storefrontUrl}/api/preview?token=${encodeURIComponent(previewToken)}`;
+      const previewHref = `${storefrontUrl}/preview#token=${encodeURIComponent(previewToken)}`;
       if (copyOnly && typeof navigator !== "undefined" && navigator.clipboard) {
         await navigator.clipboard.writeText(previewHref);
         toast.success("Developer preview link copied (valid for 12 hours)");

@@ -1,5 +1,4 @@
-import { defaultCache } from "@serwist/next/worker";
-import { Serwist, NetworkOnly, CacheFirst, ExpirationPlugin } from "serwist";
+import { CacheFirst, ExpirationPlugin, NetworkOnly, Serwist } from "serwist";
 
 const isBackendHost = (hostname = "") => {
   const lower = String(hostname || "").toLowerCase();
@@ -21,22 +20,47 @@ const serwist = new Serwist({
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,
+  // Strict allowlist: never store admin HTML, RSC payloads, API data, or private proofs in CacheStorage
   runtimeCaching: [
-    // Never store API traffic (public or private) in CacheStorage inside the admin portal
     {
       matcher: ({ url }) => url.pathname.startsWith("/api/") || isBackendHost(url.hostname),
       handler: new NetworkOnly(),
     },
-    // Private payment receipts, proofs, and user avatars must NEVER enter CacheStorage
     {
       matcher: ({ url, request }) =>
         request.destination === "image" && isPrivateImagePath(url.pathname),
       handler: new NetworkOnly(),
     },
-    // Non-sensitive product/site media images -> CacheFirst (bounded 7 days)
+    {
+      matcher: ({ url, request, sameOrigin }) =>
+        sameOrigin && request.method === "GET" && url.pathname.startsWith("/_next/static/"),
+      handler: new CacheFirst({
+        cacheName: "tsw-admin-static-v1",
+        plugins: [
+          new ExpirationPlugin({
+            maxEntries: 120,
+            maxAgeSeconds: 30 * 24 * 60 * 60,
+          }),
+        ],
+      }),
+    },
+    {
+      matcher: ({ request }) => request.method === "GET" && request.destination === "font",
+      handler: new CacheFirst({
+        cacheName: "tsw-admin-fonts-v1",
+        plugins: [
+          new ExpirationPlugin({
+            maxEntries: 30,
+            maxAgeSeconds: 30 * 24 * 60 * 60,
+          }),
+        ],
+      }),
+    },
     {
       matcher: ({ url, request }) =>
-        request.destination === "image" && !isPrivateImagePath(url.pathname),
+        request.method === "GET" &&
+        request.destination === "image" &&
+        !isPrivateImagePath(url.pathname),
       handler: new CacheFirst({
         cacheName: "tsw-admin-images-v2",
         plugins: [
@@ -47,16 +71,44 @@ const serwist = new Serwist({
         ],
       }),
     },
-    ...defaultCache,
+    {
+      matcher: () => true,
+      handler: new NetworkOnly(),
+    },
   ],
   fallbacks: {
     entries: [
       {
         url: "/~offline",
-        matcher: ({ request }) => request.destination === "document",
+        matcher({ request }) {
+          return request.destination === "document";
+        },
       },
     ],
   },
 });
 
 serwist.addEventListeners();
+
+// Purge legacy HTML/RSC caches when a new deployment activates
+self.addEventListener("activate", (event) => {
+  const STALE_CACHES = new Set([
+    "pages",
+    "pages-rsc",
+    "pages-rsc-prefetch",
+    "others",
+    "cross-origin",
+    "static-image-assets",
+    "start-url",
+    "next-data",
+  ]);
+  event.waitUntil(
+    caches
+      .keys()
+      .then((names) =>
+        Promise.all(
+          names.filter((name) => STALE_CACHES.has(name)).map((name) => caches.delete(name)),
+        ),
+      ),
+  );
+});

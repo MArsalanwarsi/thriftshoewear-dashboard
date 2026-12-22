@@ -143,4 +143,26 @@ describe("Dashboard Security Hardening Regression Suite", () => {
     walk(path.join(root, "src"))
     assert.deepEqual(missing, [], `Missing sanitizeSafeUrl import in: ${missing.join(", ")}`)
   })
+
+  it("Phase 1 hardening: SW drops defaultCache, 401 purges caches, preview uses hash, BFF checks prod", () => {
+    const swSrc = fs.readFileSync(path.join(root, "src/app/sw.js"), "utf8")
+    assert.equal(swSrc.includes("defaultCache"), false, "Dashboard SW must not spread defaultCache")
+
+    const clientSrc = fs.readFileSync(path.join(root, "src/api/client.js"), "utf8")
+    assert.match(clientSrc, /purgeAdminRuntimeCaches/)
+
+    const settingsSrc = fs.readFileSync(
+      path.join(root, "src/components/pages/SettingsPage.jsx"),
+      "utf8",
+    )
+    assert.match(settingsSrc, /\/preview#token=/)
+    assert.equal(settingsSrc.includes("/api/preview?token="), false)
+
+    const proxySrc = fs.readFileSync(
+      path.join(root, "src/app/api/v1/[...path]/route.js"),
+      "utf8",
+    )
+    assert.match(proxySrc, /NODE_ENV === "production" && !isLoopbackRequest/)
+    assert.match(proxySrc, /status:\s*404/)
+  })
 })
