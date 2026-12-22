@@ -63,6 +63,13 @@ export function validateRasterImages(
         error: `File "${file.name}" must be JPEG, PNG, WebP, AVIF, or GIF`,
       };
     }
+    if (!file.size || file.size <= 0) {
+      return {
+        ok: false,
+        files: [],
+        error: `File "${file.name}" is empty (0 bytes)`,
+      };
+    }
     if (file.size > MAX_UPLOAD_BYTES) {
       return {
         ok: false,
@@ -72,10 +79,6 @@ export function validateRasterImages(
     }
   }
   return { ok: true, files: fileList };
-}
-
-export function getAuthToken() {
-  return "";
 }
 
 function resolveUploadArgs(onProgressOrOptions, extraOptions = {}) {
@@ -305,15 +308,8 @@ export const uploadApi = {
   deleteMedia,
   fetchStorageStats,
   uploadSingleFile: uploadSingle,
-  uploadMultipleFiles: uploadMultiple,
-  fetchMediaLibrary: fetchMedia,
-  deleteMediaImage: deleteMedia,
-  getAuthToken,
 };
 
 export const uploadSingleFile = uploadSingle;
-export const uploadMultipleFiles = uploadMultiple;
-export const fetchMediaLibrary = fetchMedia;
-export const deleteMediaImage = deleteMedia;
 
 export default uploadApi;

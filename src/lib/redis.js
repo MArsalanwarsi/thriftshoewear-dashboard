@@ -55,28 +55,6 @@ export const redis = new Proxy(
   },
 );
 
-export async function getJsonCache(key) {
-  const client = getUpstashRedis();
-  if (!client) return null;
-  try {
-    const raw = await client.get(key);
-    if (raw === null || raw === undefined) return null;
-    return typeof raw === "string" ? JSON.parse(raw) : raw;
-  } catch {
-    return null;
-  }
-}
-
-export async function setJsonCache(key, value, ttlSeconds = 60) {
-  const client = getUpstashRedis();
-  if (!client) return;
-  try {
-    await client.set(key, JSON.stringify(value), { ex: Math.max(1, Math.ceil(ttlSeconds)) });
-  } catch {
-    // Ignore Upstash write failures so admin workflows never break
-  }
-}
-
 /**
  * Bumps shared cache version counters in Upstash Redis so the Storefront BFF and
  * backend API invalidate immediately after dashboard mutations.

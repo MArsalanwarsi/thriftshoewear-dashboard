@@ -537,11 +537,11 @@ export function HeroHeaderSettingsCard({ form, onChange }) {
                 : "aspect-[16/9] w-full"
             }`}
           >
-            {previewSrc ? (
+            {previewSrc && sanitizeSafeUrl(previewSrc, { allowRelative: true }) ? (
               previewType === "video" ? (
                 <video
                   key={previewSrc}
-                  src={previewSrc}
+                  src={sanitizeSafeUrl(previewSrc, { allowRelative: true })}
                   autoPlay
                   muted
                   loop
@@ -550,7 +550,7 @@ export function HeroHeaderSettingsCard({ form, onChange }) {
                 />
               ) : (
                 <img
-                  src={previewSrc}
+                  src={sanitizeSafeUrl(previewSrc, { allowRelative: true })}
                   alt={`Hero ${previewViewport} preview`}
                   className="h-full w-full object-cover"
                 />

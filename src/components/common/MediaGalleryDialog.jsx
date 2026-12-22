@@ -52,28 +52,9 @@ const FOLDERS = [
   { id: "uploads", label: "Uploads" },
 ];
 
-function formatBytes(bytes, decimals = 1) {
-  if (!bytes || bytes === 0) return "0 B";
-  const k = 1024;
-  const dm = decimals < 0 ? 0 : decimals;
-  const sizes = ["B", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
-}
+import { formatBytes, formatDate as sharedFormatDate } from "@/lib/format";
 
-function formatDate(dateStr) {
-  if (!dateStr) return "Recent";
-  try {
-    const d = new Date(dateStr);
-    return d.toLocaleDateString(undefined, {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-  } catch {
-    return "Recent";
-  }
-}
+const formatDate = (dateStr) => sharedFormatDate(dateStr, { fallback: "Recent" });
 
 export function MediaGalleryDialog({
   open,

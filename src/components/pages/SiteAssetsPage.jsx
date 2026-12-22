@@ -55,6 +55,9 @@ const FOLDER_FILTERS = [
   { id: "uploads", label: "Uploads" },
 ];
 
+import { formatBytes, formatDate as sharedFormatDate } from "@/lib/format";
+import { usePaginatedSearch } from "@/hooks/usePaginatedSearch";
+
 const UPLOAD_FOLDERS = [
   { id: "site", label: "site (Site Assets)" },
   { id: "products", label: "products" },
@@ -62,21 +65,7 @@ const UPLOAD_FOLDERS = [
   { id: "uploads", label: "uploads" },
 ];
 
-function formatBytes(bytes, decimals = 1) {
-  if (!bytes || bytes <= 0) return "0 B";
-  const k = 1024;
-  const dm = decimals < 0 ? 0 : decimals;
-  const sizes = ["B", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
-}
-
-function formatDate(dateStr) {
-  if (!dateStr) return "Recent";
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return "Recent";
-  return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-}
+const formatDate = (dateStr) => sharedFormatDate(dateStr, { fallback: "Recent" });
 
 export function SiteAssetsPage() {
   const currentUser = useSelector((state) => state.auth?.user);
@@ -94,10 +83,11 @@ export function SiteAssetsPage() {
   const [media, setMedia] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
   const [storageStats, setStorageStats] = React.useState(null);
-  const [search, setSearch] = React.useState("");
-  const [debouncedSearch, setDebouncedSearch] = React.useState("");
+  const { search, setSearch, debouncedSearch, page, setPage } = usePaginatedSearch({
+    delay: 300,
+    resetPageOnSearch: false,
+  });
   const [folder, setFolder] = React.useState("all");
-  const [page, setPage] = React.useState(1);
   const [pagination, setPagination] = React.useState({ page: 1, limit: 24, total: 0, pages: 1 });
   const [copiedKey, setCopiedKey] = React.useState("");
 
@@ -111,27 +101,25 @@ export function SiteAssetsPage() {
   // Protected delete state
   const [deletingItem, setDeletingItem] = React.useState(null);
 
-  React.useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(search);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [search]);
+  const loadStorageStats = React.useCallback(async () => {
+    const statsRes = await fetchStorageStats().catch(() => null);
+    const resolvedStats = statsRes?.data?.storage || statsRes?.storage || statsRes?.data;
+    if (resolvedStats && typeof resolvedStats === "object") {
+      setStorageStats(resolvedStats);
+    }
+  }, []);
 
   const loadLibrary = React.useCallback(
     async (pageToLoad = 1, { sync = false } = {}) => {
       setLoading(true);
       try {
-        const [mediaRes, statsRes] = await Promise.all([
-          fetchMedia({
-            page: pageToLoad,
-            limit: 24,
-            search: sanitizePlainText(debouncedSearch, { maxLength: 100 }),
-            folder: folder === "all" ? "" : folder,
-            ...(sync ? { sync: true } : {}),
-          }),
-          fetchStorageStats().catch(() => null),
-        ]);
+        const mediaRes = await fetchMedia({
+          page: pageToLoad,
+          limit: 24,
+          search: sanitizePlainText(debouncedSearch, { maxLength: 100 }),
+          folder: folder === "all" ? "" : folder,
+          ...(sync ? { sync: true } : {}),
+        });
         setMedia(mediaRes.media || []);
         setPagination(
           mediaRes.pagination || {
@@ -142,18 +130,26 @@ export function SiteAssetsPage() {
           },
         );
         setPage(pageToLoad);
-        const resolvedStats = statsRes?.data?.storage || statsRes?.storage || statsRes?.data;
-        if (resolvedStats && typeof resolvedStats === "object") {
-          setStorageStats(resolvedStats);
-        }
+        if (sync) loadStorageStats();
       } catch (err) {
         toast.error(err.message || "Failed to load Cloudflare R2 media");
       } finally {
         setLoading(false);
       }
     },
-    [debouncedSearch, folder],
+    [debouncedSearch, folder, setPage, loadStorageStats],
   );
+
+  React.useEffect(() => {
+    if (activeTab !== "r2") return undefined;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) loadStorageStats();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, loadStorageStats]);
 
   React.useEffect(() => {
     if (activeTab !== "r2") return undefined;

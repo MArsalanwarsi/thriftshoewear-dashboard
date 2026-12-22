@@ -27,7 +27,8 @@ function isRetryableGetError(error, config) {
   return status === 0 || RETRYABLE_GET_STATUSES.has(status);
 }
 
-export { sanitizeApiBaseUrl };
+import { encodeSegment } from "../lib/url.js";
+export { sanitizeApiBaseUrl, encodeSegment };
 
 export const API_BASE_URL = getServerApiBaseUrl();
 
@@ -37,8 +38,6 @@ export function getClientApiBaseUrl() {
   }
   return getServerApiBaseUrl();
 }
-
-export const encodeSegment = (value) => encodeURIComponent(String(value ?? "").trim());
 
 const AUTH_CHANNEL_NAME = "tsw-dashboard-auth";
 let inMemoryCsrfToken = "";

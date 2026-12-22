@@ -37,7 +37,7 @@ export async function compressImageBeforeUpload(file, options = {}) {
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(bitmap, 0, 0, targetWidth, targetHeight);
 
-    const outputType = file.type === "image/png" ? "image/webp" : "image/webp";
+    const outputType = "image/webp";
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, outputType, quality));
 
     if (!blob || blob.size >= file.size) {

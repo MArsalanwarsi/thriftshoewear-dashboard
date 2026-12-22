@@ -53,6 +53,15 @@ export const dashboardDataInitialState = {
   versions: createInitialVersions(),
 };
 
+const MAX_CACHE_ENTRIES = 30;
+
+const pruneOldestCacheKey = (bucket) => {
+  const keys = Object.keys(bucket);
+  if (keys.length > MAX_CACHE_ENTRIES) {
+    delete bucket[keys[0]];
+  }
+};
+
 const bindKeyedQueryCases = (builder, thunk, bucketKey) => {
   builder
     .addCase(thunk.pending, (state, action) => {
@@ -63,6 +72,7 @@ const bindKeyedQueryCases = (builder, thunk, bucketKey) => {
         status: "loading",
         error: null,
       };
+      pruneOldestCacheKey(state[bucketKey]);
     })
     .addCase(thunk.fulfilled, (state, action) => {
       const { key, data } = action.payload;
@@ -72,6 +82,7 @@ const bindKeyedQueryCases = (builder, thunk, bucketKey) => {
         error: null,
         fulfilledTimeStamp: Date.now(),
       };
+      pruneOldestCacheKey(state[bucketKey]);
     })
     .addCase(thunk.rejected, (state, action) => {
       const key = buildQueryKey(action.meta.arg);

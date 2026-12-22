@@ -44,57 +44,6 @@ const DEFAULT_CANCELLATION_REASONS = CANCELLATION_REASONS.map((label) => ({
   label,
 }));
 
-/**
- * ConfirmActionDialog wraps Radix AlertDialog cleanly for async confirmations.
- */
-export function ConfirmActionDialog({
-  open,
-  onOpenChange,
-  title,
-  description,
-  confirmLabel = "Confirm",
-  confirmVariant = "destructive",
-  loading = false,
-  confirmDisabled = false,
-  onConfirm,
-  children,
-}) {
-  return (
-    <AlertDialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next && !loading) onOpenChange?.(false);
-      }}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          {description && <AlertDialogDescription>{description}</AlertDialogDescription>}
-        </AlertDialogHeader>
-        {children}
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={loading}>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            disabled={loading || confirmDisabled}
-            onClick={(e) => {
-              e.preventDefault();
-              onConfirm?.();
-            }}
-            className={
-              confirmVariant === "destructive"
-                ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                : undefined
-            }
-          >
-            {loading && <Spinner className="mr-2 size-3.5" />}
-            {confirmLabel}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
-}
-
 function CourierDispatchForm({
   orderNumber,
   initialCourier,

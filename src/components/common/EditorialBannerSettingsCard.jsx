@@ -14,6 +14,7 @@ import {
 
 import { ImageUpload } from "@/components/common/ImageUpload";
 import { isSafeInputUrl } from "@/lib/sanitize";
+import { sanitizeSafeUrl } from "@/lib/url";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -36,7 +37,7 @@ export function EditorialBannerSettingsCard({ form, onChange }) {
   const previewImageUrl =
     isSafeInputUrl(rawPreviewImageUrl, { allowRelative: true }) &&
     !/[()'"\\\n\r]/.test(rawPreviewImageUrl)
-      ? rawPreviewImageUrl
+      ? sanitizeSafeUrl(rawPreviewImageUrl, { allowRelative: true })
       : "";
 
   return (

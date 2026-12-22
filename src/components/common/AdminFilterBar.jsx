@@ -9,8 +9,6 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
 /**
@@ -51,29 +49,6 @@ export function SearchInput({
         </InputGroupAddon>
       )}
     </InputGroup>
-  );
-}
-
-/**
- * ArchivedSwitch renders the consistent "Show Archived" toggle for soft-deletable admin resources.
- */
-export function ArchivedSwitch({
-  id = "show-archived-toggle",
-  checked = false,
-  onCheckedChange,
-  label = "Show Archived",
-  className,
-}) {
-  return (
-    <div className={cn("flex items-center gap-2", className)}>
-      <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
-      <Label
-        htmlFor={id}
-        className="cursor-pointer text-xs text-muted-foreground whitespace-nowrap"
-      >
-        {label}
-      </Label>
-    </div>
   );
 }
 

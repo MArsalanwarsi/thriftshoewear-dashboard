@@ -27,7 +27,7 @@ import {
 
 import { useGetDashboardQuery, useGetRecentOrdersQuery } from "@/redux/hooks";
 import { hasModuleAccess } from "@/config/modules";
-import { formatCurrency, formatDate } from "@/lib/format";
+import { formatBytes, formatCurrency, formatDate } from "@/lib/format";
 import StatusBadge from "@/components/StatusBadge";
 import { SafeImage } from "@/components/ui/safe-image";
 
@@ -63,17 +63,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 
 function formatFallbackBytes(bytes) {
-  const num = Number(bytes) || 0;
-  if (num <= 0) return "0 B";
-  const units = ["B", "KB", "MB", "GB", "TB"];
-  let idx = Math.floor(Math.log(num) / Math.log(1024));
-  idx = Math.max(0, Math.min(idx, units.length - 1));
-  let val = num / Math.pow(1024, idx);
-  if (Number(val.toFixed(1)) >= 1024 && idx < units.length - 1) {
-    idx += 1;
-    val = num / Math.pow(1024, idx);
-  }
-  return `${Number(val.toFixed(1))} ${units[idx]}`;
+  return formatBytes(bytes);
 }
 
 /**
@@ -273,7 +263,7 @@ export default function OverviewPage() {
               <span className="relative flex size-2">
                 <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
               </span>
-              Live (5m poll)
+              On-demand sync
             </Badge>
           </div>
           <p className="text-sm text-muted-foreground">

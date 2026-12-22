@@ -11,11 +11,8 @@ import {
   fetchDashboardSummary,
   fetchFeatures,
   fetchFeedbacks,
-  fetchOrdersList,
-  fetchProductsList,
   fetchRecentOrders,
   fetchSiteSettings,
-  fetchUsersList,
   restoreCategory,
   updateCategory,
   updateFeatures,
@@ -160,18 +157,6 @@ export function useDeleteCategoryMutation() {
 
 export function useRestoreCategoryMutation() {
   return useAsyncMutation(restoreCategory);
-}
-
-export function useGetProductsQuery(arg, options) {
-  return useAsyncQuery(fetchProductsList, { bucket: "products", keyed: true }, arg, options);
-}
-
-export function useGetOrdersQuery(arg, options) {
-  return useAsyncQuery(fetchOrdersList, { bucket: "orders", keyed: true }, arg, options);
-}
-
-export function useGetUsersQuery(arg, options) {
-  return useAsyncQuery(fetchUsersList, { bucket: "users", keyed: true }, arg, options);
 }
 
 export function useGetFeedbacksQuery(arg, options) {

@@ -190,4 +190,26 @@ describe("Dashboard Security Hardening Regression Suite", () => {
     )
     assert.match(safeImageSrc, /sanitizeSafeUrl\(resolvedSrc,\s*\{\s*allowRelative:\s*true\s*\}\)/)
   })
+
+  it("Phase 3: 0-byte upload rejection, SameSite sidebar cookie, Overview badge, and Settings URL checks", () => {
+    const uploadSrc = fs.readFileSync(path.join(root, "src/api/uploadApi.js"), "utf8")
+    assert.match(uploadSrc, /!file\.size \|\| file\.size <= 0/)
+
+    const sidebarSrc = fs.readFileSync(path.join(root, "src/components/ui/sidebar.jsx"), "utf8")
+    assert.match(sidebarSrc, /SameSite=Lax/)
+
+    const overviewSrc = fs.readFileSync(
+      path.join(root, "src/components/pages/OverviewPage.jsx"),
+      "utf8",
+    )
+    assert.equal(overviewSrc.includes("Live (5m poll)"), false)
+    assert.match(overviewSrc, /On-demand sync/)
+
+    const settingsSrc = fs.readFileSync(
+      path.join(root, "src/components/pages/SettingsPage.jsx"),
+      "utf8",
+    )
+    assert.match(settingsSrc, /form\.logoUrl/)
+    assert.match(settingsSrc, /form\.heroPosterUrl/)
+  })
 })

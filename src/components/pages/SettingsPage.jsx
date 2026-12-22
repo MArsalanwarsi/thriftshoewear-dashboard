@@ -477,19 +477,23 @@ export default function SettingsPage() {
     if (e) e.preventDefault();
 
     const urlChecks = [
+      ["Store logo URL", form.logoUrl, true],
+      ["Dark logo URL", form.darkLogoUrl, true],
+      ["Favicon URL", form.faviconUrl, true],
       ["Announcement link URL", form.announcementUrl, true],
       ["Hero destination URL", form.heroCtaUrl, true],
       ["Hero media URL", form.heroMediaUrl, true],
+      ["Hero poster URL", form.heroPosterUrl, true],
       ["Hero mobile media URL", form.heroMobileMediaUrl, true],
+      ["Hero mobile poster URL", form.heroMobilePosterUrl, true],
       ["Sale popup CTA URL", form.salePopupCtaUrl, true],
       ["Sale popup image URL", form.salePopupImageUrl, true],
       ["Editorial banner CTA URL", form.editorialBannerCtaUrl, true],
       ["Editorial banner image URL", form.editorialBannerImageUrl, true],
       ...(form.socialLinks || []).map((sl, i) => [`Social link #${i + 1}`, sl.url, false]),
-      ...(form.communityLookbook || []).map((l, i) => [
-        `Lookbook tile #${i + 1} link URL`,
-        l.postUrl,
-        true,
+      ...(form.communityLookbook || []).flatMap((l, i) => [
+        [`Lookbook tile #${i + 1} link URL`, l.postUrl, true],
+        [`Lookbook tile #${i + 1} image URL`, l.image, true],
       ]),
     ];
     for (const [label, candidate, allowRelative] of urlChecks) {
