@@ -22,6 +22,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { isSafeInputUrl } from "@/lib/sanitize";
+import { sanitizeSafeUrl } from "@/lib/url";
 import { uploadSingle, uploadVideo, validateHeroVideo } from "@/api/uploadApi";
 
 async function captureVideoPosterFile(file) {

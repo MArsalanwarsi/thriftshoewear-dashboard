@@ -122,4 +122,25 @@ describe("Dashboard Security Hardening Regression Suite", () => {
     )
     assert.doesNotMatch(overviewSrc, /pollingInterval/)
   })
+
+  it("every file calling sanitizeSafeUrl imports or defines it", () => {
+    const missing = []
+    function walk(dir) {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name)
+        if (entry.isDirectory()) walk(full)
+        else if (/\.(js|jsx|mjs)$/.test(entry.name)) {
+          const src = fs.readFileSync(full, "utf8")
+          if (!/\bsanitizeSafeUrl\s*\(/.test(src)) continue
+          const hasImport = /import\s*\{[^}]*\bsanitizeSafeUrl\b[^}]*\}\s*from/.test(src)
+          const hasDef = /export\s+function\s+sanitizeSafeUrl\b|function\s+sanitizeSafeUrl\b/.test(
+            src,
+          )
+          if (!hasImport && !hasDef) missing.push(path.relative(root, full))
+        }
+      }
+    }
+    walk(path.join(root, "src"))
+    assert.deepEqual(missing, [], `Missing sanitizeSafeUrl import in: ${missing.join(", ")}`)
+  })
 })
