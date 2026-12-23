@@ -25,7 +25,7 @@ export async function GET() {
           fontWeight: 700,
           letterSpacing: "0.08em",
           textTransform: "uppercase",
-          color: "#E66A2C",
+          color: "#111111",
         }}
       >
         <span>THRIFTSHOEWEAR</span>

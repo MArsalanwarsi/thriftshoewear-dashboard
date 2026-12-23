@@ -52,7 +52,7 @@
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
 
-  --radius: 0.625rem;
+  --radius: 0px;
   --header-height: 4rem;
 
   --shadow-x: 0;
@@ -122,7 +122,7 @@
   --font-mono:
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
     monospace;
-  --radius: 0.625rem;
+  --radius: 0px;
 
   --shadow-x: 0;
   --shadow-y: 1px;

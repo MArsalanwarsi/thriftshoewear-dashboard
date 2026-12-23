@@ -24,7 +24,15 @@ function createStoreWithRole(role) {
     preloadedState: {
       auth: {
         token: role ? "tok" : null,
-        user: role ? { _id: "u1", role, email: `${role}@thrift.com`, firstName: "Test" } : null,
+        user: role
+          ? {
+              _id: "u1",
+              role,
+              email: `${role}@thrift.com`,
+              firstName: "Test",
+              ...(role === "admin" ? { assignedModules: ["overview", "orders"] } : {}),
+            }
+          : null,
         hydrated: true,
         status: "idle",
         error: null,

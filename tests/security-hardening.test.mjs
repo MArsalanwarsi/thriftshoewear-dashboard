@@ -212,4 +212,18 @@ describe("Dashboard Security Hardening Regression Suite", () => {
     assert.match(settingsSrc, /form\.logoUrl/)
     assert.match(settingsSrc, /form\.heroPosterUrl/)
   })
+
+  it("Phase 4: fail-closed RBAC, presigned PUT host check, public-only SW image cache, and bounded telemetry", () => {
+    const modulesSrc = fs.readFileSync(path.join(root, "src/config/modules.js"), "utf8")
+    assert.match(modulesSrc, /if \(!Array\.isArray\(user\.assignedModules\)\) return false/)
+
+    const uploadSrc = fs.readFileSync(path.join(root, "src/api/uploadApi.js"), "utf8")
+    assert.match(uploadSrc, /\.r2\.cloudflarestorage\.com/)
+
+    const swSrc = fs.readFileSync(path.join(root, "src/app/sw.js"), "utf8")
+    assert.match(swSrc, /isPublicR2ImagePath/)
+
+    const telemetrySrc = fs.readFileSync(path.join(root, "src/lib/telemetry.js"), "utf8")
+    assert.match(telemetrySrc, /reportedKeys\.size >= 200/)
+  })
 })

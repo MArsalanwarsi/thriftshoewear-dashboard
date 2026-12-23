@@ -101,8 +101,11 @@ async function handleProxy(req, context) {
   const encodedPath = segments.map((s) => encodeURIComponent(s)).join("/");
   const encodedPathLower = encodedPath.toLowerCase();
 
-  const isHttps =
-    incomingUrl.protocol === "https:" || req.headers.get("x-forwarded-proto") === "https";
+  const forwardedProto = (req.headers.get("x-forwarded-proto") || "")
+    .split(",")[0]
+    .trim()
+    .toLowerCase();
+  const isHttps = incomingUrl.protocol === "https:" || forwardedProto === "https";
   const backendBase = resolveBackendBaseUrl(incomingUrl.origin);
   const targetUrl = `${backendBase}/${encodedPath}${incomingUrl.search}`;
 

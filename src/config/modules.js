@@ -80,8 +80,8 @@ export function hasModuleAccess(user, moduleKey) {
   if (user.role === "superAdmin") return true;
   if (user.role !== "admin") return false;
   if (!moduleKey) return true;
-  // Admins without an explicit array preserve full Operations access
-  if (!Array.isArray(user.assignedModules)) return true;
+  // Fail closed: admins must have an explicit assignedModules array.
+  if (!Array.isArray(user.assignedModules)) return false;
   return user.assignedModules.includes(moduleKey);
 }
 
@@ -122,7 +122,7 @@ export function formatModuleSummary(user) {
   if (!user) return "None";
   if (user.role === "superAdmin") return "Root (All)";
   if (user.role !== "admin") return "Storefront";
-  if (!Array.isArray(user.assignedModules)) return `All (${ADMIN_MODULES.length})`;
+  if (!Array.isArray(user.assignedModules)) return "No Modules";
   if (user.assignedModules.length === 0) return "No Modules";
   if (user.assignedModules.length === ADMIN_MODULES.length) return `All (${ADMIN_MODULES.length})`;
   return `${user.assignedModules.length} / ${ADMIN_MODULES.length} Modules`;

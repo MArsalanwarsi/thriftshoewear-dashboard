@@ -118,7 +118,7 @@ test("Super Admin module assignment & product deletion impact confirmation contr
   const restrictedAdmin = { role: "admin", assignedModules: ["products", "categories"] }
   assert.equal(hasModuleAccess(restrictedAdmin, "products"), true)
   assert.equal(hasModuleAccess(restrictedAdmin, "orders"), false)
-  assert.equal(hasModuleAccess({ role: "admin", assignedModules: null }, "orders"), true)
+  assert.equal(hasModuleAccess({ role: "admin", assignedModules: null }, "orders"), false)
   assert.equal(hasModuleAccess({ role: "superAdmin", assignedModules: [] }, "orders"), true)
 
   const usersSrc = fs.readFileSync(path.join(projectRoot, "src/components/pages/UsersPage.jsx"), "utf8")

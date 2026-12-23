@@ -21,6 +21,10 @@ export function reportClientTelemetry({
   const dedupeKey = `${source}:${action}:${cleanMsg}`;
   const now = Date.now();
   if (now - (reportedKeys.get(dedupeKey) || 0) < DEDUPE_MS) return;
+  if (reportedKeys.size >= 200) {
+    const oldestKey = reportedKeys.keys().next().value;
+    if (oldestKey !== undefined) reportedKeys.delete(oldestKey);
+  }
   reportedKeys.set(dedupeKey, now);
 
   logApi

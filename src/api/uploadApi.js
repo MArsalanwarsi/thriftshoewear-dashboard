@@ -259,6 +259,18 @@ export async function uploadVideo(file, onProgress, { folder = "hero-videos" } =
   if (!presignData?.uploadUrl || !presignData?.key) {
     throw new Error(presignData?.message || "Failed to initialize video upload session");
   }
+  let parsedUploadUrl;
+  try {
+    parsedUploadUrl = new URL(presignData.uploadUrl);
+  } catch {
+    throw new Error("Received invalid pre-signed upload URL");
+  }
+  if (
+    parsedUploadUrl.protocol !== "https:" ||
+    !parsedUploadUrl.hostname.toLowerCase().endsWith(".r2.cloudflarestorage.com")
+  ) {
+    throw new Error("Untrusted upload destination returned by server");
+  }
 
   await axios.put(presignData.uploadUrl, file, {
     adapter: "xhr",

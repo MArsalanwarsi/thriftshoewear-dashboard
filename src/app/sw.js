@@ -5,6 +5,11 @@ const isBackendHost = (hostname = "") => {
   return lower.includes("thriftshoewear-backend") || lower === "backend.thriftshoewear.com";
 };
 
+const isPublicR2ImagePath = (pathname = "") => {
+  const lower = String(pathname || "").toLowerCase();
+  return /^\/?(?:products|categories|brands|site|hero|uploads)\//.test(lower);
+};
+
 const isPrivateImagePath = (pathname = "") => {
   const lower = String(pathname || "").toLowerCase();
   return (
@@ -60,7 +65,8 @@ const serwist = new Serwist({
       matcher: ({ url, request }) =>
         request.method === "GET" &&
         request.destination === "image" &&
-        !isPrivateImagePath(url.pathname),
+        !isPrivateImagePath(url.pathname) &&
+        isPublicR2ImagePath(url.pathname),
       handler: new CacheFirst({
         cacheName: "tsw-admin-images-v2",
         plugins: [

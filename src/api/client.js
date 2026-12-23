@@ -134,10 +134,15 @@ function normalizeAxiosError(error, fullPath, upperMethod) {
   if (status === 401 && typeof window !== "undefined") {
     purgeLegacyAuthStorage();
     inMemoryCsrfToken = "";
+    const currentPath = window.location?.pathname || "";
+    const isAuthPage = /^\/(login|register|forgot-password|reset-password|verify-email)(\/|$)/.test(
+      currentPath,
+    );
     const shouldRedirect =
-      window.location?.pathname !== "/login" &&
+      !isAuthPage &&
       !fullPath.startsWith("/auth/login") &&
-      fullPath !== "/auth/me";
+      fullPath !== "/auth/me" &&
+      !fullPath.startsWith("/logs/client");
     const purgePromise = purgeAdminRuntimeCaches();
     if (shouldRedirect) {
       purgePromise.finally(() => {
