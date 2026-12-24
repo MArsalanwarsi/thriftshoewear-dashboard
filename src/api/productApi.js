@@ -15,6 +15,12 @@ export const productApi = {
     productClient.delete(`/${encodeSegment(id)}`, { params, token }),
   restoreProduct: (id, token) =>
     productClient.patch(`/${encodeSegment(id)}/restore`, {}, { token }),
+  getVectorStats: (token) => dedupedGet(productClient, "/vector-stats", { token }),
+  vectorizeProduct: (id, body = {}, token) =>
+    productClient.post(`/${encodeSegment(id)}/vectorize`, body, { token }),
+  vectorizeBatch: (body = {}, token) => productClient.post("/vectorize-batch", body, { token }),
+  clearProductVector: (id, token) =>
+    productClient.delete(`/${encodeSegment(id)}/vector`, { token }),
 };
 
 export default productApi;

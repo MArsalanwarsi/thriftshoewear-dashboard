@@ -131,6 +131,8 @@ export default function ProductsPage() {
 
   // Confirmation & detail modal state
   const [detailProduct, setDetailProduct] = React.useState(null);
+  const [vectorPending, setVectorPending] = React.useState(false);
+  const [batchVectorPending, setBatchVectorPending] = React.useState(false);
   const [deleteTarget, setDeleteTarget] = React.useState(null);
   const [deleteImpact, setDeleteImpact] = React.useState(null);
   const [impactLoading, setImpactLoading] = React.useState(false);
@@ -332,6 +334,71 @@ export default function ProductsPage() {
     }
   };
 
+  // Manual Vectorization (Single Product)
+  const handleVectorizeProduct = async (product, force = false) => {
+    if (!product?._id) return;
+    setVectorPending(true);
+    try {
+      const res = await productApi.vectorizeProduct(product._id, { force }, token);
+      const meta = res?.data?.embeddingMeta;
+      if (res?.data?.skipped) {
+        toast.info(`"${product.name}" vector is already up to date`);
+      } else {
+        toast.success(`"${product.name}" vectorized (${meta?.dimensions || 256}d)`);
+      }
+      if (meta) {
+        setDetailProduct((prev) =>
+          prev && prev._id === product._id ? { ...prev, embeddingMeta: meta } : prev,
+        );
+      }
+      fetchProducts(true);
+    } catch (err) {
+      toast.error(err.message || "Failed to vectorize product");
+    } finally {
+      setVectorPending(false);
+    }
+  };
+
+  // Manual Clear Vector (Single Product)
+  const handleClearProductVector = async (product) => {
+    if (!product?._id) return;
+    setVectorPending(true);
+    try {
+      const res = await productApi.clearProductVector(product._id, token);
+      const resetMeta = res?.data?.embeddingMeta || {
+        model: null,
+        dimensions: 0,
+        contentHash: null,
+        vectorizedAt: null,
+      };
+      toast.success(`Cleared vector for "${product.name}"`);
+      setDetailProduct((prev) =>
+        prev && prev._id === product._id ? { ...prev, embeddingMeta: resetMeta } : prev,
+      );
+      fetchProducts(true);
+    } catch (err) {
+      toast.error(err.message || "Failed to clear product vector");
+    } finally {
+      setVectorPending(false);
+    }
+  };
+
+  // Manual Batch Vectorization (Unsynced Products)
+  const handleVectorizeUnsynced = async () => {
+    setBatchVectorPending(true);
+    try {
+      const res = await productApi.vectorizeBatch({ limit: 200, onlyUnsynced: true }, token);
+      const vectorized = res?.data?.vectorized ?? 0;
+      const skipped = res?.data?.skipped ?? 0;
+      toast.success(`Batch vectorization: ${vectorized} updated, ${skipped} skipped`);
+      fetchProducts(true);
+    } catch (err) {
+      toast.error(err.message || "Failed to batch vectorize products");
+    } finally {
+      setBatchVectorPending(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       {/* Header and Fast Actions */}
@@ -343,6 +410,19 @@ export default function ProductsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleVectorizeUnsynced}
+            disabled={batchVectorPending || loading}
+          >
+            {batchVectorPending ? (
+              <Loader2 className="mr-2 size-4 animate-spin" />
+            ) : (
+              <Sparkles className="mr-2 size-4" />
+            )}
+            Vectorize Unsynced
+          </Button>
           <Button
             variant="outline"
             size="sm"
@@ -734,6 +814,13 @@ export default function ProductsPage() {
                 {humanize(detailProduct.status)}
               </Badge>
               <Badge variant="outline">{humanize(detailProduct.condition || "good")}</Badge>
+              <Badge
+                variant={detailProduct.embeddingMeta?.dimensions > 0 ? "secondary" : "outline"}
+              >
+                {detailProduct.embeddingMeta?.dimensions > 0
+                  ? `Vectorized ${detailProduct.embeddingMeta.dimensions}d`
+                  : "Not Vectorized"}
+              </Badge>
               {detailProduct.isFeatured && <Badge variant="secondary">Featured</Badge>}
               {detailProduct.isNewArrival && <Badge variant="secondary">New Arrival</Badge>}
             </>
@@ -757,6 +844,21 @@ export default function ProductsPage() {
                     : formatCurrency(detailProduct.priceRange?.minPrice || 0),
                 },
                 { label: "SKU", value: detailProduct.variants?.[0]?.sku || "N/A", mono: true },
+                {
+                  label: "Vector Index",
+                  value:
+                    detailProduct.embeddingMeta?.dimensions > 0
+                      ? `${detailProduct.embeddingMeta.model || "tsw-hash-v1"} · ${detailProduct.embeddingMeta.dimensions}d · ${
+                          detailProduct.embeddingMeta.vectorizedAt
+                            ? new Date(
+                                detailProduct.embeddingMeta.vectorizedAt,
+                              ).toLocaleDateString()
+                            : "Manual"
+                        }`
+                      : "Not vectorized (manual trigger only)",
+                  mono: detailProduct.embeddingMeta?.dimensions > 0,
+                  fullWidth: true,
+                },
                 ...(detailProduct.conditionNotes
                   ? [
                       {
@@ -793,6 +895,31 @@ export default function ProductsPage() {
                 <Tag className="mr-1.5 size-3.5" />
                 {detailProduct.isNewArrival ? "New Arrival ✓" : "Mark New"}
               </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={vectorPending}
+                onClick={() =>
+                  handleVectorizeProduct(detailProduct, detailProduct.embeddingMeta?.dimensions > 0)
+                }
+              >
+                {vectorPending ? (
+                  <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="mr-1.5 size-3.5" />
+                )}
+                {detailProduct.embeddingMeta?.dimensions > 0 ? "Re-Vectorize" : "Vectorize"}
+              </Button>
+              {detailProduct.embeddingMeta?.dimensions > 0 && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={vectorPending}
+                  onClick={() => handleClearProductVector(detailProduct)}
+                >
+                  <X className="mr-1.5 size-3.5" /> Clear Vector
+                </Button>
+              )}
               {detailProduct.isDeleted || detailProduct.status === "archived" ? (
                 <Button
                   size="sm"
