@@ -47,6 +47,8 @@
     "axios": "^1.22.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "html2canvas-pro": "^2.6.9",
+    "jspdf": "^4.2.1",
     "lucide-react": "^1.91.0",
     "next": "^16.5.1",
     "react": "^19.3.1",
@@ -66,6 +68,7 @@
     "tailwindcss": "^4.3.5"
   },
   "allowScripts": {
-    "esbuild@0.27.0": true
+    "esbuild@0.27.0": true,
+    "core-js@3.52.0": false
   }
 }

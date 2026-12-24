@@ -10,6 +10,9 @@ export const siteApi = {
   updateFeatures: ({ password, key, active, features }, token) =>
     siteClient.patch("/features", { password, key, active, features }, { token }),
   mintPreviewToken: (token) => siteClient.post("/preview-token", {}, { token }),
+  getDeliverySlipTemplate: (token) => dedupedGet(siteClient, "/delivery-slip-template", { token }),
+  updateDeliverySlipTemplate: (body, token) =>
+    siteClient.patch("/delivery-slip-template", body, { token }),
 };
 
 export default siteApi;

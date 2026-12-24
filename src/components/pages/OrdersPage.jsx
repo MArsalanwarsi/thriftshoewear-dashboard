@@ -10,6 +10,7 @@ import {
   Clock,
   Eye,
   MoreHorizontal,
+  Printer,
   Receipt,
   RefreshCw,
   Truck,
@@ -520,6 +521,12 @@ export default function OrdersPage() {
                             <DropdownMenuItem onClick={() => router.push(`/orders/${order._id}`)}>
                               <Receipt className="mr-2 size-3.5" />
                               Open Full Page
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => router.push(`/delivery-slips?orderId=${order._id}`)}
+                            >
+                              <Printer className="mr-2 size-3.5" />
+                              Print Delivery Slip
                             </DropdownMenuItem>
 
                             {/* Contextual Status Progression */}

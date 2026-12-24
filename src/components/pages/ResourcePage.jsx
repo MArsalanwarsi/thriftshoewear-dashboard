@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useDispatch, useSelector } from "react-redux";
 import {
   ExternalLink,
@@ -10,6 +11,7 @@ import {
   MoreHorizontal,
   Pencil,
   Plus,
+  Printer,
   RefreshCw,
   RotateCcw,
   Search,
@@ -1585,6 +1587,14 @@ export default function ResourcePage({ resource }) {
                           <DropdownMenuItem onClick={() => setInspectingPayment(item)}>
                             <FileText className="size-4" />
                             View Proof & Verify
+                          </DropdownMenuItem>
+                        )}
+                        {resource === "shipments" && (
+                          <DropdownMenuItem asChild>
+                            <Link href={`/delivery-slips?shipmentId=${item._id}`}>
+                              <Printer className="size-4" />
+                              Print Delivery Slip
+                            </Link>
                           </DropdownMenuItem>
                         )}
                         {resource !== "orders" && resource !== "payments" && (

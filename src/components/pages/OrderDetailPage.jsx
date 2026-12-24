@@ -259,6 +259,15 @@ export default function OrderDetailPage() {
             <Printer className="mr-1.5 size-3.5" />
             Print Receipt
           </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => router.push(`/delivery-slips?orderId=${order._id}`)}
+            className="h-8 text-xs"
+          >
+            <Printer className="mr-1.5 size-3.5" />
+            Print Delivery Slip
+          </Button>
         </div>
       </div>
 

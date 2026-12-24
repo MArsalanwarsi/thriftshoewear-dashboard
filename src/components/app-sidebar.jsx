@@ -9,6 +9,7 @@ import {
   List,
   MessageSquareText,
   PlusCircle,
+  Printer,
   Receipt,
   Settings,
   ShoppingBag,
@@ -126,6 +127,13 @@ export const navData = {
       title: "Shipments",
       url: "/shipments",
       icon: Truck,
+    },
+    {
+      moduleKey: "shipments",
+      platform: "Operations",
+      title: "Delivery Slips",
+      url: "/delivery-slips",
+      icon: Printer,
     },
     {
       moduleKey: "reviews",
